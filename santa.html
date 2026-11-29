@@ -32,34 +32,34 @@
   .snowflake { position: fixed; top: -20px; color: #fff; font-size: 1.1em; user-select: none; z-index: 1; animation: fall linear infinite; }
   @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
 
-  /* Шапка — гибкая строка: текст в центре, видео-санта справа.
-     flex-wrap позволяет видео уехать вниз, если не хватает места, — оно никогда не перекрывает текст. */
-  header {
+  /* Компактная шапка: текст по центру, видео справа, всё прижато вверх */
+  header { padding: 12px 16px 8px; position: relative; z-index: 2; }
+  .headerInner {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
-    gap: 24px;
-    flex-wrap: wrap;
-    padding: 20px 16px;
-    position: relative;
-    z-index: 2;
+    gap: 14px;
+    max-width: 1100px;
+    margin: 0 auto;
   }
-  .htext { text-align: center; }
-  header h1 { font-size: 2rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
-  header p { margin-top: 6px; opacity: .9; }
-
-  /* Видео-санта: большой, но сам подстраивается под ширину экрана.
-     Максимум 430px на десктопе (в 2 раза больше прежних ~215px), сжимается до 140px на узких окнах. */
+  .headerText { flex: 1; text-align: center; }
+  header h1 { font-size: 1.7rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  header p { margin-top: 4px; opacity: .9; font-size: .95rem; }
+  /* Видео: меньше на ~30% и прижато к верхней кромке шапки */
+  #santaVideoSlot { flex: 0 0 auto; margin-top: -4px; }
   #santaVideoSlot video {
-    height: clamp(140px, 24vw, 430px);
-    border-radius: 16px;
+    height: clamp(100px, 17vw, 300px);
+    border-radius: 12px;
     pointer-events: none;
   }
   @media (max-width: 600px) {
-    #santaVideoSlot video { height: 168px; }
+    .headerInner { flex-direction: column; align-items: center; gap: 6px; }
+    #santaVideoSlot { order: 2; margin-top: 0; }
+    #santaVideoSlot video { height: 118px; }
+    header h1 { font-size: 1.4rem; }
   }
 
-  main { max-width: 1100px; margin: 0 auto; padding: 10px 16px 80px; position: relative; z-index: 2; }
+  main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 80px; position: relative; z-index: 2; }
   #offlineBanner { display: none; background: #4a0d0d; border: 2px solid var(--gold); border-radius: 12px; padding: 12px; margin-bottom: 16px; text-align: center; }
   .panel { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.3); border-radius: 16px; padding: 20px; margin-bottom: 20px; backdrop-filter: blur(4px); }
   .panel h2 { font-size: 1.15rem; margin-bottom: 12px; color: var(--gold); }
@@ -96,10 +96,10 @@
   .box { background: #fffde7; border: 2px dashed #f9a825; border-radius: 12px; padding: 14px; margin-top: 14px; color: #4a0d0d; white-space: pre-wrap; }
   .box h4 { color: #b71c1c; margin-bottom: 8px; }
   .box textarea { margin-top: 6px; }
-  .assignment { text-align: center; background: rgba(255,255,255,.15); border: 2px solid var(--gold); border-radius: 14px; padding: 16px; margin-bottom: 20px; font-size: 1.1rem; }
+  .assignment { text-align: center; background: rgba(255,255,255,.15); border: 2px solid var(--gold); border-radius: 14px; padding: 14px; margin-bottom: 20px; font-size: 1.1rem; }
   .assignment b { color: var(--gold); font-size: 1.2rem; }
   .assignment a { color: #fff; }
-  .assignment video { height: clamp(140px, 20vw, 320px); border-radius: 16px; pointer-events: none; }
+  .assignment video { height: clamp(90px, 15vw, 224px); border-radius: 12px; pointer-events: none; }
   .back { display: inline-block; margin-bottom: 14px; color: var(--gold); text-decoration: none; font-weight: 600; }
   .back:hover { text-decoration: underline; }
   .hint { font-size: .85rem; opacity: .85; margin-top: 10px; }
@@ -114,11 +114,13 @@
 <div class="garland" id="garland"></div>
 
 <header>
-  <div class="htext">
-    <h1>🍯 Тайный Санта Деревни Медовой</h1>
-    <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
+  <div class="headerInner">
+    <div class="headerText">
+      <h1>🍯 Тайный Санта Деревни Медовой</h1>
+      <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
+    </div>
+    <div id="santaVideoSlot"></div>
   </div>
-  <span id="santaVideoSlot"></span>
 </header>
 
 <main>
@@ -235,11 +237,10 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (
     {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-  // Видео-санта: размер задан в CSS (clamp), поэтому здесь достаточно базового стиля.
   function santaHtml(inlineStyle) {
     return `<video src="${esc(SANTA_VIDEO)}" autoplay loop muted playsinline
       onerror="this.outerHTML='${SANTA_EMOJI}'"
-      style="${inlineStyle || ''}"></video>`;
+      style="${inlineStyle || 'height:clamp(100px,17vw,300px);border-radius:12px;pointer-events:none;'}"></video>`;
   }
 
   function saveMe(name){ localStorage.setItem('santa-me', name || ''); }
@@ -416,8 +417,8 @@
     const box = $('myAssignment');
     if (myRecipient) {
       box.classList.remove('hidden');
-      box.innerHTML = `${santaHtml()} <span>Ты — Тайный Санта для <b>${esc(myRecipient)}</b>!
-        <br><a href="#/card/${encodeURIComponent(myRecipient)}">Открыть его карточку →</a></span>`;
+      box.innerHTML = `${santaHtml('height:clamp(90px,15vw,224px);border-radius:12px;pointer-events:none;')} Ты — Тайный Санта для <b>${esc(myRecipient)}</b>!
+        <br><a href="#/card/${encodeURIComponent(myRecipient)}">Открыть его карточку →</a>`;
     } else {
       box.classList.add('hidden');
     }
