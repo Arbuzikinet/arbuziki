@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Арбузики.нет</title>
+<style>
+  :root {
+    --green: #2e7d32;
+    --red: #e53935;
+    --bg: #fafff5;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: var(--bg);
+    color: #333;
+  }
+  header {
+    background: var(--green);
+    color: #fff;
+    padding: 24px 16px;
+    text-align: center;
+  }
+  header h1 { font-size: 2.2rem; letter-spacing: 1px; }
+  header p { margin-top: 6px; opacity: .9; }
+  main {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 24px 16px 60px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 24px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 3px 10px rgba(0,0,0,.08);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .card img {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+    display: block;
+    background: #dcedc8;
+  }
+  .card img.fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 64px;
+  }
+  .card-body { padding: 14px 16px; display: flex; flex-direction: column; flex: 1; }
+  .card h2 { font-size: 1.2rem; margin-bottom: 4px; }
+  .card .desc { font-size: .9rem; color: #555; flex: 1; }
+  .like-btn {
+    margin-top: 12px;
+    align-self: flex-start;
+    background: #ffebee;
+    color: var(--red);
+    border: 1px solid #ef9a9a;
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: transform .1s;
+  }
+  .like-btn:hover { transform: scale(1.05); }
+  .like-btn.liked { background: var(--red); color: #fff; }
+  .comments { margin-top: 12px; }
+  .comments h3 { font-size: .95rem; margin-bottom: 6px; }
+  .comment {
+    font-size: .85rem;
+    background: #f1f8e9;
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin-bottom: 6px;
+  }
+  .comment b { color: var(--green); }
+  .comment-form { display: flex; gap: 6px; margin-top: 4px; }
+  .comment-form input {
+    flex: 1;
+    padding: 8px;
+    border: 1px solid #cfd8dc;
+    border-radius: 8px;
+    font-size: .85rem;
+  }
+  .comment-form button {
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+  }
+  footer {
+    text-align: center;
+    padding: 16px;
+    color: #777;
+    font-size: .85rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🍉 Арбузики.нет</h1>
+  <p>Лучшие сорта арбузов — ставьте лайки и оставляйте комментарии!</p>
+</header>
+
+<main id="cards"></main>
+
+<footer>© Арбузики.нет — совсем не арбузики.нет</footer>
+
+<script>
+  // Список сортов. Папку img создайте рядом с index.html
+  // и положите туда файлы с этими именами.
+  const varieties = [
+    { id: 'astrahansky', title: 'Астраханский', img: 'img/astrahansky.jpg',
+      desc: 'Классика с юга России: полосатый, сладкий, весом до 10 кг.' },
+    { id: 'ogonyok', title: 'Огонёк', img: 'img/ogonyok.jpg',
+      desc: 'Ранний мелкоплодный сорт с тёмной коркой и нежной мякотью.' },
+    { id: 'holodok', title: 'Холодок', img: 'img/holodok.jpg',
+      desc: 'Поздний сорт, отлично хранится до Нового года.' },
+    { id: 'charleston', title: 'Чарльстон', img: 'img/charleston.jpg',
+      desc: 'Крупный удлинённый сорт американской селекции.' },
+    { id: 'medovy', title: 'Медовый', img: 'img/medovy.jpg',
+      desc: 'Жёлтая мякоть и медовый вкус — для любителей экзотики.' },
+  ];
+
+  const STORAGE_KEY = 'arbuziki-net';
+
+  // Загружаем лайки и комментарии из localStorage
+  function loadData() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { try { return JSON.parse(raw); } catch (e) {} }
+    return {};
+  }
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  const state = loadData();          // { id: { likes: 0, likedByMe: false, comments: [{name, text}] } }
+
+  function get(id) {
+    if (!state[id]) state[id] = { likes: 0, likedByMe: false, comments: [] };
+    return state[id];
+  }
+
+  const container = document.getElementById('cards');
+
+  function render() {
+    container.innerHTML = '';
+    varieties.forEach(v => {
+      const data = get(v.id);
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <img src="${v.img}" alt="${v.title}" onerror="this.classList.add('fallback'); this.textContent='🍉'; this.removeAttribute('src');">
+        <div class="card-body">
+          <h2>${v.title}</h2>
+          <p class="desc">${v.desc}</p>
+          <button class="like-btn ${data.likedByMe ? 'liked' : ''}">
+            ❤️ ${data.likes}
+          </button>
+          <div class="comments">
+            <h3>Комментарии (${data.comments.length})</h3>
+            <div class="comment-list">
+              ${data.comments.map(c => `
+                <div class="comment"><b>${escapeHtml(c.name)}:</b> ${escapeHtml(c.text)}</div>
+              `).join('') || '<div class="comment">Пока тишина. Будьте первым!</div>'}
+            </div>
+            <form class="comment-form">
+              <input type="text" placeholder="Ваше имя" class="name-input" required>
+              <input type="text" placeholder="Ваш комментарий" class="text-input" required>
+              <button type="submit">➤</button>
+            </form>
+          </div>
+        </div>`;
+
+      // Лайк
+      card.querySelector('.like-btn').addEventListener('click', e => {
+        const d = get(v.id);
+        if (d.likedByMe) { d.likes--; d.likedByMe = false; }
+        else { d.likes++; d.likedByMe = true; }
+        saveData();
+        render();
+      });
+
+      // Комментарий
+      card.querySelector('.comment-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = e.target.querySelector('.name-input').value.trim();
+        const text = e.target.querySelector('.text-input').value.trim();
+        if (!name || !text) return;
+        get(v.id).comments.push({ name, text });
+        saveData();
+        render();
+      });
+
+      container.appendChild(card);
+    });
+  }
+
+  // Защита от вставки HTML через комментарий
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, ch => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[ch]));
+  }
+
+  render();
+</script>
+
+</body>
+</html>
