@@ -217,7 +217,12 @@
   }
 
   onValue(ref(db, 'varieties'), snap => {
-    Object.assign(dbLikes, snap.val() || {});
+    const raw = snap.val() || {};
+    // в базе под каждым сортом лежит { likes: { uid: true } } —
+    // берём именно вложенный объект likes, а не весь узел
+    for (const id in raw) {
+      dbLikes[id] = (raw[id] && raw[id].likes) || {};
+    }
     render();
   });
   onValue(ref(db, 'comments'), snap => {
