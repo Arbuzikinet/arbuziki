@@ -31,20 +31,34 @@
   }
   .snowflake { position: fixed; top: -20px; color: #fff; font-size: 1.1em; user-select: none; z-index: 1; animation: fall linear infinite; }
   @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
-  header { text-align: center; padding: 26px 16px 20px; position: relative; z-index: 2; }
+
+  /* Шапка — гибкая строка: текст в центре, видео-санта справа.
+     flex-wrap позволяет видео уехать вниз, если не хватает места, — оно никогда не перекрывает текст. */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    flex-wrap: wrap;
+    padding: 20px 16px;
+    position: relative;
+    z-index: 2;
+  }
+  .htext { text-align: center; }
   header h1 { font-size: 2rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
   header p { margin-top: 6px; opacity: .9; }
-  /* Видео-санта прижата к правому верхнему углу, размер уменьшен на ~30% */
-  #santaVideoSlot {
-    position: absolute;
-    right: 8px;
-    top: 8px;
-    z-index: 3;
+
+  /* Видео-санта: большой, но сам подстраивается под ширину экрана.
+     Максимум 430px на десктопе (в 2 раза больше прежних ~215px), сжимается до 140px на узких окнах. */
+  #santaVideoSlot video {
+    height: clamp(140px, 24vw, 430px);
+    border-radius: 16px;
+    pointer-events: none;
   }
   @media (max-width: 600px) {
-    #santaVideoSlot { position: static; display: block; margin: 8px auto 0; }
-    #santaVideoSlot video { height: 84px; }
+    #santaVideoSlot video { height: 168px; }
   }
+
   main { max-width: 1100px; margin: 0 auto; padding: 10px 16px 80px; position: relative; z-index: 2; }
   #offlineBanner { display: none; background: #4a0d0d; border: 2px solid var(--gold); border-radius: 12px; padding: 12px; margin-bottom: 16px; text-align: center; }
   .panel { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.3); border-radius: 16px; padding: 20px; margin-bottom: 20px; backdrop-filter: blur(4px); }
@@ -85,7 +99,7 @@
   .assignment { text-align: center; background: rgba(255,255,255,.15); border: 2px solid var(--gold); border-radius: 14px; padding: 16px; margin-bottom: 20px; font-size: 1.1rem; }
   .assignment b { color: var(--gold); font-size: 1.2rem; }
   .assignment a { color: #fff; }
-  .assignment video { height: 7.3em; border-radius: 16px; pointer-events: none; }
+  .assignment video { height: clamp(140px, 20vw, 320px); border-radius: 16px; pointer-events: none; }
   .back { display: inline-block; margin-bottom: 14px; color: var(--gold); text-decoration: none; font-weight: 600; }
   .back:hover { text-decoration: underline; }
   .hint { font-size: .85rem; opacity: .85; margin-top: 10px; }
@@ -100,8 +114,10 @@
 <div class="garland" id="garland"></div>
 
 <header>
-  <h1>🍯 Тайный Санта Деревни Медовой</h1>
-  <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
+  <div class="htext">
+    <h1>🍯 Тайный Санта Деревни Медовой</h1>
+    <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
+  </div>
   <span id="santaVideoSlot"></span>
 </header>
 
@@ -219,10 +235,11 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (
     {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+  // Видео-санта: размер задан в CSS (clamp), поэтому здесь достаточно базового стиля.
   function santaHtml(inlineStyle) {
     return `<video src="${esc(SANTA_VIDEO)}" autoplay loop muted playsinline
       onerror="this.outerHTML='${SANTA_EMOJI}'"
-      style="${inlineStyle || 'height:6.7em;border-radius:12px;'}"></video>`;
+      style="${inlineStyle || ''}"></video>`;
   }
 
   function saveMe(name){ localStorage.setItem('santa-me', name || ''); }
@@ -399,8 +416,8 @@
     const box = $('myAssignment');
     if (myRecipient) {
       box.classList.remove('hidden');
-      box.innerHTML = `${santaHtml('height:7.3em;border-radius:12px;')} Ты — Тайный Санта для <b>${esc(myRecipient)}</b>!
-        <br><a href="#/card/${encodeURIComponent(myRecipient)}">Открыть его карточку →</a>`;
+      box.innerHTML = `${santaHtml()} <span>Ты — Тайный Санта для <b>${esc(myRecipient)}</b>!
+        <br><a href="#/card/${encodeURIComponent(myRecipient)}">Открыть его карточку →</a></span>`;
     } else {
       box.classList.add('hidden');
     }
