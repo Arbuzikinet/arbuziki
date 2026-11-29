@@ -408,12 +408,26 @@
   // мою карточку ищем по идентификатору устройства
   const myCard = () => Object.keys(players).find(n => players[n] && players[n].ownerId === deviceId) || null;
 
-  function iconHtml(p) {
-    if (p && p.avatar && p.avatar.startsWith('http'))
-      return `<div class="ava"><img src="${esc(p.avatar)}" alt="" onerror="this.innerHTML='<span class=emoji>${DEFAULT_ICON}</span>'"></div>`;
+
+function iconHtml(p) {
+  // p — это объект игрока. Если его нет, показываем дефолт
+  if (!p) {
     return `<div class="ava"><span class="emoji">${DEFAULT_ICON}</span></div>`;
   }
 
+  const name = p.name || '';
+  const src = playerAvatars[name]; // берём путь из нашего объекта
+
+  // Если путь есть — показываем картинку, иначе — дефолтный эмодзи
+  if (src) {
+    return `
+      <div class="ava">
+        <img src="${esc(src)}" alt="${name}" onerror="this.outerHTML='<span class=emoji>${DEFAULT_ICON}</span>'">
+      </div>`;
+  }
+
+  return `<div class="ava"><span class="emoji">${DEFAULT_ICON}</span></div>`;
+}
   function dbSet(path, value) {
     if (!fb) return alertOffline();
     fb.set(fb.ref(path), value).catch(err => alert('Ошибка Firebase: ' + err.message));
