@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Астраханский — Арбузики.нет</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<style>
+  :root {
+    --green: #2e7d32;
+    --bg: #fafff5;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: var(--bg);
+    color: #333;
+  }
+  header {
+    background: var(--green);
+    color: #fff;
+    padding: 24px 16px;
+    text-align: center;
+  }
+  header h1 { font-size: 2rem; }
+  .back {
+    display: inline-block;
+    margin: 20px 16px;
+    color: var(--green);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .back:hover { text-decoration: underline; }
+  main {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 0 16px 60px;
+  }
+  .photo {
+    width: 100%;
+    border-radius: 14px;
+    box-shadow: 0 3px 10px rgba(0,0,0,.08);
+    background: #dcedc8;
+    display: block;
+  }
+  .photo.fallback {
+    height: 400px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 96px;
+  }
+  main p { margin-top: 16px; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🍉 Астраханский арбуз</h1>
+</header>
+
+<a class="back" href="index.html">← Назад к арбузикам</a>
+
+<main>
+  <img class="photo" src="img/astrahansky-big.jpg" alt="Астраханский арбуз"
+       onerror="this.classList.add('fallback'); this.textContent='🍉'; this.removeAttribute('src');">
+
+  <p>Здесь будет описание астраханского арбуза и большое фото.</p>
+</main>
+
+</body>
+</html>
