@@ -113,11 +113,28 @@
 
 <main id="cards"></main>
 
-<footer>© Арбузики.нет — совсем не арбузики.нет</footer>
+<footer>© Арбузики.нет — совсем не арбузики.нет "ДИВУ не даст спиздеть"</footer>
 
-<script>
-  // Список сортов. Папку img создайте рядом с index.html
-  // и положите туда файлы с этими именами.
+<!-- ================= ВАЖНО ================= -->
+<!-- В старой версии тег был <script>, в новой ОБЯЗАТЕЛЬНО type="module" -->
+<!-- ================= ВАЖНО ================= -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { getDatabase, ref, onValue, set, push } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+FirebaseConfig = {
+  APIKey: "AIzaSyAiiHSTznqLooPONWfIdjZEP2hT0uyM_gc",
+  authDomain: "arbuziki-486c3.firebaseapp.com",
+  URL базы данных: "https://arbuziki-486c3-default-rtdb.europe-west1.firebaseddatabase.app",
+  идентификатор проекта: "арбузики-486c3",
+  хранилищеВедро: "arbuziki-486c3.firebasestorage.app",
+  обмен сообщениямиSenderId: "276432553648",
+  идентификатор приложения: "1:276432553648:веб: 60526496f71b10d5aedd75"
+};
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
   const varieties = [
     { id: 'astrahansky', title: 'Астраханский', img: 'img/astrahansky.jpg',
       desc: 'Классика с юга России: полосатый, сладкий, весом до 10 кг.' },
@@ -131,31 +148,39 @@
       desc: 'Жёлтая мякоть и медовый вкус — для любителей экзотики.' },
   ];
 
-  const STORAGE_KEY = 'arbuziki-net';
-
-  // Загружаем лайки и комментарии из localStorage
-  function loadData() {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) { try { return JSON.parse(raw); } catch (e) {} }
-    return {};
+  // Случайный id посетителя — хранится в браузере,
+  // чтобы свой лайк можно было снять
+  function getUid() {
+    let uid = localStorage.getItem('arbuziki-uid');
+    if (!uid) {
+      uid = 'u' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem('arbuziki-uid', uid);
+    }
+    return uid;
   }
-  function saveData() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }
+  const uid = getUid();
 
-  const state = loadData();          // { id: { likes: 0, likedByMe: false, comments: [{name, text}] } }
-
-  function get(id) {
-    if (!state[id]) state[id] = { likes: 0, likedByMe: false, comments: [] };
-    return state[id];
-  }
+  const dbLikes = {};     // { id_сорта: { uid: true, ... } }
+  const dbComments = {};  // { id_сорта: { id_комментария: {name, text, ts} } }
 
   const container = document.getElementById('cards');
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, ch => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[ch]));
+  }
 
   function render() {
     container.innerHTML = '';
     varieties.forEach(v => {
-      const data = get(v.id);
+      const likes = dbLikes[v.id] || {};
+      const liked = !!likes[uid];
+      const count = Object.keys(likes).length;
+
+      const comments = Object.values(dbComments[v.id] || {})
+        .sort((a, b) => (a.ts || 0) - (b.ts || 0));
+
       const card = document.createElement('div');
       card.className = 'card';
       card.innerHTML = `
@@ -163,56 +188,44 @@
         <div class="card-body">
           <h2>${v.title}</h2>
           <p class="desc">${v.desc}</p>
-          <button class="like-btn ${data.likedByMe ? 'liked' : ''}">
-            ❤️ ${data.likes}
-          </button>
+          <button class="like-btn ${liked ? 'liked' : ''}">❤️ ${count}</button>
           <div class="comments">
-            <h3>Комментарии (${data.comments.length})</h3>
-            <div class="comment-list">
-              ${data.comments.map(c => `
-                <div class="comment"><b>${escapeHtml(c.name)}:</b> ${escapeHtml(c.text)}</div>
-              `).join('') || '<div class="comment">Пока тишина. Будьте первым!</div>'}
-            </div>
+            <h3>Комментарии (${comments.length})</h3>
+            ${comments.map(c => `
+              <div class="comment"><b>${escapeHtml(c.name)}:</b> ${escapeHtml(c.text)}</div>
+            `).join('') || '<div class="comment">Пока тишина. Будьте первым!</div>'}
             <form class="comment-form">
-              <input type="text" placeholder="Ваше имя" class="name-input" required>
-              <input type="text" placeholder="Ваш комментарий" class="text-input" required>
+              <input type="text" placeholder="Ваше имя" class="name-input" required maxlength="50">
+              <input type="text" placeholder="Ваш комментарий" class="text-input" required maxlength="500">
               <button type="submit">➤</button>
             </form>
           </div>
         </div>`;
 
-      // Лайк
-      card.querySelector('.like-btn').addEventListener('click', e => {
-        const d = get(v.id);
-        if (d.likedByMe) { d.likes--; d.likedByMe = false; }
-        else { d.likes++; d.likedByMe = true; }
-        saveData();
-        render();
+      card.querySelector('.like-btn').addEventListener('click', () => {
+        set(ref(db, `varieties/${v.id}/likes/${uid}`), liked ? null : true);
       });
 
-      // Комментарий
       card.querySelector('.comment-form').addEventListener('submit', e => {
         e.preventDefault();
         const name = e.target.querySelector('.name-input').value.trim();
         const text = e.target.querySelector('.text-input').value.trim();
         if (!name || !text) return;
-        get(v.id).comments.push({ name, text });
-        saveData();
-        render();
+        push(ref(db, `comments/${v.id}`), { name, text, ts: Date.now() });
       });
 
       container.appendChild(card);
     });
   }
 
-  // Защита от вставки HTML через комментарий
-  function escapeHtml(s) {
-    return s.replace(/[&<>"']/g, ch => ({
-      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-    }[ch]));
-  }
-
-  render();
+  onValue(ref(db, 'varieties'), snap => {
+    Object.assign(dbLikes, snap.val() || {});
+    render();
+  });
+  onValue(ref(db, 'comments'), snap => {
+    Object.assign(dbComments, snap.val() || {});
+    render();
+  });
 </script>
 
 </body>
