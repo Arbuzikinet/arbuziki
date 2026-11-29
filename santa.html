@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Тайный Санта Деревни Медовой 🎅</title>
+<title>Тайный Санта Деревни Медовой 🍯</title>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <style>
   :root {
@@ -62,7 +62,7 @@
     position: relative;
     z-index: 2;
   }
-  header h1 { font-size: 2.2rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  header h1 { font-size: 2rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
   header p { margin-top: 6px; opacity: .9; }
 
   main {
@@ -149,7 +149,7 @@
   .card:hover { transform: translateY(-4px); }
   .ava {
     height: 150px;
-    background: #efe0d5;
+    background: #fff8e1;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -243,7 +243,7 @@
 <div class="garland" id="garland"></div>
 
 <header>
-  <h1>🎅🎄 Тайный Санта</h1>
+  <h1>🍯🎅 Тайный Санта Деревни Медовой</h1>
   <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
 </header>
 
@@ -256,7 +256,7 @@
     <h2>Вход в игру</h2>
 
     <div id="playerLoginForm" class="hidden">
-      <label>Выбери свободного персонажа (или свой, если уже занят тобой)</label>
+      <label>Выбери свободного персонажа (или свой, если уже выбран тобой)</label>
       <select id="loginName"><option value="">Загрузка…</option></select>
       <label>Пароль игрока</label>
       <input id="loginPass" type="password" placeholder="Пароль">
@@ -264,6 +264,7 @@
         <button class="btn btn-big" id="playerGoBtn">Войти</button>
         <button class="btn btn-ghost" data-action="back-to-roles">Назад</button>
       </div>
+      <div class="hint">Персонажа можно выбрать только один раз — потом он закрепляется за тобой навсегда.</div>
     </div>
 
     <div id="adminLoginForm" class="hidden">
@@ -289,7 +290,7 @@
   <section id="mainView" class="hidden">
     <div id="myAssignment" class="assignment hidden"></div>
     <div class="panel">
-      <h2>Участники — выбирай персонажа!</h2>
+      <h2>Участники Деревни Медовой</h2>
       <div class="row" style="justify-content:space-between; flex-wrap:wrap">
         <span id="greet"></span>
         <button class="btn btn-ghost" data-action="logout">Выйти</button>
@@ -311,7 +312,7 @@
         <h2>🔧 Панель админа</h2>
         <button class="btn btn-ghost" data-action="logout">Выйти</button>
       </div>
-      <button class="btn btn-red btn-big" id="drawBtn">🎁 Провести жеребьёвку</button>
+      <button class="btn btn-red btn-big" id="drawBtn">🎁 Запустить жеребьёвку</button>
       <div class="hint" id="drawHint">Загрузка…</div>
       <div id="assignmentsBox" class="box hidden"><h4>Текущие пары</h4><div id="pairsList"></div></div>
     </div>
@@ -323,12 +324,15 @@
 
 </main>
 
-<footer>© Тайный Санта 🎄 С Новым годом!</footer>
+<footer>© Тайный Санта Деревни Медовой 🍯 С Новым годом!</footer>
 
 <script>
   const PLAYER_PASS = '123abc';
   const ADMIN_LOGIN = 'admin';
   const ADMIN_PASS  = 'admin';
+
+  // Заглушка вместо фото. Можно эмодзи, можно ссылку на картинку (начинается с http)
+  const DEFAULT_ICON = '🍯';
 
   const DEFAULT_PLAYERS = [
     'Сергей','ТатьянОчка','Настя','Владюсик','Илья Лекарь','Андрюша',
@@ -350,7 +354,14 @@
   let draw = null;
   let me = null;
   let isAdmin = false;
-  let fb = null; // интерфейс к Firebase, если подключился
+  let fb = null;
+
+  // идентификатор устройства: по нему понимаем, что игрок уже выбрал карточку
+  let deviceId = localStorage.getItem('santa-device');
+  if (!deviceId) {
+    deviceId = 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    localStorage.setItem('santa-device', deviceId);
+  }
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (
@@ -358,14 +369,18 @@
 
   function saveMe(name){ localStorage.setItem('santa-me', name || ''); }
   function loadMe(){ return localStorage.getItem('santa-me') || ''; }
+
   const registeredNames = () => Object.keys(players).filter(n => players[n] && players[n].takenBy);
 
-  function avaHtml(p) {
-    if (p && p.avatar) return `<div class="ava"><img src="${esc(p.avatar)}" alt="" onerror="this.parentNode.textContent='🎅'"></div>`;
-    return `<div class="ava">🎅</div>`;
+  // мою карточку ищем по идентификатору устройства
+  const myCard = () => Object.keys(players).find(n => players[n] && players[n].ownerId === deviceId) || null;
+
+  function iconHtml(p) {
+    if (p && p.avatar && p.avatar.startsWith('http'))
+      return `<div class="ava"><img src="${esc(p.avatar)}" alt="" onerror="this.parentNode.textContent='${DEFAULT_ICON}'"></div>`;
+    return `<div class="ava">${DEFAULT_ICON}</div>`;
   }
 
-  // ---------- универсальные операции с данными ----------
   function dbSet(path, value) {
     if (!fb) return alertOffline();
     fb.set(fb.ref(path), value).catch(err => alert('Ошибка Firebase: ' + err.message));
@@ -382,7 +397,6 @@
     alert('Нет соединения с Firebase — действие невозможно. Проверь интернет и обнови страницу.');
   }
 
-  // ---------- снег и гирлянда ----------
   (function decor() {
     const g = $('garland');
     for (let i = 0; i < 40; i++) {
@@ -402,7 +416,6 @@
     }
   })();
 
-  // ---------- маршрутизация ----------
   function go(view) {
     ['authView','mainView','cardView','adminView'].forEach(v => $(v).classList.add('hidden'));
     $(view).classList.remove('hidden');
@@ -422,7 +435,6 @@
   }
   window.addEventListener('hashchange', route);
 
-  // ---------- обработчики: вешаем СРАЗУ, до Firebase ----------
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-action]');
     if (!t) return;
@@ -434,11 +446,10 @@
     else if (a === 'logout') logout();
     else if (a === 'select') selectCharacter(t.dataset.name);
     else if (a === 'adm-save') adminSave(t.dataset.name);
-    else if (a === 'adm-del') adminDelete(t.dataset.name);
-    else if (a === 'save-ckl') saveCkl(t.dataset.name);
-    else if (a === 'save-wsh') saveWsh(t.dataset.name);
+    else if (a === 'adm-unreg') adminUnregister(t.dataset.name);
+    else if (a === 'save-ckl') saveCkl();
+    else if (a === 'save-wsh') saveWsh();
     else if (a === 'adm-save-card') adminSaveCard(t.dataset.name);
-    else if (a === 'adm-del-card') adminDelete(t.dataset.name);
   });
 
   function showLogin(role) {
@@ -447,13 +458,33 @@
     $('adminLoginForm').classList.toggle('hidden', role !== 'admin');
   }
 
+  // список для входа: свободные карточки + моя собственная (если есть)
+  function renderLoginSelect() {
+    showLogin(null);
+    const mine = myCard();
+    const opts = Object.keys(players).filter(n => {
+      const p = players[n];
+      if (mine) return n === mine;
+      return !p.ownerId;
+    });
+    const sel = $('loginName');
+    sel.innerHTML = opts.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
+      || (mine ? '' : '<option value="">Все персонажи уже заняты</option>');
+  }
+
   $('playerGoBtn').addEventListener('click', () => {
     const name = $('loginName').value;
     if (!name) return alert('Персонаж не выбран — возможно, все заняты или данные ещё не загрузились.');
     if ($('loginPass').value !== PLAYER_PASS) return alert('Неверный пароль игрока!');
-    if (players[name].takenBy && players[name].takenBy !== name)
+
+    const already = myCard();
+    if (already && already !== name)
+      return alert(`У тебя уже выбран персонаж «${already}». Больше одного — нельзя!`);
+
+    if (players[name].ownerId && players[name].ownerId !== deviceId)
       return alert('Этот персонаж уже занят другим игроком!');
-    dbUpdate('santa/players/' + name, { takenBy: name });
+
+    dbUpdate('santa/players/' + name, { takenBy: name, ownerId: deviceId });
     me = name;
     saveMe(name);
     route();
@@ -505,15 +536,6 @@
     alert('Готово! Пары составлены среди зарегистрированных игроков. 🎅');
   });
 
-  // ---------- рендер ----------
-  function renderLoginSelect() {
-    showLogin(null);
-    const sel = $('loginName');
-    const opts = Object.keys(players).filter(n => !players[n].takenBy || players[n].takenBy === me);
-    sel.innerHTML = opts.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
-      || '<option value="">Все персонажи уже заняты</option>';
-  }
-
   function renderMain() {
     $('greet').innerHTML = `Привет, <b style="color:var(--gold)">${esc(me)}</b>! 🎄`;
     const myRecipient = draw && draw[me];
@@ -521,7 +543,7 @@
     if (myRecipient) {
       box.classList.remove('hidden');
       box.innerHTML = `🎅 Ты — Тайный Санта для <b>${esc(myRecipient)}</b>!
-        <br><a href="#/card/${encodeURIComponent(myRecipient)}" data-action="go-card" data-name="${esc(myRecipient)}">Открыть его карточку →</a>`;
+        <br><a href="#/card/${encodeURIComponent(myRecipient)}">Открыть его карточку →</a>`;
     } else {
       box.classList.add('hidden');
     }
@@ -529,6 +551,7 @@
       const p = players[n];
       const taken = !!p.takenBy;
       const mine = p.takenBy === me;
+      const canPick = !mine && !taken;
       const btn = mine
         ? `<button class="btn" disabled>Это твой персонаж ✔</button>`
         : taken
@@ -536,12 +559,12 @@
           : `<button class="btn" data-action="select" data-name="${esc(n)}">Выбрать персонажа</button>`;
       return `
         <div class="card">
-          ${avaHtml(p)}
+          ${iconHtml(p)}
           <div class="cbody">
             <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a></h3>
             <div class="desc">${esc(p.desc || 'Описание скоро появится…')}</div>
             ${taken ? `<div class="taken">Персонаж выбран ${mine ? '(тобой)' : ''}</div>` : ''}
-            ${btn}
+            ${canPick ? btn : ''}
           </div>
         </div>`;
     }).join('');
@@ -549,8 +572,8 @@
 
   function selectCharacter(name) {
     if (players[name] && players[name].takenBy) return alert('Уже занят!');
-    dbUpdate('santa/players/' + name, { takenBy: me });
-    alert(`Персонаж «${name}» теперь твой! 🎅`);
+    dbUpdate('santa/players/' + name, { takenBy: name, ownerId: deviceId });
+    alert(`Персонаж «${name}» теперь твой! 🍯`);
   }
 
   function renderCard(name) {
@@ -595,13 +618,15 @@
           <textarea id="admDesc">${esc(p.desc || '')}</textarea>
           <div class="row" style="margin-top:10px">
             <button class="btn" data-action="adm-save-card" data-name="${esc(name)}">Сохранить</button>
-            <button class="btn btn-red" data-action="adm-del-card" data-name="${esc(name)}">🗑 Удалить игрока</button>
+            ${p.takenBy
+              ? `<button class="btn btn-red" data-action="adm-unreg" data-name="${esc(name)}">🔓 Снять регистрацию</button>`
+              : `<span class="hint">Игрок ещё не зарегистрирован</span>`}
           </div>
         </div>`;
     }
 
     $('bigCard').innerHTML = `
-      ${avaHtml(p)}
+      ${iconHtml(p)}
       <div class="cbody">
         <h2>${esc(name)} ${isMe ? '(это ты!)' : ''}</h2>
         <p>${esc(p.desc || 'Описание скоро появится…')}</p>
@@ -610,8 +635,8 @@
       </div>`;
   }
 
-  function saveCkl(name) { dbUpdate('santa/players/' + name, { checklist: $('cklEdit').value }); alert('Чек-лист сохранён!'); }
-  function saveWsh(name) { dbUpdate('santa/players/' + name, { wishes: $('wshEdit').value }); alert('Пожелания сохранены!'); }
+  function saveCkl() { dbUpdate('santa/players/' + me, { checklist: $('cklEdit').value }); alert('Чек-лист сохранён!'); }
+  function saveWsh() { dbUpdate('santa/players/' + me, { wishes: $('wshEdit').value }); alert('Пожелания сохранены!'); }
   function adminSaveCard(name) {
     dbUpdate('santa/players/' + name, { avatar: $('admAva').value.trim(), desc: $('admDesc').value.trim() });
     alert('Сохранено!');
@@ -631,7 +656,9 @@
           <div><input placeholder="URL аватара" data-ava="${esc(n)}" value="${esc(p.avatar || '')}"></div>
           <div><input placeholder="Описание" data-desc="${esc(n)}" value="${esc(p.desc || '')}"></div>
           <button class="btn" data-action="adm-save" data-name="${esc(n)}">Сохранить</button>
-          <button class="btn btn-red" data-action="adm-del" data-name="${esc(n)}">🗑</button>
+          ${p.takenBy
+            ? `<button class="btn btn-red" data-action="adm-unreg" data-name="${esc(n)}">🔓 Снять рег-ю</button>`
+            : ''}
         </div>`;
     }).join('');
 
@@ -652,11 +679,13 @@
     });
     alert('Сохранено!');
   }
-  function adminDelete(name) {
-    if (confirm(`Удалить игрока «${name}»?`)) dbRemove('santa/players/' + name);
+
+  // снять регистрацию: карточка остаётся, но игрок освобождается и может выбрать заново
+  function adminUnregister(name) {
+    if (!confirm(`Снять регистрацию с «${name}»? Игрок сможет выбрать персонажа заново.`)) return;
+    dbUpdate('santa/players/' + name, { takenBy: null, ownerId: null });
   }
 
-  // ---------- подключение Firebase (динамически, сайт не падает) ----------
   (async function initFirebase() {
     try {
       const appMod = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');
@@ -676,7 +705,7 @@
         const val = snap.val();
         if (!val) {
           DEFAULT_PLAYERS.forEach(n =>
-            dbMod.set(fb.ref('santa/players/' + n), { desc: '', avatar: '', takenBy: null }));
+            dbMod.set(fb.ref('santa/players/' + n), { desc: '', avatar: '', takenBy: null, ownerId: null }));
           return;
         }
         players = val;
@@ -691,7 +720,7 @@
         }
 
         me = loadMe();
-        if (me && (!players[me] || players[me].takenBy !== me)) {
+        if (me && (!players[me] || players[me].ownerId !== deviceId)) {
           me = ''; saveMe('');
         }
         route();
