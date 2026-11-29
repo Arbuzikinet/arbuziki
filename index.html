@@ -74,6 +74,13 @@
   }
   .card-body { padding: 14px 16px; display: flex; flex-direction: column; flex: 1; }
   .card h2 { font-size: 1.2rem; margin-bottom: 4px; }
+  .card h2 a.card-link {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 2px dotted var(--green);
+    transition: color .15s;
+  }
+  .card h2 a.card-link:hover { color: var(--green); }
   .card .desc { font-size: .9rem; color: #555; flex: 1; }
   .like-btn {
     margin-top: 12px;
@@ -160,7 +167,7 @@
   const db = getDatabase(app);
 
   const varieties = [
-    { id: 'astrahansky', title: 'Астраханский', img: 'img/astrahansky.jpg',
+    { id: 'astrahansky', title: 'Астраханский', img: 'img/astrahansky.jpg', page: 'astrahansky.html',
       desc: 'Классика с юга России: полосатый, сладкий, весом до 10 кг.' },
     { id: 'ogonyok', title: 'Огонёк', img: 'img/ogonyok.jpg',
       desc: 'Ранний мелкоплодный сорт с тёмной коркой и нежной мякотью.' },
@@ -210,7 +217,7 @@
       card.innerHTML = `
         <img src="${v.img}" alt="${v.title}" onerror="this.classList.add('fallback'); this.textContent='🍉'; this.removeAttribute('src');">
         <div class="card-body">
-          <h2>${v.title}</h2>
+          <h2>${v.page ? `<a class="card-link" href="${v.page}">${v.title}</a>` : v.title}</h2>
           <p class="desc">${v.desc}</p>
           <button class="like-btn ${liked ? 'liked' : ''}">❤️ ${count}</button>
           <div class="comments">
