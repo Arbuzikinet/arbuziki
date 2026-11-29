@@ -65,6 +65,19 @@
   header h1 { font-size: 2rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
   header p { margin-top: 6px; opacity: .9; }
 
+  /* Видео-санта справа, в 4 раза больше обычного */
+  #santaVideoSlot {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  /* На телефоне видео уходит под заголовок, чтобы не перекрывать текст */
+  @media (max-width: 600px) {
+    #santaVideoSlot { position: static; display: block; margin: 10px auto 0; }
+    #santaVideoSlot video { height: 60px; }
+  }
+
   main {
     max-width: 1100px;
     margin: 0 auto;
@@ -205,9 +218,8 @@
   .assignment b { color: var(--gold); font-size: 1.2rem; }
   .assignment a { color: #fff; }
   .assignment video {
-    height: 1.3em;
-    vertical-align: -0.3em;
-    border-radius: 12px;
+    height: 5.2em;
+    border-radius: 16px;
     pointer-events: none;
   }
 
@@ -343,7 +355,7 @@
   const DEFAULT_ICON = '🍯';
 
   // Видео-санта вместо эмодзи 🎅 в заголовке и баннере назначения.
-  // Путь к файлу santa.webm в корне репозитория (рядом с santa.html).
+  // Файл santa.webm должен лежать в корне репозитория (рядом с santa.html).
   // Если файла нет — покажется эмодзи из SANTA_EMOJI.
   const SANTA_VIDEO = 'santa.webm';
   const SANTA_EMOJI = '🎅';
@@ -385,7 +397,7 @@
   function santaHtml(inlineStyle) {
     return `<video src="${esc(SANTA_VIDEO)}" autoplay loop muted playsinline
       onerror="this.outerHTML='${SANTA_EMOJI}'"
-      style="${inlineStyle || 'height:1.2em;vertical-align:-0.25em;border-radius:12px;'}"></video>`;
+      style="${inlineStyle || 'height:4.8em;border-radius:16px;'}"></video>`;
   }
 
   function saveMe(name){ localStorage.setItem('santa-me', name || ''); }
@@ -566,7 +578,7 @@
     const box = $('myAssignment');
     if (myRecipient) {
       box.classList.remove('hidden');
-      box.innerHTML = `${santaHtml('height:1.3em;vertical-align:-0.3em;border-radius:12px;')} Ты — Тайный Санта для <b>${esc(myRecipient)}</b>!
+      box.innerHTML = `${santaHtml('height:5.2em;border-radius:16px;')} Ты — Тайный Санта для <b>${esc(myRecipient)}</b>!
         <br><a href="#/card/${encodeURIComponent(myRecipient)}">Открыть его карточку →</a>`;
     } else {
       box.classList.add('hidden');
