@@ -34,10 +34,16 @@
   header { text-align: center; padding: 26px 16px 20px; position: relative; z-index: 2; }
   header h1 { font-size: 2rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
   header p { margin-top: 6px; opacity: .9; }
-  #santaVideoSlot { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); }
+  /* Видео-санта прижата к правому верхнему углу, размер уменьшен на ~30% */
+  #santaVideoSlot {
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    z-index: 3;
+  }
   @media (max-width: 600px) {
-    #santaVideoSlot { position: static; display: block; margin: 10px auto 0; }
-    #santaVideoSlot video { height: 120px; }
+    #santaVideoSlot { position: static; display: block; margin: 8px auto 0; }
+    #santaVideoSlot video { height: 84px; }
   }
   main { max-width: 1100px; margin: 0 auto; padding: 10px 16px 80px; position: relative; z-index: 2; }
   #offlineBanner { display: none; background: #4a0d0d; border: 2px solid var(--gold); border-radius: 12px; padding: 12px; margin-bottom: 16px; text-align: center; }
@@ -79,7 +85,7 @@
   .assignment { text-align: center; background: rgba(255,255,255,.15); border: 2px solid var(--gold); border-radius: 14px; padding: 16px; margin-bottom: 20px; font-size: 1.1rem; }
   .assignment b { color: var(--gold); font-size: 1.2rem; }
   .assignment a { color: #fff; }
-  .assignment video { height: 10.4em; border-radius: 16px; pointer-events: none; }
+  .assignment video { height: 7.3em; border-radius: 16px; pointer-events: none; }
   .back { display: inline-block; margin-bottom: 14px; color: var(--gold); text-decoration: none; font-weight: 600; }
   .back:hover { text-decoration: underline; }
   .hint { font-size: .85rem; opacity: .85; margin-top: 10px; }
@@ -94,8 +100,9 @@
 <div class="garland" id="garland"></div>
 
 <header>
-  <h1>🍯<span id="santaVideoSlot"></span> Тайный Санта Деревни Медовой</h1>
+  <h1>🍯 Тайный Санта Деревни Медовой</h1>
   <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
+  <span id="santaVideoSlot"></span>
 </header>
 
 <main>
@@ -215,7 +222,7 @@
   function santaHtml(inlineStyle) {
     return `<video src="${esc(SANTA_VIDEO)}" autoplay loop muted playsinline
       onerror="this.outerHTML='${SANTA_EMOJI}'"
-      style="${inlineStyle || 'height:9.6em;border-radius:16px;'}"></video>`;
+      style="${inlineStyle || 'height:6.7em;border-radius:12px;'}"></video>`;
   }
 
   function saveMe(name){ localStorage.setItem('santa-me', name || ''); }
@@ -392,7 +399,7 @@
     const box = $('myAssignment');
     if (myRecipient) {
       box.classList.remove('hidden');
-      box.innerHTML = `${santaHtml('height:10.4em;border-radius:16px;')} Ты — Тайный Санта для <b>${esc(myRecipient)}</b>!
+      box.innerHTML = `${santaHtml('height:7.3em;border-radius:12px;')} Ты — Тайный Санта для <b>${esc(myRecipient)}</b>!
         <br><a href="#/card/${encodeURIComponent(myRecipient)}">Открыть его карточку →</a>`;
     } else {
       box.classList.add('hidden');
