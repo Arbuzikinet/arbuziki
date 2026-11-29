@@ -20,8 +20,21 @@
     min-height: 100vh;
     overflow-x: hidden;
   }
-  .garland { position: sticky; top: 0; z-index: 50; display: flex; justify-content: space-around; padding: 6px 0; background: rgba(0,0,0,.25); }
-  .bulb { width: 12px; height: 12px; border-radius: 50%; animation: blink 1.2s infinite; }
+
+  .garland {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    justify-content: space-around;
+    padding: 6px 0;
+    background: rgba(0,0,0,.25);
+  }
+  .bulb {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    animation: blink 1.2s infinite;
+  }
   .bulb:nth-child(3n)   { background: #ffd54f; animation-delay: .2s; }
   .bulb:nth-child(3n+1) { background: #80deea; animation-delay: .6s; }
   .bulb:nth-child(3n+2) { background: #ff8a80; animation-delay: .9s; }
@@ -29,55 +42,133 @@
     0%, 100% { opacity: 1; box-shadow: 0 0 8px 2px rgba(255,255,255,.6); }
     50%      { opacity: .35; box-shadow: none; }
   }
-  .snowflake { position: fixed; top: -20px; color: #fff; font-size: 1.1em; user-select: none; z-index: 1; animation: fall linear infinite; }
-  @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
 
-  /* Компактная шапка: текст по центру, видео справа, всё прижато вверх */
-  header { padding: 12px 16px 8px; position: relative; z-index: 2; }
-  .headerInner {
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 14px;
+  .snowflake {
+    position: fixed;
+    top: -20px;
+    color: #fff;
+    font-size: 1.1em;
+    user-select: none;
+    z-index: 1;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    to { transform: translateY(105vh) rotate(360deg); }
+  }
+
+  header {
+    text-align: center;
+    padding: 26px 16px 20px;
+    position: relative;
+    z-index: 2;
+  }
+  header h1 { font-size: 2rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  header p { margin-top: 6px; opacity: .9; }
+
+  /* Видео-санта справа, в 4 раза больше обычного */
+  #santaVideoSlot {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  /* На телефоне видео уходит под заголовок, чтобы не перекрывать текст */
+  @media (max-width: 600px) {
+    #santaVideoSlot { position: static; display: block; margin: 10px auto 0; }
+    #santaVideoSlot video { height: 60px; }
+  }
+
+  main {
     max-width: 1100px;
     margin: 0 auto;
-  }
-  .headerText { flex: 1; text-align: center; }
-  header h1 { font-size: 1.7rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
-  header p { margin-top: 4px; opacity: .9; font-size: .95rem; }
-  /* Видео: меньше на ~30% и прижато к верхней кромке шапки */
-  #santaVideoSlot { flex: 0 0 auto; margin-top: -4px; }
-  #santaVideoSlot video {
-    height: clamp(100px, 17vw, 300px);
-    border-radius: 12px;
-    pointer-events: none;
-  }
-  @media (max-width: 600px) {
-    .headerInner { flex-direction: column; align-items: center; gap: 6px; }
-    #santaVideoSlot { order: 2; margin-top: 0; }
-    #santaVideoSlot video { height: 118px; }
-    header h1 { font-size: 1.4rem; }
+    padding: 10px 16px 80px;
+    position: relative;
+    z-index: 2;
   }
 
-  main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 80px; position: relative; z-index: 2; }
-  #offlineBanner { display: none; background: #4a0d0d; border: 2px solid var(--gold); border-radius: 12px; padding: 12px; margin-bottom: 16px; text-align: center; }
-  .panel { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.3); border-radius: 16px; padding: 20px; margin-bottom: 20px; backdrop-filter: blur(4px); }
+  #offlineBanner {
+    display: none;
+    background: #4a0d0d;
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+
+  .panel {
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.3);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+    backdrop-filter: blur(4px);
+  }
   .panel h2 { font-size: 1.15rem; margin-bottom: 12px; color: var(--gold); }
-  .btn { background: var(--gold); color: #4a0d0d; border: none; border-radius: 10px; padding: 10px 16px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: transform .1s; }
+
+  .btn {
+    background: var(--gold);
+    color: #4a0d0d;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .1s;
+  }
   .btn:hover { transform: scale(1.04); }
   .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
   .btn-red { background: var(--red2); color: #fff; }
   .btn-big { width: 100%; padding: 14px; font-size: 1.1rem; }
-  .btn-ghost { background: transparent; border: 1px solid rgba(255,255,255,.6); color: #fff; }
-  input, select, textarea { font-size: 1rem; padding: 10px 12px; border-radius: 10px; border: none; outline: none; width: 100%; background: #fff; color: #333; }
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,.6);
+    color: #fff;
+  }
+
+  input, select, textarea {
+    font-size: 1rem;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: none;
+    outline: none;
+    width: 100%;
+    background: #fff;
+    color: #333;
+  }
   textarea { resize: vertical; min-height: 90px; font-family: inherit; }
   label { font-size: .85rem; opacity: .9; display: block; margin: 10px 0 4px; }
+
   .row { display: flex; gap: 8px; align-items: center; }
   .row > input, .row > select { flex: 1; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; margin-top: 14px; }
-  .card { background: linear-gradient(160deg, #ffffff, #ffe9e0); color: #4a0d0d; border-radius: 16px; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.35); display: flex; flex-direction: column; transition: transform .15s; }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 18px;
+    margin-top: 14px;
+  }
+  .card {
+    background: linear-gradient(160deg, #ffffff, #ffe9e0);
+    color: #4a0d0d;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 6px 18px rgba(0,0,0,.35);
+    display: flex;
+    flex-direction: column;
+    transition: transform .15s;
+  }
   .card:hover { transform: translateY(-4px); }
-  .ava { height: 150px; background: #fff8e1; display: flex; align-items: center; justify-content: center; font-size: 64px; overflow: hidden; }
+  .ava {
+    height: 150px;
+    background: #fff8e1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 64px;
+    overflow: hidden;
+  }
   .ava img, .ava video { width: 100%; height: 100%; object-fit: cover; }
   .ava .emoji { font-size: 64px; }
   .cbody { padding: 12px 14px; display: flex; flex-direction: column; flex: 1; }
@@ -87,25 +178,83 @@
   .card .desc { font-size: .85rem; color: #6d4c41; flex: 1; }
   .card .taken { font-size: .75rem; color: var(--green); font-weight: 700; margin-top: 6px; }
   .card .btn { margin-top: 10px; padding: 8px; font-size: .9rem; }
-  .bigcard { background: linear-gradient(160deg, #fff, #ffe9e0); color: #4a0d0d; border-radius: 18px; box-shadow: 0 6px 24px rgba(0,0,0,.4); overflow: hidden; max-width: 640px; margin: 0 auto; }
+
+  .bigcard {
+    background: linear-gradient(160deg, #fff, #ffe9e0);
+    color: #4a0d0d;
+    border-radius: 18px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.4);
+    overflow: hidden;
+    max-width: 640px;
+    margin: 0 auto;
+  }
   .bigcard .ava { height: 260px; }
   .bigcard .ava .emoji { font-size: 110px; }
   .bigcard .cbody { padding: 20px; }
   .bigcard h2 { font-size: 1.6rem; color: var(--red); margin-bottom: 8px; }
   .bigcard p { line-height: 1.55; color: #5d4037; }
-  .box { background: #fffde7; border: 2px dashed #f9a825; border-radius: 12px; padding: 14px; margin-top: 14px; color: #4a0d0d; white-space: pre-wrap; }
+
+  .box {
+    background: #fffde7;
+    border: 2px dashed #f9a825;
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 14px;
+    color: #4a0d0d;
+    white-space: pre-wrap;
+  }
   .box h4 { color: #b71c1c; margin-bottom: 8px; }
   .box textarea { margin-top: 6px; }
-  .assignment { text-align: center; background: rgba(255,255,255,.15); border: 2px solid var(--gold); border-radius: 14px; padding: 14px; margin-bottom: 20px; font-size: 1.1rem; }
+
+  .assignment {
+    text-align: center;
+    background: rgba(255,255,255,.15);
+    border: 2px solid var(--gold);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 20px;
+    font-size: 1.1rem;
+  }
   .assignment b { color: var(--gold); font-size: 1.2rem; }
   .assignment a { color: #fff; }
-  .assignment video { height: clamp(90px, 15vw, 224px); border-radius: 12px; pointer-events: none; }
-  .back { display: inline-block; margin-bottom: 14px; color: var(--gold); text-decoration: none; font-weight: 600; }
+  .assignment video {
+    height: 5.2em;
+    border-radius: 16px;
+    pointer-events: none;
+  }
+
+  .back {
+    display: inline-block;
+    margin-bottom: 14px;
+    color: var(--gold);
+    text-decoration: none;
+    font-weight: 600;
+  }
   .back:hover { text-decoration: underline; }
+
   .hint { font-size: .85rem; opacity: .85; margin-top: 10px; }
-  .admrow { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; padding: 12px; background: rgba(0,0,0,.2); border-radius: 10px; margin-bottom: 10px; }
+
+  .admrow {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    padding: 12px;
+    background: rgba(0,0,0,.2);
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
   .admrow div { flex: 1; min-width: 180px; }
-  footer { text-align: center; padding: 18px; opacity: .8; font-size: .85rem; position: relative; z-index: 2; }
+
+  footer {
+    text-align: center;
+    padding: 18px;
+    opacity: .8;
+    font-size: .85rem;
+    position: relative;
+    z-index: 2;
+  }
+
   .hidden { display: none; }
 </style>
 </head>
@@ -114,21 +263,18 @@
 <div class="garland" id="garland"></div>
 
 <header>
-  <div class="headerInner">
-    <div class="headerText">
-      <h1>🍯 Тайный Санта Деревни Медовой</h1>
-      <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
-    </div>
-    <div id="santaVideoSlot"></div>
-  </div>
+  <h1>🍯<span id="santaVideoSlot"></span> Тайный Санта Деревни Медовой</h1>
+  <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
 </header>
 
 <main>
 
   <div id="offlineBanner">⚠️ Нет соединения с Firebase. Сайт открыт, но данные не загружаются и не сохраняются. Проверь интернет и обнови страницу.</div>
 
+  <!-- ======== ВХОД ======== -->
   <section id="authView" class="panel">
     <h2>Вход в игру</h2>
+
     <div id="playerLoginForm" class="hidden">
       <label>Выбери свободного персонажа (или свой, если уже выбран тобой)</label>
       <select id="loginName"><option value="">Загрузка…</option></select>
@@ -140,6 +286,7 @@
       </div>
       <div class="hint">Персонажа можно выбрать только один раз — потом он закрепляется за тобой навсегда.</div>
     </div>
+
     <div id="adminLoginForm" class="hidden">
       <label>Логин админа</label>
       <input id="admLogin" placeholder="Логин">
@@ -150,6 +297,7 @@
         <button class="btn btn-ghost" data-action="back-to-roles">Назад</button>
       </div>
     </div>
+
     <div id="roleChoice">
       <div class="row">
         <button class="btn btn-big" data-action="show-player-login">🎁 Я — игрок</button>
@@ -158,6 +306,7 @@
     </div>
   </section>
 
+  <!-- ======== ГЛАВНАЯ ======== -->
   <section id="mainView" class="hidden">
     <div id="myAssignment" class="assignment hidden"></div>
     <div class="panel">
@@ -170,11 +319,13 @@
     </div>
   </section>
 
+  <!-- ======== КАРТОЧКА ПЕРСОНАЖА ======== -->
   <section id="cardView" class="hidden">
     <a class="back" href="#main" data-action="go-main">← Назад к участникам</a>
     <div class="bigcard" id="bigCard"></div>
   </section>
 
+  <!-- ======== ПАНЕЛЬ АДМИНА ======== -->
   <section id="adminView" class="hidden">
     <div class="panel">
       <div class="row" style="justify-content:space-between">
@@ -200,8 +351,12 @@
   const ADMIN_LOGIN = 'admin';
   const ADMIN_PASS  = 'admin';
 
+  // Заглушка вместо фото на карточках. Можно эмодзи, можно ссылку на картинку (начинается с http)
   const DEFAULT_ICON = '🍯';
 
+  // Видео-санта вместо эмодзи 🎅 в заголовке и баннере назначения.
+  // Файл santa.webm должен лежать в корне репозитория (рядом с santa.html).
+  // Если файла нет — покажется эмодзи из SANTA_EMOJI.
   const SANTA_VIDEO = 'santa.webm';
   const SANTA_EMOJI = '🎅';
 
@@ -227,6 +382,7 @@
   let isAdmin = false;
   let fb = null;
 
+  // идентификатор устройства: по нему понимаем, что игрок уже выбрал карточку
   let deviceId = localStorage.getItem('santa-device');
   if (!deviceId) {
     deviceId = 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -237,10 +393,11 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (
     {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+  // Санта: видео, если файл есть; иначе — эмодзи
   function santaHtml(inlineStyle) {
     return `<video src="${esc(SANTA_VIDEO)}" autoplay loop muted playsinline
       onerror="this.outerHTML='${SANTA_EMOJI}'"
-      style="${inlineStyle || 'height:clamp(100px,17vw,300px);border-radius:12px;pointer-events:none;'}"></video>`;
+      style="${inlineStyle || 'height:4.8em;border-radius:16px;'}"></video>`;
   }
 
   function saveMe(name){ localStorage.setItem('santa-me', name || ''); }
@@ -248,6 +405,7 @@
 
   const registeredNames = () => Object.keys(players).filter(n => players[n] && players[n].takenBy);
 
+  // мою карточку ищем по идентификатору устройства
   const myCard = () => Object.keys(players).find(n => players[n] && players[n].ownerId === deviceId) || null;
 
   function iconHtml(p) {
@@ -289,6 +447,7 @@
       s.style.animationDelay = (-Math.random() * 10) + 's';
       document.body.appendChild(s);
     }
+    // вставляем видео-санту в заголовок
     $('santaVideoSlot').innerHTML = santaHtml();
   })();
 
@@ -334,6 +493,7 @@
     $('adminLoginForm').classList.toggle('hidden', role !== 'admin');
   }
 
+  // список для входа: свободные карточки + моя собственная (если есть)
   function renderLoginSelect() {
     showLogin(null);
     const mine = myCard();
@@ -352,6 +512,7 @@
     if (!name) return alert('Персонаж не выбран — возможно, все заняты или данные ещё не загрузились.');
     if ($('loginPass').value !== PLAYER_PASS) return alert('Неверный пароль игрока!');
 
+    // защита от выбора второй карточки
     const already = myCard();
     if (already && already !== name)
       return alert(`У тебя уже есть персонаж «${already}». Выбрать другой нельзя!`);
@@ -417,17 +578,19 @@
     const box = $('myAssignment');
     if (myRecipient) {
       box.classList.remove('hidden');
-      box.innerHTML = `${santaHtml('height:clamp(90px,15vw,224px);border-radius:12px;pointer-events:none;')} Ты — Тайный Санта для <b>${esc(myRecipient)}</b>!
+      box.innerHTML = `${santaHtml('height:5.2em;border-radius:16px;')} Ты — Тайный Санта для <b>${esc(myRecipient)}</b>!
         <br><a href="#/card/${encodeURIComponent(myRecipient)}">Открыть его карточку →</a>`;
     } else {
       box.classList.add('hidden');
     }
 
+    // если карточка уже выбрана — больше никаких кнопок выбора
     const alreadyHave = myCard();
     $('cardsGrid').innerHTML = Object.keys(players).map(n => {
       const p = players[n];
       const taken = !!p.takenBy;
       const mine = p.takenBy === me;
+      const canPick = !mine && !taken && !alreadyHave;
       const btn = mine
         ? `<button class="btn" disabled>Это твой персонаж ✔</button>`
         : taken
@@ -450,6 +613,7 @@
 
   function selectCharacter(name) {
     if (players[name] && players[name].takenBy) return alert('Уже занят!');
+    // страховка: у игрока может быть только одна карточка
     if (myCard() && myCard() !== name)
       return alert(`У тебя уже есть персонаж «${myCard()}». Выбрать другой нельзя!`);
     dbUpdate('santa/players/' + name, { takenBy: name, ownerId: deviceId });
@@ -560,6 +724,7 @@
     alert('Сохранено!');
   }
 
+  // снять регистрацию: карточка остаётся, но игрок освобождается и может выбрать заново
   function adminUnregister(name) {
     if (!confirm(`Снять регистрацию с «${name}»? Игрок сможет выбрать персонажа заново.`)) return;
     dbUpdate('santa/players/' + name, { takenBy: null, ownerId: null });
@@ -583,10 +748,12 @@
       dbMod.onValue(fb.ref('santa/players'), snap => {
         const val = snap.val();
         if (!val) {
+          // база пуста — создаём весь список
           DEFAULT_PLAYERS.forEach(n =>
             dbMod.set(fb.ref('santa/players/' + n), { desc: '', avatar: '', takenBy: null, ownerId: null }));
           return;
         }
+        // добавляем недостающих игроков (например, нового Артюху), не трогая существующих
         DEFAULT_PLAYERS.forEach(n => {
           if (!val[n]) dbMod.set(fb.ref('santa/players/' + n), { desc: '', avatar: '', takenBy: null, ownerId: null });
         });
