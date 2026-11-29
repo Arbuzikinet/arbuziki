@@ -113,24 +113,21 @@
 
 <main id="cards"></main>
 
-<footer>© Арбузики.нет — совсем не арбузики.нет "ДИВУ не даст спиздеть"</footer>
+<footer>© Арбузики.нет — совсем не арбузики.нет</footer>
 
-<!-- ================= ВАЖНО ================= -->
-<!-- В старой версии тег был <script>, в новой ОБЯЗАТЕЛЬНО type="module" -->
-<!-- ================= ВАЖНО ================= -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
   import { getDatabase, ref, onValue, set, push } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
-FirebaseConfig = {
-  APIKey: "AIzaSyAiiHSTznqLooPONWfIdjZEP2hT0uyM_gc",
-  authDomain: "arbuziki-486c3.firebaseapp.com",
-  URL базы данных: "https://arbuziki-486c3-default-rtdb.europe-west1.firebaseddatabase.app",
-  идентификатор проекта: "арбузики-486c3",
-  хранилищеВедро: "arbuziki-486c3.firebasestorage.app",
-  обмен сообщениямиSenderId: "276432553648",
-  идентификатор приложения: "1:276432553648:веб: 60526496f71b10d5aedd75"
-};
+  const firebaseConfig = {
+    apiKey: "AIzaSyAiiHSTznqLooPONWfIdjZEP2hT0uyM_gc",
+    authDomain: "arbuziki-486c3.firebaseapp.com",
+    databaseURL: "https://arbuziki-486c3-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "arbuziki-486c3",
+    storageBucket: "arbuziki-486c3.firebasestorage.app",
+    messagingSenderId: "276432553648",
+    appId: "1:276432553648:web:60526496f71b10d5aedd75"
+  };
 
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
@@ -160,8 +157,8 @@ FirebaseConfig = {
   }
   const uid = getUid();
 
-  const dbLikes = {};     // { id_сорта: { uid: true, ... } }
-  const dbComments = {};  // { id_сорта: { id_комментария: {name, text, ts} } }
+  const dbLikes = {};
+  const dbComments = {};
 
   const container = document.getElementById('cards');
 
