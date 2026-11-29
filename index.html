@@ -25,6 +25,24 @@
   }
   header h1 { font-size: 2.2rem; letter-spacing: 1px; }
   header p { margin-top: 6px; opacity: .9; }
+
+  /* --- Плеер --- */
+  .player {
+    margin: 14px auto 4px;
+    max-width: 420px;
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.35);
+    border-radius: 24px;
+    padding: 10px 14px;
+    backdrop-filter: blur(4px);
+  }
+  .player audio {
+    width: 100%;
+    height: 36px;
+    outline: none;
+  }
+  /* --- /Плеер --- */
+
   main {
     max-width: 1000px;
     margin: 0 auto;
@@ -109,6 +127,14 @@
 
 <header>
   <h1>🍉 Арбузики.нет Бабрака Кармаля</h1>
+
+  <div class="player">
+    <audio controls>
+      <source src="audio/song.mp3" type="audio/mpeg">
+      Ваш браузер не поддерживает аудиоэлемент.
+    </audio>
+  </div>
+
   <p>Лучшие сорта арбузов — ставьте лайки и оставляйте комментарии!Пыпе вход воспрещен</p>
 </header>
 
@@ -218,8 +244,6 @@
 
   onValue(ref(db, 'varieties'), snap => {
     const raw = snap.val() || {};
-    // в базе под каждым сортом лежит { likes: { uid: true } } —
-    // берём именно вложенный объект likes, а не весь узел
     for (const id in raw) {
       dbLikes[id] = (raw[id] && raw[id].likes) || {};
     }
