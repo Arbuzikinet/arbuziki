@@ -337,7 +337,7 @@
   const DEFAULT_PLAYERS = [
     'Сергей','ТатьянОчка','Настя','Владюсик','Илья Лекарь','Андрюша',
     'Алтух','Илья Родионов','Екатерина','Шоумен','Маруся',
-    'Анна Андреевна','Елена Редхед'
+    'Анна Андреевна','Елена Редхед','Артюха'
   ];
 
   const firebaseConfig = {
@@ -704,10 +704,16 @@
       dbMod.onValue(fb.ref('santa/players'), snap => {
         const val = snap.val();
         if (!val) {
+          // база пуста — создаём весь список
           DEFAULT_PLAYERS.forEach(n =>
             dbMod.set(fb.ref('santa/players/' + n), { desc: '', avatar: '', takenBy: null, ownerId: null }));
           return;
         }
+        // добавляем недостающих игроков (например, нового Артюху), не трогая существующих
+        DEFAULT_PLAYERS.forEach(n => {
+          if (!val[n]) dbMod.set(fb.ref('santa/players/' + n), { desc: '', avatar: '', takenBy: null, ownerId: null });
+        });
+
         players = val;
 
         if (draw) {
