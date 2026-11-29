@@ -477,9 +477,10 @@
     if (!name) return alert('Персонаж не выбран — возможно, все заняты или данные ещё не загрузились.');
     if ($('loginPass').value !== PLAYER_PASS) return alert('Неверный пароль игрока!');
 
+    // защита от выбора второй карточки
     const already = myCard();
     if (already && already !== name)
-      return alert(`У тебя уже выбран персонаж «${already}». Больше одного — нельзя!`);
+      return alert(`У тебя уже есть персонаж «${already}». Выбрать другой нельзя!`);
 
     if (players[name].ownerId && players[name].ownerId !== deviceId)
       return alert('Этот персонаж уже занят другим игроком!');
@@ -547,16 +548,21 @@
     } else {
       box.classList.add('hidden');
     }
+
+    // если карточка уже выбрана — больше никаких кнопок выбора
+    const alreadyHave = myCard();
     $('cardsGrid').innerHTML = Object.keys(players).map(n => {
       const p = players[n];
       const taken = !!p.takenBy;
       const mine = p.takenBy === me;
-      const canPick = !mine && !taken;
+      const canPick = !mine && !taken && !alreadyHave;
       const btn = mine
         ? `<button class="btn" disabled>Это твой персонаж ✔</button>`
         : taken
           ? `<button class="btn" disabled>Занят</button>`
-          : `<button class="btn" data-action="select" data-name="${esc(n)}">Выбрать персонажа</button>`;
+          : alreadyHave
+            ? `<button class="btn" disabled title="Можно выбрать только одну карточку">🔒 Одна карточка на игрока</button>`
+            : `<button class="btn" data-action="select" data-name="${esc(n)}">Выбрать персонажа</button>`;
       return `
         <div class="card">
           ${iconHtml(p)}
@@ -564,7 +570,7 @@
             <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a></h3>
             <div class="desc">${esc(p.desc || 'Описание скоро появится…')}</div>
             ${taken ? `<div class="taken">Персонаж выбран ${mine ? '(тобой)' : ''}</div>` : ''}
-            ${canPick ? btn : ''}
+            ${btn}
           </div>
         </div>`;
     }).join('');
@@ -572,6 +578,9 @@
 
   function selectCharacter(name) {
     if (players[name] && players[name].takenBy) return alert('Уже занят!');
+    // страховка: у игрока может быть только одна карточка
+    if (myCard() && myCard() !== name)
+      return alert(`У тебя уже есть персонаж «${myCard()}». Выбрать другой нельзя!`);
     dbUpdate('santa/players/' + name, { takenBy: name, ownerId: deviceId });
     alert(`Персонаж «${name}» теперь твой! 🍯`);
   }
@@ -752,3 +761,4 @@
 
 </body>
 </html>
+
