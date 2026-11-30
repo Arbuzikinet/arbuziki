@@ -58,61 +58,57 @@
 
   header {
     text-align: center;
-    padding: 12px 16px 20px;
+    padding: 26px 16px 20px;
     position: relative;
     z-index: 2;
   }
   header h1 { font-size: 2rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
   header p { margin-top: 6px; opacity: .9; }
 
-  /* Маленькая ёлка слева, шарики висят прямо на ней */
+  /* Ёлочка с шариками слева, небольшая */
   .tree-box {
     position: absolute;
     left: 16px;
-    top: 12px;
-    z-index: 5;
+    top: 50%;
+    transform: translateY(-50%);
     font-size: 2.1rem;
     line-height: 1;
-    transform-origin: bottom center;
-    animation: sway 3.5s ease-in-out infinite;
-    pointer-events: none;
-  }
-  .tree-box .ball {
-    position: absolute;
-    width: 9px; height: 9px;
-    border-radius: 50%;
-    box-shadow: 0 0 4px rgba(0,0,0,.4);
+    animation: sway 4s ease-in-out infinite alternate;
   }
   @keyframes sway {
-    0%, 100% { transform: rotate(-2deg); }
-    50%      { transform: rotate(2deg); }
+    from { transform: translateY(-50%) rotate(-2deg); }
+    to   { transform: translateY(-50%) rotate(2deg); }
   }
+  .tree { position: relative; display: inline-block; }
+  .tree .ball { position: absolute; font-size: .42em; pointer-events: none; }
+  .tree .b1 { top: 16%; left: 52%; }
+  .tree .b2 { top: 34%; left: 28%; }
+  .tree .b3 { top: 34%; left: 68%; }
+  .tree .b4 { top: 52%; left: 44%; }
+  .tree .b5 { top: 63%; left: 24%; }
   @media (max-width: 600px) {
-    .tree-box { font-size: 1.6rem; left: 10px; top: 8px; }
-    .tree-box .ball { width: 7px; height: 7px; }
+    .tree-box { font-size: 1.6rem; left: 8px; }
   }
 
-  /* Видео-санта справа, прижат к верхней кромке, компактный */
+  /* Видео-санта справа, компактный */
   #santaVideoSlot {
     position: absolute;
     right: 16px;
-    top: 8px;
-    z-index: 5;
+    top: 6px;
   }
   #santaVideoSlot video {
-    height: clamp(118px, 17vw, 300px);
-    border-radius: 12px;
-    pointer-events: none;
+    width: clamp(118px, 17vw, 300px);
+    height: auto;
+    border-radius: 16px;
   }
   @media (max-width: 600px) {
     #santaVideoSlot { position: static; display: block; margin: 8px auto 0; }
-    #santaVideoSlot video { height: 118px; }
   }
 
   main {
     max-width: 1100px;
     margin: 0 auto;
-    padding: 8px 16px 80px;
+    padding: 10px 16px 80px;
     position: relative;
     z-index: 2;
   }
@@ -180,84 +176,75 @@
     gap: 18px;
     margin-top: 14px;
   }
-
-  /* Карточка: фото на весь фон, текст поверх на тёмной подложке снизу */
   .card {
     position: relative;
+    overflow: hidden;
+    background: linear-gradient(160deg, #ffffff, #ffe9e0);
+    color: #4a0d0d;
+    border-radius: 16px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.35);
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
-    background: linear-gradient(160deg, #ffffff, #ffe9e0);
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 6px 18px rgba(0,0,0,.35);
     transition: transform .15s;
   }
   .card:hover { transform: translateY(-4px); }
-  .card .photo { position: absolute; inset: 0; }
-  .card .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .card .no-photo {
-    flex: 1;
+  .ava {
+    height: 150px;
+    background: #fff8e1;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 64px;
-    min-height: 120px;
+    overflow: hidden;
   }
-  .card .cbody {
-    position: relative;
-    padding: 12px 14px;
-    display: flex;
-    flex-direction: column;
-  }
+  .ava img { width: 100%; height: 100%; object-fit: cover; }
+  .ava .emoji { font-size: 64px; }
+  .cbody { padding: 12px 14px; display: flex; flex-direction: column; flex: 1; }
   .card h3 { font-size: 1.05rem; margin-bottom: 6px; }
   .card h3 a { color: var(--red); text-decoration: none; }
   .card h3 a:hover { text-decoration: underline; }
   .card .desc { font-size: .85rem; color: #6d4c41; flex: 1; }
   .card .taken { font-size: .75rem; color: var(--green); font-weight: 700; margin-top: 6px; }
   .card .btn { margin-top: 10px; padding: 8px; font-size: .9rem; }
-  .card.has-photo { min-height: 300px; }
-  .card.has-photo .cbody {
-    background: rgba(25,8,8,.62);
+
+  /* Фото на всю карточку: картинка — фон, текст — на тёмной подложке снизу */
+  .card.photo { min-height: 310px; }
+  .card.photo .ava { position: absolute; inset: 0; height: auto; background: none; }
+  .card.photo .cbody {
+    position: relative;
+    margin-top: auto;
+    background: rgba(40,6,6,.78);
     color: #fff;
   }
-  .card.has-photo .cbody h3 a { color: var(--gold); }
-  .card.has-photo .cbody .desc { color: rgba(255,255,255,.88); }
-  .card.has-photo .cbody .taken { color: #a5d6a7; }
+  .card.photo h3 a { color: var(--gold); }
+  .card.photo .desc { color: rgba(255,255,255,.85); }
+  .card.photo .taken { color: var(--gold); }
 
-  /* Большая карточка: тот же принцип */
   .bigcard {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
+    overflow: hidden;
     background: linear-gradient(160deg, #fff, #ffe9e0);
+    color: #4a0d0d;
     border-radius: 18px;
     box-shadow: 0 6px 24px rgba(0,0,0,.4);
-    overflow: hidden;
     max-width: 640px;
     margin: 0 auto;
   }
-  .bigcard .photo { position: absolute; inset: 0; }
-  .bigcard .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .bigcard .no-photo {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 110px;
-    min-height: 260px;
-  }
-  .bigcard .cbody { position: relative; padding: 20px; }
+  .bigcard .ava { height: 260px; }
+  .bigcard .ava .emoji { font-size: 110px; }
+  .bigcard .cbody { padding: 20px; }
   .bigcard h2 { font-size: 1.6rem; color: var(--red); margin-bottom: 8px; }
   .bigcard p { line-height: 1.55; color: #5d4037; }
-  .bigcard.has-photo { min-height: 440px; }
-  .bigcard.has-photo .cbody {
-    background: rgba(25,8,8,.62);
+  .bigcard.photo { min-height: 420px; }
+  .bigcard.photo .ava { position: absolute; inset: 0; height: auto; background: none; }
+  .bigcard.photo .cbody {
+    position: relative;
+    margin-top: auto;
+    background: rgba(40,6,6,.85);
     color: #fff;
   }
-  .bigcard.has-photo .cbody h2 { color: var(--gold); }
-  .bigcard.has-photo .cbody p { color: rgba(255,255,255,.9); }
+  .bigcard.photo h2 { color: var(--gold); }
+  .bigcard.photo p { color: rgba(255,255,255,.9); }
 
   .box {
     background: #fffde7;
@@ -311,6 +298,29 @@
   }
   .admrow div { flex: 1; min-width: 180px; }
 
+  /* Чат участников */
+  .chatbox {
+    height: 240px;
+    overflow-y: auto;
+    background: #fffde7;
+    color: #4a0d0d;
+    border: 2px dashed #f9a825;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: .9rem;
+  }
+  .chat-msg { margin-bottom: 10px; }
+  .chat-meta { font-size: .72rem; color: #8d6e63; margin-bottom: 2px; }
+  .chat-text {
+    display: inline-block;
+    background: #fff;
+    border: 1px solid #ffe0b2;
+    padding: 6px 10px;
+    border-radius: 10px;
+    word-break: break-word;
+  }
+  .chat-empty { color: #8d6e63; font-size: .85rem; }
+
   footer {
     text-align: center;
     padding: 18px;
@@ -328,10 +338,17 @@
 <div class="garland" id="garland"></div>
 
 <header>
-  <div class="tree-box" aria-hidden="true">🎄<span class="ball" style="left:1px;top:9px;background:#ff4d4d"></span><span class="ball" style="right:2px;top:15px;background:#4caf50"></span><span class="ball" style="left:7px;top:19px;background:#2196f3"></span><span class="ball" style="right:6px;top:24px;background:#ffd54f"></span><span class="ball" style="left:4px;top:28px;background:#ff8a80"></span></div>
-  <h1>🍯 Тайный Санта Деревни Медовой</h1>
+  <div class="tree-box">
+    <span class="tree">🎄
+      <span class="ball b1">🔴</span>
+      <span class="ball b2">🟢</span>
+      <span class="ball b3">🔵</span>
+      <span class="ball b4">🟡</span>
+      <span class="ball b5">🔴</span>
+    </span>
+  </div>
+  <h1>🍯<span id="santaVideoSlot"></span> Тайный Санта Деревни Медовой</h1>
   <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
-  <div id="santaVideoSlot"></div>
 </header>
 
 <main>
@@ -409,6 +426,17 @@
     </div>
   </section>
 
+  <!-- ======== ЧАТ УЧАСТНИКОВ ======== -->
+  <section id="chatSection" class="panel">
+    <h2>💬 Чат участников</h2>
+    <div id="chatMessages" class="chatbox"><div class="chat-empty">Загрузка чата…</div></div>
+    <div class="row" style="margin-top:10px">
+      <input id="chatInput" placeholder="Напиши сообщение…" maxlength="200">
+      <button class="btn" id="chatSendBtn">Отправить</button>
+    </div>
+    <div class="hint">Сообщения видят все участники с любых устройств и сохраняются в базе.</div>
+  </section>
+
 </main>
 
 <footer>© Тайный Санта Деревни Медовой 🍯 С Новым годом!</footer>
@@ -418,11 +446,10 @@
   const ADMIN_LOGIN = 'admin';
   const ADMIN_PASS  = 'admin';
 
+  // Заглушка вместо фото на карточках
   const DEFAULT_ICON = '🍯';
 
   // Видео-санта вместо эмодзи 🎅 в заголовке и баннере назначения.
-  // Файл santa.webm должен лежать в корне репозитория (рядом с santa.html).
-  // Если файла нет — покажется эмодзи из SANTA_EMOJI.
   const SANTA_VIDEO = 'santa.webm';
   const SANTA_EMOJI = '🎅';
 
@@ -432,9 +459,8 @@
     'Анна Андреевна','Елена Редхед','Артюха'
   ];
 
-  // Пути к фото игроков (файлы лежат в папке images репозитория).
-  // Имена ключей должны совпадать с DEFAULT_PLAYERS буква в букву.
-  // Если фото для кого-то нет — карточка покажет мёд 🍯
+  // Пути к фото игроков. Имена ключей должны совпадать с DEFAULT_PLAYERS буква в букву.
+  // Если фото для кого-то нет — карточка покажет эмодзи 🍯
   const playerAvatars = {
     'Сергей': 'images/player_sergey.jpg',
     'ТатьянОчка': 'images/player_tatiana.jpg',
@@ -481,9 +507,9 @@
 
   // Санта: видео, если файл есть; иначе — эмодзи
   function santaHtml(inlineStyle) {
-    const st = inlineStyle ? `style="${inlineStyle}"` : '';
     return `<video src="${esc(SANTA_VIDEO)}" autoplay loop muted playsinline
-      onerror="this.outerHTML='${SANTA_EMOJI}'" ${st}></video>`;
+      onerror="this.outerHTML='${SANTA_EMOJI}'"
+      style="${inlineStyle || 'width:clamp(118px,17vw,300px);border-radius:16px;'}"></video>`;
   }
 
   function saveMe(name){ localStorage.setItem('santa-me', name || ''); }
@@ -494,14 +520,15 @@
   // мою карточку ищем по идентификатору устройства
   const myCard = () => Object.keys(players).find(n => players[n] && players[n].ownerId === deviceId) || null;
 
-  // Слой фото: если есть файл из playerAvatars или URL от админа — фото на весь фон карточки.
-  // Если фото нет — мёд 🍯. Если файл по пути не нашёлся (404) — фото-слой убирается,
-  // карточка откатывается к светлому стилю с мёдом.
   function iconHtml(p, name) {
     const src = (name && playerAvatars[name]) || (p && p.avatar) || '';
-    if (!src) return `<div class="no-photo"><span class="emoji">🍯</span></div>`;
-    return `<div class="photo"><img src="${esc(src)}" alt="${esc(name || '')}"
-      onerror="var c=this.closest('.card,.bigcard'); if(c) c.classList.remove('has-photo'); this.parentNode.remove();"></div>`;
+    if (src) {
+      return `<div class="ava">
+        <img src="${esc(src)}" alt="${esc(name || '')}"
+          onerror="this.outerHTML='<span class=emoji>${DEFAULT_ICON}</span>'">
+      </div>`;
+    }
+    return `<div class="ava"><span class="emoji">${DEFAULT_ICON}</span></div>`;
   }
 
   function dbSet(path, value) {
@@ -537,7 +564,7 @@
       s.style.animationDelay = (-Math.random() * 10) + 's';
       document.body.appendChild(s);
     }
-    // вставляем видео-санту в шапку
+    // вставляем видео-санту в заголовок
     $('santaVideoSlot').innerHTML = santaHtml();
   })();
 
@@ -680,7 +707,8 @@
       const p = players[n];
       const taken = !!p.takenBy;
       const mine = p.takenBy === me;
-      const hasPhoto = !!(playerAvatars[n] || (p && p.avatar));
+      const canPick = !mine && !taken && !alreadyHave;
+      const hasPhoto = !!(playerAvatars[n] || p.avatar);
       const btn = mine
         ? `<button class="btn" disabled>Это твой персонаж ✔</button>`
         : taken
@@ -689,7 +717,7 @@
             ? `<button class="btn" disabled title="Можно выбрать только одну карточку">🔒 Одна карточка на игрока</button>`
             : `<button class="btn" data-action="select" data-name="${esc(n)}">Выбрать персонажа</button>`;
       return `
-        <div class="card${hasPhoto ? ' has-photo' : ''}">
+        <div class="card${hasPhoto ? ' photo' : ''}">
           ${iconHtml(p, n)}
           <div class="cbody">
             <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a></h3>
@@ -717,8 +745,7 @@
     const isMe = name === me;
     const amHisSanta = draw && draw[me] === name;
     const canSee = isMe || isAdmin || amHisSanta;
-    const hasPhoto = !!(playerAvatars[name] || (p && p.avatar));
-    $('bigCard').classList.toggle('has-photo', hasPhoto);
+    const hasPhoto = !!(playerAvatars[name] || p.avatar);
 
     let boxes = '';
     if (canSee) {
@@ -761,6 +788,7 @@
         </div>`;
     }
 
+    $('bigCard').className = 'bigcard' + (hasPhoto ? ' photo' : '');
     $('bigCard').innerHTML = `
       ${iconHtml(p, name)}
       <div class="cbody">
@@ -822,6 +850,43 @@
     dbUpdate('santa/players/' + name, { takenBy: null, ownerId: null });
   }
 
+  // ======== ЧАТ НА FIREBASE (виден всем с любых устройств) ========
+  const CHAT_LIMIT = 150;
+
+  function renderChat(val) {
+    const box = $('chatMessages');
+    if (!box) return;
+    const arr = val
+      ? Object.values(val).filter(m => m && m.text).sort((a, b) => (a.ts || 0) - (b.ts || 0)).slice(-CHAT_LIMIT)
+      : [];
+    if (!arr.length) {
+      box.innerHTML = '<div class="chat-empty">Пока пусто — напиши первым! 🎄</div>';
+      return;
+    }
+    box.innerHTML = arr.map(m => `
+      <div class="chat-msg">
+        <div class="chat-meta">${esc(m.name || 'Гость')} • ${new Date(m.ts || 0).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</div>
+        <div class="chat-text">${esc(m.text || '')}</div>
+      </div>`).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function chatSend() {
+    const input = $('chatInput');
+    const text = (input.value || '').trim();
+    if (!text) return;
+    if (!fb) return alertOffline();
+    const key = 'm' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+    fb.set(fb.ref('santa/chat/' + key), { name: me || 'Гость', text, ts: Date.now() })
+      .then(() => { input.value = ''; })
+      .catch(err => alert('Ошибка Firebase: ' + err.message));
+  }
+
+  $('chatSendBtn').addEventListener('click', chatSend);
+  $('chatInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') chatSend();
+  });
+
   (async function initFirebase() {
     try {
       const appMod = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');
@@ -876,9 +941,16 @@
         route();
       });
 
+      // живой чат: слушаем все сообщения
+      dbMod.onValue(fb.ref('santa/chat'), snap => renderChat(snap.val()), err => {
+        console.error('Ошибка чата:', err);
+        $('chatMessages').innerHTML = '<div class="chat-empty">Чат недоступен: ' + esc(err.message) + '</div>';
+      });
+
     } catch (err) {
       console.error('Firebase недоступен:', err);
       $('offlineBanner').style.display = 'block';
+      $('chatMessages').innerHTML = '<div class="chat-empty">Чат недоступен без Firebase.</div>';
       route();
     }
   })();
