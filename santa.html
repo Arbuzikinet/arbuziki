@@ -58,30 +58,61 @@
 
   header {
     text-align: center;
-    padding: 26px 16px 20px;
+    padding: 12px 16px 20px;
     position: relative;
     z-index: 2;
   }
   header h1 { font-size: 2rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
   header p { margin-top: 6px; opacity: .9; }
 
-  /* Видео-санта справа */
+  /* Маленькая ёлка слева, шарики висят прямо на ней */
+  .tree-box {
+    position: absolute;
+    left: 16px;
+    top: 12px;
+    z-index: 5;
+    font-size: 2.1rem;
+    line-height: 1;
+    transform-origin: bottom center;
+    animation: sway 3.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .tree-box .ball {
+    position: absolute;
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    box-shadow: 0 0 4px rgba(0,0,0,.4);
+  }
+  @keyframes sway {
+    0%, 100% { transform: rotate(-2deg); }
+    50%      { transform: rotate(2deg); }
+  }
+  @media (max-width: 600px) {
+    .tree-box { font-size: 1.6rem; left: 10px; top: 8px; }
+    .tree-box .ball { width: 7px; height: 7px; }
+  }
+
+  /* Видео-санта справа, прижат к верхней кромке, компактный */
   #santaVideoSlot {
     position: absolute;
     right: 16px;
-    top: 50%;
-    transform: translateY(-50%);
+    top: 8px;
+    z-index: 5;
   }
-  /* На телефоне видео уходит под заголовок, чтобы не перекрывать текст */
+  #santaVideoSlot video {
+    height: clamp(118px, 17vw, 300px);
+    border-radius: 12px;
+    pointer-events: none;
+  }
   @media (max-width: 600px) {
-    #santaVideoSlot { position: static; display: block; margin: 10px auto 0; }
-    #santaVideoSlot video { height: 60px; }
+    #santaVideoSlot { position: static; display: block; margin: 8px auto 0; }
+    #santaVideoSlot video { height: 118px; }
   }
 
   main {
     max-width: 1100px;
     margin: 0 auto;
-    padding: 10px 16px 80px;
+    padding: 8px 16px 80px;
     position: relative;
     z-index: 2;
   }
@@ -150,90 +181,83 @@
     margin-top: 14px;
   }
 
-  /* ===== Карточка: фото во всю карточку ===== */
+  /* Карточка: фото на весь фон, текст поверх на тёмной подложке снизу */
   .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
     background: linear-gradient(160deg, #ffffff, #ffe9e0);
-    color: #4a0d0d;
     border-radius: 16px;
     overflow: hidden;
     box-shadow: 0 6px 18px rgba(0,0,0,.35);
-    display: flex;
-    flex-direction: column;
     transition: transform .15s;
-    position: relative;
-    min-height: 330px;
   }
   .card:hover { transform: translateY(-4px); }
-
-  /* ФОТО: растягивается на всю карточку (когда фото есть) */
-  .card.withphoto .ava {
-    position: absolute;
-    inset: 0;
-    height: 100%;
-  }
-  .card.withphoto .cbody {
-    margin-top: 160px;
-    background: linear-gradient(180deg,
-      rgba(30,4,4,0),
-      rgba(30,4,4,.82) 35%,
-      rgba(30,4,4,.96));
-    border-radius: 16px;
-  }
-  .card.withphoto h3 a { color: #fff; }
-  .card.withphoto .desc { color: rgba(255,255,255,.92); }
-  .card.withphoto .taken { color: #a5d6a7; }
-
-  /* БЕЗ ФОТО: прежний светлый вид с мёдом */
-  .ava {
-    height: 150px;
-    background: #fff8e1;
+  .card .photo { position: absolute; inset: 0; }
+  .card .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card .no-photo {
+    flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 64px;
-    overflow: hidden;
+    min-height: 120px;
   }
-  .ava img, .ava video { width: 100%; height: 100%; object-fit: cover; }
-  .ava .emoji { font-size: 64px; }
-  .cbody { padding: 12px 14px; display: flex; flex-direction: column; flex: 1; position: relative; z-index: 1; }
+  .card .cbody {
+    position: relative;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+  }
   .card h3 { font-size: 1.05rem; margin-bottom: 6px; }
   .card h3 a { color: var(--red); text-decoration: none; }
   .card h3 a:hover { text-decoration: underline; }
   .card .desc { font-size: .85rem; color: #6d4c41; flex: 1; }
   .card .taken { font-size: .75rem; color: var(--green); font-weight: 700; margin-top: 6px; }
   .card .btn { margin-top: 10px; padding: 8px; font-size: .9rem; }
+  .card.has-photo { min-height: 300px; }
+  .card.has-photo .cbody {
+    background: rgba(25,8,8,.62);
+    color: #fff;
+  }
+  .card.has-photo .cbody h3 a { color: var(--gold); }
+  .card.has-photo .cbody .desc { color: rgba(255,255,255,.88); }
+  .card.has-photo .cbody .taken { color: #a5d6a7; }
 
-  /* ===== Большая карточка: фото во всю карточку ===== */
+  /* Большая карточка: тот же принцип */
   .bigcard {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
     background: linear-gradient(160deg, #fff, #ffe9e0);
-    color: #4a0d0d;
     border-radius: 18px;
     box-shadow: 0 6px 24px rgba(0,0,0,.4);
     overflow: hidden;
     max-width: 640px;
     margin: 0 auto;
-    position: relative;
   }
-  .bigcard.withphoto .ava {
-    position: absolute;
-    inset: 0;
-    height: 100%;
+  .bigcard .photo { position: absolute; inset: 0; }
+  .bigcard .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .bigcard .no-photo {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 110px;
+    min-height: 260px;
   }
-  .bigcard.withphoto .cbody {
-    margin-top: 200px;
-    background: linear-gradient(180deg,
-      rgba(30,4,4,0),
-      rgba(30,4,4,.85) 30%,
-      rgba(30,4,4,.96));
-  }
-  .bigcard.withphoto h2 { color: var(--gold); }
-  .bigcard.withphoto p { color: #fff; }
-
-  .bigcard .ava { height: 260px; }
-  .bigcard .ava .emoji { font-size: 110px; }
-  .bigcard .cbody { padding: 20px; }
+  .bigcard .cbody { position: relative; padding: 20px; }
   .bigcard h2 { font-size: 1.6rem; color: var(--red); margin-bottom: 8px; }
   .bigcard p { line-height: 1.55; color: #5d4037; }
+  .bigcard.has-photo { min-height: 440px; }
+  .bigcard.has-photo .cbody {
+    background: rgba(25,8,8,.62);
+    color: #fff;
+  }
+  .bigcard.has-photo .cbody h2 { color: var(--gold); }
+  .bigcard.has-photo .cbody p { color: rgba(255,255,255,.9); }
 
   .box {
     background: #fffde7;
@@ -304,8 +328,10 @@
 <div class="garland" id="garland"></div>
 
 <header>
-  <h1>🍯<span id="santaVideoSlot"></span> Тайный Санта Деревни Медовой</h1>
+  <div class="tree-box" aria-hidden="true">🎄<span class="ball" style="left:1px;top:9px;background:#ff4d4d"></span><span class="ball" style="right:2px;top:15px;background:#4caf50"></span><span class="ball" style="left:7px;top:19px;background:#2196f3"></span><span class="ball" style="right:6px;top:24px;background:#ffd54f"></span><span class="ball" style="left:4px;top:28px;background:#ff8a80"></span></div>
+  <h1>🍯 Тайный Санта Деревни Медовой</h1>
   <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
+  <div id="santaVideoSlot"></div>
 </header>
 
 <main>
@@ -392,7 +418,6 @@
   const ADMIN_LOGIN = 'admin';
   const ADMIN_PASS  = 'admin';
 
-  // Заглушка вместо фото на карточках. Можно эмодзи, можно ссылку на картинку (начинается с http)
   const DEFAULT_ICON = '🍯';
 
   // Видео-санта вместо эмодзи 🎅 в заголовке и баннере назначения.
@@ -407,8 +432,9 @@
     'Анна Андреевна','Елена Редхед','Артюха'
   ];
 
-  // Пути к фото игроков. Имена должны совпадать с DEFAULT_PLAYERS буква в букву.
-  // Если фото для кого-то нет — карточка покажет эмодзи 🍯
+  // Пути к фото игроков (файлы лежат в папке images репозитория).
+  // Имена ключей должны совпадать с DEFAULT_PLAYERS буква в букву.
+  // Если фото для кого-то нет — карточка покажет мёд 🍯
   const playerAvatars = {
     'Сергей': 'images/player_sergey.jpg',
     'ТатьянОчка': 'images/player_tatiana.jpg',
@@ -455,9 +481,9 @@
 
   // Санта: видео, если файл есть; иначе — эмодзи
   function santaHtml(inlineStyle) {
+    const st = inlineStyle ? `style="${inlineStyle}"` : '';
     return `<video src="${esc(SANTA_VIDEO)}" autoplay loop muted playsinline
-      onerror="this.outerHTML='${SANTA_EMOJI}'"
-      style="${inlineStyle || 'height:4.8em;border-radius:16px;'}"></video>`;
+      onerror="this.outerHTML='${SANTA_EMOJI}'" ${st}></video>`;
   }
 
   function saveMe(name){ localStorage.setItem('santa-me', name || ''); }
@@ -468,20 +494,14 @@
   // мою карточку ищем по идентификатору устройства
   const myCard = () => Object.keys(players).find(n => players[n] && players[n].ownerId === deviceId) || null;
 
-  // откуда брать фото: сначала файл из playerAvatars, потом URL из базы (если админ вписал)
-  function photoSrc(p, name) {
-    return (name && playerAvatars[name]) || (p && p.avatar) || '';
-  }
-
+  // Слой фото: если есть файл из playerAvatars или URL от админа — фото на весь фон карточки.
+  // Если фото нет — мёд 🍯. Если файл по пути не нашёлся (404) — фото-слой убирается,
+  // карточка откатывается к светлому стилю с мёдом.
   function iconHtml(p, name) {
-    const src = photoSrc(p, name);
-    if (src) {
-      return `<div class="ava">
-        <img src="${esc(src)}" alt="${esc(name || '')}"
-          onerror="this.outerHTML='<span class=emoji>${DEFAULT_ICON}</span>'">
-      </div>`;
-    }
-    return `<div class="ava"><span class="emoji">${DEFAULT_ICON}</span></div>`;
+    const src = (name && playerAvatars[name]) || (p && p.avatar) || '';
+    if (!src) return `<div class="no-photo"><span class="emoji">🍯</span></div>`;
+    return `<div class="photo"><img src="${esc(src)}" alt="${esc(name || '')}"
+      onerror="var c=this.closest('.card,.bigcard'); if(c) c.classList.remove('has-photo'); this.parentNode.remove();"></div>`;
   }
 
   function dbSet(path, value) {
@@ -517,7 +537,7 @@
       s.style.animationDelay = (-Math.random() * 10) + 's';
       document.body.appendChild(s);
     }
-    // вставляем видео-санту в заголовок
+    // вставляем видео-санту в шапку
     $('santaVideoSlot').innerHTML = santaHtml();
   })();
 
@@ -660,7 +680,7 @@
       const p = players[n];
       const taken = !!p.takenBy;
       const mine = p.takenBy === me;
-      const canPick = !mine && !taken && !alreadyHave;
+      const hasPhoto = !!(playerAvatars[n] || (p && p.avatar));
       const btn = mine
         ? `<button class="btn" disabled>Это твой персонаж ✔</button>`
         : taken
@@ -669,7 +689,7 @@
             ? `<button class="btn" disabled title="Можно выбрать только одну карточку">🔒 Одна карточка на игрока</button>`
             : `<button class="btn" data-action="select" data-name="${esc(n)}">Выбрать персонажа</button>`;
       return `
-        <div class="card${photoSrc(p, n) ? ' withphoto' : ''}">
+        <div class="card${hasPhoto ? ' has-photo' : ''}">
           ${iconHtml(p, n)}
           <div class="cbody">
             <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a></h3>
@@ -694,12 +714,11 @@
     const p = players[name];
     if (!p) { $('bigCard').innerHTML = '<div class="cbody"><h2>Персонаж не найден</h2></div>'; return; }
 
-    // включаем режим "фото во всю карточку", если фото есть
-    $('bigCard').className = 'bigcard' + (photoSrc(p, name) ? ' withphoto' : '');
-
     const isMe = name === me;
     const amHisSanta = draw && draw[me] === name;
     const canSee = isMe || isAdmin || amHisSanta;
+    const hasPhoto = !!(playerAvatars[name] || (p && p.avatar));
+    $('bigCard').classList.toggle('has-photo', hasPhoto);
 
     let boxes = '';
     if (canSee) {
