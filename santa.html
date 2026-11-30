@@ -715,7 +715,7 @@
     }
     dbUpdate('santa/players/' + name, upd);
     if (showPin) setTimeout(() =>
-      alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. Больше он нигде не показывается.'), 400);
+      alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. А ещё он всегда виден тебе в твоей карточке.'), 400);
     me = name;
     saveMe(name);
     route();
@@ -832,8 +832,24 @@
     // страховка: у игрока может быть только одна карточка
     if (myCard() && myCard() !== name)
       return alert(`У тебя уже есть персонаж «${myCard()}». Выбрать другой нельзя!`);
-    dbUpdate('santa/players/' + name, { takenBy: name, ownerId: deviceId });
-    alert(`Персонаж «${name}» теперь твой! 🍯`);
+    const p = players[name] || {};
+    // PIN создаётся при первой регистрации — так же, как в форме входа
+    const upd = { takenBy: name, ownerId: deviceId };
+    let showPin = null;
+    if (!p.pinHash) {
+      showPin = genPin();
+      upd.pinHash = pinHash(showPin);
+      upd.pin = showPin;
+    }
+    if (!(p.owners && p.owners[deviceId])) {
+      upd.owners = Object.assign({}, p.owners || {});
+      upd.owners[deviceId] = true;
+    }
+    dbUpdate('santa/players/' + name, upd);
+    if (showPin) setTimeout(() =>
+      alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. А ещё он всегда виден тебе в твоей карточке.'), 400);
+    else
+      alert(`Персонаж «${name}» теперь твой! 🍯`);
   }
 
   function renderCard(name) {
