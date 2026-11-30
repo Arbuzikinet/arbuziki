@@ -385,7 +385,9 @@
   /* Ссылки: синие, всегда внутри блока, кликабельные */
   a.lnk { text-decoration: underline; word-break: break-word; overflow-wrap: anywhere; }
   .box a.lnk, .box-view a.lnk, .card .desc a.lnk { color: #1565c0; }
-  .chat-text a.lnk { color: #64b5f6; }
+  .chat-text a.lnk { color: #64b5f6; }  /* Чек-лист: нумерованные пункты, подпись под ссылкой */
+  .chk-item { margin-bottom: 10px; }
+  .chk-note { font-size: .8rem; color: #6d4c41; margin-top: 2px; padding-left: 2px; }
   @media (max-width: 600px) {
     .chat-scroll { height: 110px; font-size: .78rem; }
   }
@@ -649,7 +651,24 @@
       return '<a class="lnk" href="' + href + '" target="_blank" rel="noopener">' + show + '</a>';
     });
 
-  // Санта: видео, если файл есть; иначе — эмодзи
+  // Санта: видео, если файл есть; иначе — эмодзи   // Чек-лист: нумерованные пункты, ссылка сверху, подпись чуть ниже
+  function checklistView(text) {
+    const lines = String(text ?? '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+    if (!lines.length) return '<i>Пока пусто…</i>';
+    return lines.map((line, i) => {
+      const m = line.match(/(?:https?:\/\/|www\.)[^\s<>"']+/i);
+      if (!m) {
+        return `<div class="chk-item">${i + 1}. <div class="chk-note">${esc(line)}</div></div>`;
+      }
+      const u = m[0];
+      const href = /^https?:\/\//i.test(u) ? u : 'https://' + u;
+      const show = u.length > 48 ? u.slice(0, 48) + '…' : u;
+      const link = '<a class="lnk" href="' + href + '" target="_blank" rel="noopener">' + esc(show) + '</a>';
+      const rest = line.replace(u, '').trim();
+      const note = rest ? `<div class="chk-note">${esc(rest)}</div>` : '';
+      return `<div class="chk-item">${i + 1}. ${link}${note}</div>`;
+    }).join('');
+  }
   function santaHtml(inlineStyle) {
     const st = inlineStyle ? `style="${inlineStyle}"` : '';
     return `<video src="${esc(SANTA_VIDEO)}" autoplay loop muted playsinline
@@ -1060,7 +1079,7 @@
         </div>`;
     }
     // после сохранения: текст виден, кнопка — «Отменить»
-    const shown = val.trim() ? linkify(val) : '<i>Пока пусто…</i>';
+  const shown = val.trim() ? (field === 'checklist' ? checklistView(val) : linkify(val)) : '<i>Пока пусто…</i>';
     return `
       <div class="box">
         <h4>${icon} ${title}</h4>
@@ -1092,7 +1111,7 @@
             : aboutBox}
           ${isMe
             ? editBox('📝', 'Чек-лист', 'checklist', 'Что купить и что не забыть…')
-            : `<div class="box"><h4>📝 Чек-лист</h4><div class="box-view">${view(p.checklist, 'Пока пусто…')}</div></div>`}
+            : `<div class="box"><h4>📝 Чек-лист</h4><div class="box-view">${p.checklist && p.checklist.trim() ? checklistView(p.checklist) : '<i>Пока пусто…</i>'}</div></div>`}
           ${isMe
             ? editBox('🎁', 'Пожелания', 'wishes', 'Что ты хочешь получить в подарок…')
             : `<div class="box"><h4>🎁 Пожелания</h4><div class="box-view">${view(p.wishes, 'Пока пусто…')}</div></div>`}
