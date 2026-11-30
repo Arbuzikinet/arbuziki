@@ -387,11 +387,13 @@
       <select id="loginName"><option value="">Загрузка…</option></select>
       <label>Пароль игрока</label>
       <input id="loginPass" type="password" placeholder="Пароль">
+      <label>Личный PIN-код (нужен только при входе со своего персонажа с другого устройства)</label>
+      <input id="loginPin" inputmode="numeric" maxlength="6" placeholder="000000">
       <div class="row" style="margin-top:12px">
         <button class="btn btn-big" id="playerGoBtn">Войти</button>
         <button class="btn btn-ghost" data-action="back-to-roles">Назад</button>
       </div>
-      <div class="hint">Персонажа можно выбрать только один раз — потом он закрепляется за тобой навсегда.</div>
+      <div class="hint">Персонажа можно выбрать только один раз — потом он закрепляется за тобой навсегда. При регистрации ты получишь личный PIN-код: запиши его, чтобы войти в свой профиль с телефона или другого устройства.</div>
     </div>
 
     <div id="adminLoginForm" class="hidden">
@@ -470,6 +472,7 @@
   </main>
 
 <footer>© Тайный Санта Деревни Медовой 🍯 С Новым годом!</footer>
+  <div style="text-align:center;padding:0 18px 14px;opacity:.75;font-size:.78rem;position:relative;z-index:2">Разработчик: Артюха</div>
 
 <script>
   const PLAYER_PASS = '123abc';
@@ -531,6 +534,16 @@
   if (!deviceId) {
     deviceId = 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
     localStorage.setItem('santa-device', deviceId);
+  }
+
+  // ==== Личный PIN-код: вход в свой профиль с разных устройств ====
+  function pinHash(pin) {
+    let h = 5381;
+    for (let i = 0; i < pin.length; i++) h = (h * 33 + pin.charCodeAt(i)) >>> 0;
+    return 'p' + h.toString(36);
+  }
+  function genPin() {
+    return String(Math.floor(100000 + Math.random() * 900000));
   }
 
   const $ = id => document.getElementById(id);
@@ -638,6 +651,7 @@
     else if (a === 'save-ckl') saveCkl();
     else if (a === 'save-wsh') saveWsh();
     else if (a === 'adm-save-card') adminSaveCard(t.dataset.name);
+    else if (a === 'adm-reset-pin') adminResetPin(t.dataset.name);
   });
 
   function showLogin(role) {
@@ -653,7 +667,7 @@
     const opts = Object.keys(players).filter(n => {
       const p = players[n];
       if (mine) return n === mine;
-      return !p.ownerId;
+      return !p.ownerId || p.ownerId !== deviceId;
     });
     const sel = $('loginName');
     sel.innerHTML = opts.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
@@ -670,10 +684,34 @@
     if (already && already !== name)
       return alert(`У тебя уже есть персонаж «${already}». Выбрать другой нельзя!`);
 
-    if (players[name].ownerId && players[name].ownerId !== deviceId)
-      return alert('Этот персонаж уже занят другим игроком!');
+    const p = players[name] || {};
+    const pinInput = ($('loginPin').value || '').replace(/\D/g, '');
 
-    dbUpdate('santa/players/' + name, { takenBy: name, ownerId: deviceId });
+    // персонаж занят с другого устройства — нужен личный PIN
+    if (p.ownerId && p.ownerId !== deviceId) {
+      if (!p.pinHash) return alert('Этот персонаж уже занят другим игроком!');
+      if (pinHash(pinInput) !== p.pinHash)
+        return alert('Неверный PIN-код! Он выдаётся один раз при регистрации персонажа.');
+      const owners = Object.assign({}, p.owners || {}); owners[deviceId] = true;
+      dbUpdate('santa/players/' + name, { owners: owners });
+      me = name; saveMe(name); route();
+      return;
+    }
+
+    // свободная карточка или возврат на «своём» устройстве
+    const upd = { takenBy: name, ownerId: deviceId };
+    let showPin = null;
+    if (!p.pinHash) {
+      showPin = genPin();
+      upd.pinHash = pinHash(showPin);
+    }
+    if (!(p.owners && p.owners[deviceId])) {
+      upd.owners = Object.assign({}, p.owners || {});
+      upd.owners[deviceId] = true;
+    }
+    dbUpdate('santa/players/' + name, upd);
+    if (showPin) setTimeout(() =>
+      alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. Больше он нигде не показывается.'), 400);
     me = name;
     saveMe(name);
     route();
@@ -876,7 +914,8 @@
           <div><input placeholder="Описание" data-desc="${esc(n)}" value="${esc(p.desc || '')}"></div>
           <button class="btn" data-action="adm-save" data-name="${esc(n)}">Сохранить</button>
           ${p.takenBy
-            ? `<button class="btn btn-red" data-action="adm-unreg" data-name="${esc(n)}">🔓 Снять рег-ю</button>`
+            ? `<button class="btn" data-action="adm-reset-pin" data-name="${esc(n)}">🔑 Сбросить PIN</button>
+               <button class="btn btn-red" data-action="adm-unreg" data-name="${esc(n)}">🔓 Снять рег-ю</button>`
             : ''}
         </div>`;
     }).join('');
@@ -902,7 +941,15 @@
   // снять регистрацию: карточка остаётся, но игрок освобождается и может выбрать заново
   function adminUnregister(name) {
     if (!confirm(`Снять регистрацию с «${name}»? Игрок сможет выбрать персонажа заново.`)) return;
-    dbUpdate('santa/players/' + name, { takenBy: null, ownerId: null });
+    dbUpdate('santa/players/' + name, { takenBy: null, ownerId: null, pinHash: null, owners: null });
+  }
+
+  // выдать игроку новый PIN-код (если он его потерял)
+  function adminResetPin(name) {
+    if (!confirm(`Выдать новый PIN-код игроку «${name}»? Старый код перестанет работать, привязанные устройства сохранятся.`)) return;
+    const pin = genPin();
+    dbUpdate('santa/players/' + name, { pinHash: pinHash(pin) });
+    alert('Новый PIN-код для «' + name + '»: ' + pin + '\n\nПередай его игроку лично — при следующем входе с нового устройства он введёт этот код.');
   }
 
   (async function initFirebase() {
@@ -945,7 +992,7 @@
         }
 
         me = loadMe();
-        if (me && (!players[me] || players[me].ownerId !== deviceId)) {
+        if (me && (!players[me] || (players[me].ownerId !== deviceId && !(players[me].owners && players[me].owners[deviceId])))) {
           me = ''; saveMe('');
         }
         route();
