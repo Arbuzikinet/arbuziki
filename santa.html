@@ -323,20 +323,20 @@
   .hidden { display: none; }
 
   /* --- Чат (компактный, изолированные классы) --- */
-  #chatSection { margin-top: 18px; margin-bottom: 0; }
+  #chatSection { margin-top: 18px; margin-bottom: 6px; }
   .chat-scroll {
-    background: rgba(0,0,0,.2);
-    border: 1px solid rgba(255,255,255,.15);
-    border-radius: 10px;
+    background: rgba(0,0,0,.05);
+    border: 1px solid rgba(0,0,0,.15);
+    border-radius: 12px;
     height: 130px;
     overflow-y: auto;
     padding: 8px 10px;
     font-size: .82rem;
   }
   .chat-msg { margin-bottom: 8px; }
-  .chat-meta { font-size: .7rem; opacity: .75; margin-bottom: 2px; }
+  .chat-meta { font-size: .7rem; opacity: .7; margin-bottom: 2px; }
   .chat-text {
-    background: rgba(255,255,255,.08);
+    background: rgba(0,0,0,.06);
     padding: 5px 9px;
     border-radius: 8px;
     display: inline-block;
@@ -344,10 +344,10 @@
     word-break: break-word;
   }
   .chat-del {
-    background: none; border: none; color: #ff8a80;
+    background: none; border: none; color: #c0392b;
     cursor: pointer; font-size: .75rem; padding: 0 4px; margin-left: 6px;
-    line-height: 1;
   }
+  .chat-link { color: #8a2c1d; text-decoration: underline; }
   @media (max-width: 600px) {
     .chat-scroll { height: 110px; font-size: .78rem; }
   }
@@ -440,16 +440,16 @@
   </section>
 
 
-    <!-- ======== ЧАТ УЧАСТНИКОВ ======== -->
-    <section id="chatSection" class="panel">
-      <h2>💬 Чат участников</h2>
-      <div id="chatMessages" class="chat-scroll"></div>
-      <div class="row" style="margin-top:10px">
-        <input id="chatInput" type="text" placeholder="Сообщение…" maxlength="140">
-        <button class="btn" id="chatSendBtn" style="flex:0 0 auto">➤</button>
-      </div>
-    </section>
-  </main>
+  <!-- ======== ЧАТ УЧАСТНИКОВ ======== -->
+  <section id="chatSection" class="panel">
+    <h2>💬 Чат участников</h2>
+    <div id="chatMessages" class="chat-scroll"></div>
+    <div class="row" style="margin-top:10px">
+      <input id="chatInput" type="text" placeholder="Сообщение…" maxlength="140">
+      <button class="btn" id="chatSendBtn" style="flex:0 0 auto">➤</button>
+    </div>
+  </section>
+</main>
 
 <footer>© Тайный Санта Деревни Медовой 🍯 С Новым годом!</footer>
 
@@ -518,11 +518,17 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (
     {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // превращает URL в кликабельные ссылки (текст уже экранирован esc)
+  function linkify(s) {
+    return esc(s).replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/g, raw => {
+      const m = raw.match(/^(.*?)([),.;!?]*)$/);
+      const url = m[1], tail = m[2] || '';
+      const href = url.startsWith('http') ? url : 'https://' + url;
+      const short = url.length > 45 ? url.slice(0, 45) + '…' : url;
+      return '<a class="chat-link" href="' + href + '" target="_blank" rel="noopener noreferrer">' + short + '</a>' + tail;
+    });
+  }
 
-  const linkify = s => String(s ?? '').replace(/[&<>"']/g, c => (
-    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-    .replace(/\bhttps?:\/\/[^\s<>"']+/gi, u => '<a href="' + u + '" target="_blank" rel="noopener" style="color:#ffd98a;text-decoration:underline">' + (u.length > 48 ? u.slice(0, 48) + '…' : u) + '</a>')
-    .replace(/\bwww\.[^\s<>"']+/gi, u => '<a href="https://' + u + '" target="_blank" rel="noopener" style="color:#ffd98a;text-decoration:underline">' + (u.length > 48 ? u.slice(0, 48) + '…' : u) + '</a>');
 
   // Санта: видео, если файл есть; иначе — эмодзи
   function santaHtml(inlineStyle) {
@@ -593,6 +599,7 @@
   }
 
   function route() {
+    chatRouteRefresh();
     const h = location.hash;
     if (isAdmin) { renderAdmin(); return go('adminView'); }
     if (!me) { renderLoginSelect(); return go('authView'); }
@@ -928,68 +935,54 @@
     }
   })();
 
-  
-  // ================== ЧАТ УЧАСТНИКОВ (Firebase, виден всем) ==================
-  let chatLast = null;
 
+  // --- Чат: Firebase, виден всем с любых устройств ---
+  var chatLast = null;
+  function chatRouteRefresh() { if (chatLast) chatRender(chatLast); }
   function chatRender(list) {
     const box = $('chatMessages');
     if (!box) return;
     const msgs = Object.entries(list || {})
-      .map(kv => ({ k: kv[0], ...kv[1] }))
+      .map(kv => ({ k: kv[0], name: kv[1].name, text: kv[1].text, ts: kv[1].ts }))
       .filter(m => m.text)
       .sort((a, b) => (a.ts || 0) - (b.ts || 0))
       .slice(-150);
     box.innerHTML = msgs.length
-      ? msgs.map(m => `
-        <div class="chat-msg">
-          <div class="chat-meta">
-            ${esc(m.name || 'Гость')} · ${new Date(m.ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-            ${isAdmin ? `<button class="chat-del" data-del="${esc(m.k)}" title="Удалить сообщение">✕</button>` : ''}
-          </div>
-          <div class="chat-text">${linkify(m.text)}</div>
+      ? msgs.map(m =>
+        `<div class="chat-msg">
+          <div class="chat-meta">${esc(m.name || 'Гость')} · ${new Date(m.ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${isAdmin ? `<button class="chat-del" data-del="${esc(m.k)}" title="Удалить сообщение">✕</button>` : ''}</div>
+          <div class="chat-text">${esc(m.text)}</div>
         </div>`).join('')
       : '<div class="chat-meta">Пока пусто — напиши первым! 🎄</div>';
     box.scrollTop = box.scrollHeight;
   }
-
   function chatSend() {
     const input = $('chatInput');
     const text = (input.value || '').trim();
     if (!text) return;
-    const who = isAdmin ? 'Админ' : (me || 'Гость');
-    dbSet('santa/chat/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-      { name: who, text: text, ts: Date.now() });
+    dbSet('santa/chat/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7), {
+      name: isAdmin ? 'Админ' : (me || 'Гость'),
+      text: text,
+      ts: Date.now()
+    });
     input.value = '';
   }
-
-  $('chatSendBtn').addEventListener('click', chatSend);
-  $('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') chatSend(); });
-
   document.addEventListener('click', e => {
     const d = e.target.closest('.chat-del');
     if (!d || !isAdmin) return;
     if (!confirm('Удалить это сообщение?')) return;
     dbRemove('santa/chat/' + d.dataset.del);
   });
-
-  // перерисовка чата при смене экрана (чтобы ✕ админа появились сразу)
-  route = (function (orig) {
-    return function () { orig(); if (chatLast !== null) chatRender(chatLast); };
-  })(route);
-
-  // подписка на чат: ждём, пока Firebase поднимется
+  $('chatSendBtn').addEventListener('click', chatSend);
+  $('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') chatSend(); });
   (function chatSub() {
     if (fb) {
-      fb.onValue(fb.ref('santa/chat'), snap => {
-        chatLast = snap.val() || {};
-        chatRender(chatLast);
-      });
+      fb.onValue(fb.ref('santa/chat'), snap => { chatLast = snap.val() || {}; chatRender(chatLast); });
     } else {
       setTimeout(chatSub, 300);
     }
   })();
-route();
+  route();
 </script>
 
 </body>
