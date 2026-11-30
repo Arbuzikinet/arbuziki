@@ -65,7 +65,7 @@
   header h1 { font-size: 2rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
   header p { margin-top: 6px; opacity: .9; }
 
-  /* Видео-санта справа, в 4 раза больше обычного */
+  /* Видео-санта справа */
   #santaVideoSlot {
     position: absolute;
     right: 16px;
@@ -351,7 +351,7 @@
   const ADMIN_LOGIN = 'admin';
   const ADMIN_PASS  = 'admin';
 
-  // Заглушка вместо фото на карточках. Можно эмодзи, можно ссылку на картинку (начинается с http)
+  // Заглушка вместо фото на карточках.
   const DEFAULT_ICON = '🍯';
 
   // Видео-санта вместо эмодзи 🎅 в заголовке и баннере назначения.
@@ -365,6 +365,25 @@
     'Алтух','Илья Родионов','Екатерина','Шоумен','Маруся',
     'Анна Андреевна','Елена Редхед','Артюха'
   ];
+
+  // Пути к фото игроков. Имена ключей должны совпадать с DEFAULT_PLAYERS буква в букву.
+  // Файлы лежат в папке images в репозитории. Если фото для кого-то нет — карточка покажет эмодзи 🍯.
+  const playerAvatars = {
+    'Сергей': 'images/player_sergey.jpg',
+    'ТатьянОчка': 'images/player_tatiana.jpg',
+    'Настя': 'images/player_nastya.jpg',
+    'Владюсик': 'images/player_vlad.jpg',
+    'Илья Лекарь': 'images/player_ilya_lekar.jpg',
+    'Андрюша': 'images/player_andryusha.jpg',
+    'Алтух': 'images/player_altuh.jpg',
+    'Илья Родионов': 'images/player_ilya_rodionov.jpg',
+    'Екатерина': 'images/player_ekaterina.jpg',
+    'Шоумен': 'images/player_showman.jpg',
+    'Маруся': 'images/player_marusya.jpg',
+    'Анна Андреевна': 'images/player_anna.jpg',
+    'Елена Редхед': 'images/player_elena.jpg',
+    'Артюха': 'images/player_artyukha.jpg'
+  };
 
   const firebaseConfig = {
     apiKey: "AIzaSyAiiHSTznqLooPONWfIdjZEP2hT0uyM_gc",
@@ -408,26 +427,19 @@
   // мою карточку ищем по идентификатору устройства
   const myCard = () => Object.keys(players).find(n => players[n] && players[n].ownerId === deviceId) || null;
 
-
-function iconHtml(p) {
-  // p — это объект игрока. Если его нет, показываем дефолт
-  if (!p) {
+  // Аватар игрока: сначала фото из playerAvatars по имени,
+  // затем URL, который вписал админ в карточку (p.avatar). Если ничего нет — эмодзи.
+  function iconHtml(p, name) {
+    const src = (name && playerAvatars[name]) || (p && p.avatar) || '';
+    if (src) {
+      return `<div class="ava">
+        <img src="${esc(src)}" alt="${esc(name || '')}"
+          onerror="this.outerHTML='<span class=emoji>${DEFAULT_ICON}</span>'">
+      </div>`;
+    }
     return `<div class="ava"><span class="emoji">${DEFAULT_ICON}</span></div>`;
   }
 
-  const name = p.name || '';
-  const src = playerAvatars[name]; // берём путь из нашего объекта
-
-  // Если путь есть — показываем картинку, иначе — дефолтный эмодзи
-  if (src) {
-    return `
-      <div class="ava">
-        <img src="${esc(src)}" alt="${name}" onerror="this.outerHTML='<span class=emoji>${DEFAULT_ICON}</span>'">
-      </div>`;
-  }
-
-  return `<div class="ava"><span class="emoji">${DEFAULT_ICON}</span></div>`;
-}
   function dbSet(path, value) {
     if (!fb) return alertOffline();
     fb.set(fb.ref(path), value).catch(err => alert('Ошибка Firebase: ' + err.message));
@@ -604,7 +616,6 @@ function iconHtml(p) {
       const p = players[n];
       const taken = !!p.takenBy;
       const mine = p.takenBy === me;
-      const canPick = !mine && !taken && !alreadyHave;
       const btn = mine
         ? `<button class="btn" disabled>Это твой персонаж ✔</button>`
         : taken
@@ -614,7 +625,7 @@ function iconHtml(p) {
             : `<button class="btn" data-action="select" data-name="${esc(n)}">Выбрать персонажа</button>`;
       return `
         <div class="card">
-          ${iconHtml(p)}
+          ${iconHtml(p, n)}
           <div class="cbody">
             <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a></h3>
             <div class="desc">${esc(p.desc || 'Описание скоро появится…')}</div>
@@ -684,7 +695,7 @@ function iconHtml(p) {
     }
 
     $('bigCard').innerHTML = `
-      ${iconHtml(p)}
+      ${iconHtml(p, name)}
       <div class="cbody">
         <h2>${esc(name)} ${isMe ? '(это ты!)' : ''}</h2>
         <p>${esc(p.desc || 'Описание скоро появится…')}</p>
@@ -767,7 +778,7 @@ function iconHtml(p) {
             dbMod.set(fb.ref('santa/players/' + n), { desc: '', avatar: '', takenBy: null, ownerId: null }));
           return;
         }
-        // добавляем недостающих игроков (например, нового Артюху), не трогая существующих
+        // добавляем недостающих игроков, не трогая существующих
         DEFAULT_PLAYERS.forEach(n => {
           if (!val[n]) dbMod.set(fb.ref('santa/players/' + n), { desc: '', avatar: '', takenBy: null, ownerId: null });
         });
