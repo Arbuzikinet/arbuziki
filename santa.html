@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Тайный Санта Деревни Медовой 🍯</title>
 <link rel="icon" type="image/x-icon" href="santa.ico">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://arbuziki-486c3-default-rtdb.europe-west1.firebasedatabase.app" crossorigin>
 <style>
   :root {
     --red: #b71c1c;
@@ -157,6 +159,15 @@
     border: 1px solid rgba(255,255,255,.6);
     color: #fff;
   }
+  /* Красная заметная кнопка «Отменить» */
+  .btn-cancel {
+    background: var(--red2);
+    color: #fff;
+    border: 1px solid #ff8a80;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(0,0,0,.35);
+  }
+  .btn-cancel:hover { background: #ef5350; }
 
   input, select, textarea {
     font-size: 1rem;
@@ -379,6 +390,39 @@
   .pres-dot.on { background: #2e7d32; }
   .pin-badge { margin: 6px 0 2px; padding: 8px 12px; border: 1px dashed #b8860b; background: #fff3c4; color: #5b4200; border-radius: 10px; font-size: .95rem; }
   .pin-badge b { color: #b03030; letter-spacing: 2px; }
+
+  /* --- Оповещения о личных сообщениях --- */
+  .unread-badge {
+    display: inline-block;
+    min-width: 20px;
+    padding: 1px 6px;
+    margin-left: 6px;
+    background: #ff1744;
+    color: #fff;
+    border-radius: 10px;
+    font-size: .72rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  #msgToast {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translate(-50%, 160%);
+    max-width: min(92vw, 460px);
+    background: rgba(25,8,8,.94);
+    border: 2px solid #80deea;
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: .9rem;
+    line-height: 1.4;
+    z-index: 200;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0,0,0,.5);
+    transition: transform .25s ease;
+  }
+  #msgToast.show { transform: translate(-50%, 0); }
+  #msgToast .toast-text { opacity: .9; display: block; margin-top: 2px; word-break: break-word; }
 </style>
 </head>
 <body>
@@ -483,7 +527,7 @@
       <h2>💬 Чат участников</h2>
       <div class="chat-tabs">
         <button type="button" class="chat-tab on" id="tabGeneral">💬 Общий</button>
-        <button type="button" class="chat-tab" id="tabPrivate">✉️ Личные</button>
+        <button type="button" class="chat-tab" id="tabPrivate">✉️ Личные<span class="unread-badge" id="privBadge" style="display:none">0</span></button>
       </div>
       <div id="chatMessages" class="chat-scroll"></div>
       <div class="row" style="margin-top:10px">
@@ -494,6 +538,8 @@
       <div class="hint" id="chatHint">Сообщения видят все участники.</div>
     </section>
   </main>
+
+  <div id="msgToast" title="Открыть личные сообщения"></div>
 
 <footer>© Тайный Санта Деревни Медовой 🍯 С Новым годом!</footer>
   <div style="text-align:center;padding:0 18px 14px;opacity:.75;font-size:.78rem;position:relative;z-index:2">Разработчик: Артюха</div>
@@ -600,7 +646,7 @@
   function iconHtml(p, name) {
     const src = (name && playerAvatars[name]) || (p && p.avatar) || '';
     if (!src) return `<div class="no-photo"><span class="emoji">🍯</span></div>`;
-    return `<div class="photo"><img src="${esc(src)}" alt="${esc(name || '')}"
+    return `<div class="photo"><img src="${esc(src)}" alt="${esc(name || '')}" loading="lazy" decoding="async"
       onerror="var c=this.closest('.card,.bigcard'); if(c) c.classList.remove('has-photo'); this.parentNode.remove();"></div>`;
   }
 
@@ -627,7 +673,7 @@
       b.className = 'bulb';
       g.appendChild(b);
     }
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 20; i++) {
       const s = document.createElement('div');
       s.className = 'snowflake';
       s.textContent = '❄';
@@ -902,7 +948,7 @@
         <h4>${icon} ${title}</h4>
         <div class="box-view">${shown}</div>
         <div class="row" style="margin-top:8px">
-          <button class="btn btn-ghost" data-action="edit-${field}">↩️ Отменить</button>
+          <button class="btn btn-cancel" data-action="edit-${field}">↩️ Отменить</button>
         </div>
       </div>`;
   }
@@ -1134,6 +1180,7 @@
     const box = $('chatMessages');
     if (!box) return;
     chatRecipients();
+    if (chatMode === 'private' && (me || isAdmin)) markPrivSeen();
     const msgs = Object.entries(list || {})
       .map(kv => ({ k: kv[0], ...kv[1] }))
       .filter(m => m.text)
@@ -1154,6 +1201,8 @@
         </div>`).join('')
       : `<div class="chat-meta">${chatMode === 'general' ? 'Пока пусто — напиши первым! 🎄' : 'Личных сообщений пока нет.'}</div>`;
     box.scrollTop = box.scrollHeight;
+    unreadPriv = unreadCount(chatLast || {});
+    updatePrivBadge();
   }
 
   function setChatMode(mode) {
@@ -1206,13 +1255,105 @@
   (function chatSub() {
     if (fb) {
       fb.onValue(fb.ref('santa/chat'), snap => {
-        chatLast = snap.val() || {};
-        chatRender(chatLast);
+        const val = snap.val() || {};
+        const wasFirst = (chatLast === null);
+        chatLast = val;
+        chatRender(val);
+        if (!wasFirst) notifyNewPrivates(val);
       });
     } else {
       setTimeout(chatSub, 300);
     }
   })();
+
+  // ============ Оповещения о личных сообщениях ============
+  let privSeen = parseInt(localStorage.getItem('santa-priv-seen') || '0', 10) || 0;
+  let unreadPriv = 0;
+  const BASE_TITLE = document.title;
+
+  function allPrivMsgs(val) {
+    return Object.values(val || {}).filter(m => m && m.to && m.text);
+  }
+
+  function unreadCount(val) {
+    if (isAdmin) {
+      return allPrivMsgs(val).filter(m => m.from !== 'Админ' && (m.ts || 0) > privSeen).length;
+    }
+    if (!me) return 0;
+    return allPrivMsgs(val).filter(m => m.to === me && m.from !== me && (m.ts || 0) > privSeen).length;
+  }
+
+  function markPrivSeen() {
+    const msgs = allPrivMsgs(chatLast || {});
+    if (!msgs.length) return;
+    const maxTs = msgs.reduce((a, m) => Math.max(a, m.ts || 0), 0);
+    // запас против разницы часов на разных устройствах
+    privSeen = Math.max(Date.now(), maxTs + 1);
+    unreadPriv = 0;
+    try { localStorage.setItem('santa-priv-seen', String(privSeen)); } catch (e) {}
+    updatePrivBadge();
+  }
+
+  function updatePrivBadge() {
+    const badge = document.getElementById('privBadge');
+    if (badge) {
+      badge.textContent = unreadPriv > 99 ? '99+' : String(unreadPriv);
+      badge.style.display = unreadPriv > 0 ? 'inline-block' : 'none';
+    }
+    document.title = unreadPriv > 0 ? '(' + unreadPriv + ') ' + BASE_TITLE : BASE_TITLE;
+  }
+
+  let audioCtx = null;
+  function chatBeep() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t0 = audioCtx.currentTime;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.connect(g); g.connect(audioCtx.destination);
+      o.type = 'sine'; o.frequency.value = 988;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.12, t0 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35);
+      o.start(t0); o.stop(t0 + 0.4);
+    } catch (e) {}
+  }
+
+  function showToast(from, text) {
+    const t = document.getElementById('msgToast');
+    if (!t) return;
+    const short = text.length > 90 ? text.slice(0, 90) + '…' : text;
+    t.innerHTML = '✉️ <b>' + esc(from) + '</b><span class="toast-text">' + esc(short) + '</span>';
+    t.classList.add('show');
+    clearTimeout(showToast._tm);
+    showToast._tm = setTimeout(() => t.classList.remove('show'), 5000);
+  }
+
+  function notifyNewPrivates(val) {
+    const news = allPrivMsgs(val)
+      .filter(m => (m.ts || 0) > privSeen)
+      .filter(m => isAdmin ? m.from !== 'Админ' : (me && m.to === me && m.from !== me));
+    if (!news.length) return;
+    const latest = news.reduce((a, b) => ((a.ts || 0) > (b.ts || 0) ? a : b));
+    if (chatMode !== 'private') {
+      showToast(latest.from || 'Кто-то', latest.text);
+      chatBeep();
+    }
+  }
+
+  // клик по оповещению — сразу открываем личные сообщения
+  const msgToastEl = document.getElementById('msgToast');
+  if (msgToastEl) {
+    msgToastEl.addEventListener('click', () => {
+      msgToastEl.classList.remove('show');
+      setChatMode('private');
+      const cs = document.getElementById('chatSection');
+      if (cs) cs.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+  updatePrivBadge();
+
 // ==== Онлайн-статус (зелёные/красные кружки) ====
   let presMap = {};
   function isOnline(n) {
