@@ -329,6 +329,8 @@
     margin-bottom: 10px;
   }
   .admrow div { flex: 1; min-width: 180px; }
+  .adm-view { font-size: .92rem; line-height: 1.45; word-break: break-word; }
+  .adm-view a { color: #8ab4f8; }
 
   footer {
     text-align: center;
@@ -743,6 +745,8 @@
     else if (a === 'logout') logout();
     else if (a === 'select') selectCharacter(t.dataset.name);
     else if (a === 'adm-save') adminSave(t.dataset.name);
+    else if (a === 'adm-edit') { adminEditState[t.dataset.name] = true; renderAdmin(); }
+    else if (a === 'adm-card-edit') { adminEditState['card:' + t.dataset.name] = true; renderCard(t.dataset.name); }
     else if (a === 'adm-unreg') adminUnregister(t.dataset.name);
     else if (a === 'save-desc') saveField('desc');
     else if (a === 'save-checklist') saveField('checklist');
@@ -1020,6 +1024,8 @@
   // Редактируемые блоки карточки: кнопка переключается Сохранить ↔ Отменить.
   // «Отменить» возвращает к правке с последним сохранённым текстом — неотправленное стирается.
   let editState = {};
+  // то же для админа: после сохранения — просмотр с кнопкой «Отменить»
+  let adminEditState = {};
   function editBox(icon, title, field, placeholder) {
     const p = players[me] || {};
     const val = p[field] || '';
@@ -1088,19 +1094,26 @@
 
     let adminControls = '';
     if (isAdmin) {
+      const cardEdit = adminEditState['card:' + name] !== false;
       adminControls = `
         <div class="box" style="border-color:#b71c1c">
           <h4>🔧 Админ: редактирование</h4>
-          <label>Ссылка на аватар (URL фото)</label>
-          <input id="admAva" value="${esc(p.avatar || '')}" placeholder="https://.../photo.jpg">
-          <label>Описание игрока</label>
-          <textarea id="admDesc">${esc(p.desc || '')}</textarea>
-          <div class="row" style="margin-top:10px">
-            <button class="btn" data-action="adm-save-card" data-name="${esc(name)}">Сохранить</button>
-            ${p.takenBy
-              ? `<button class="btn btn-red" data-action="adm-unreg" data-name="${esc(name)}">🔓 Снять регистрацию</button>`
-              : `<span class="hint">Игрок ещё не зарегистрирован</span>`}
-          </div>
+          ${cardEdit
+            ? `<label>Ссылка на аватар (URL фото)</label>
+               <input id="admAva" value="${esc(p.avatar || '')}" placeholder="https://.../photo.jpg">
+               <label>Описание игрока</label>
+               <textarea id="admDesc">${esc(p.desc || '')}</textarea>
+               <div class="row" style="margin-top:10px">
+                 <button class="btn" data-action="adm-save-card" data-name="${esc(name)}">💾 Сохранить</button>
+               </div>`
+            : `<div class="box-view" style="margin-top:6px"><b>Аватар:</b> ${p.avatar ? `<a href="${esc(p.avatar)}" target="_blank" rel="noopener" style="color:#1565c0">${esc(p.avatar)}</a>` : '<i>нет</i>'}</div>
+               <div class="box-view" style="margin-top:6px"><b>Описание:</b> ${p.desc ? esc(p.desc) : '<i>пусто</i>'}</div>
+               <div class="row" style="margin-top:10px">
+                 <button class="btn btn-cancel" data-action="adm-card-edit" data-name="${esc(name)}">↩️ Отменить</button>
+               </div>`}
+          ${p.takenBy
+            ? `<div class="row" style="margin-top:10px"><button class="btn btn-red" data-action="adm-unreg" data-name="${esc(name)}">🔓 Снять регистрацию</button></div>`
+            : `<span class="hint">Игрок ещё не зарегистрирован</span>`}
         </div>`;
     }
 
@@ -1128,6 +1141,8 @@
   }
   function adminSaveCard(name) {
     dbUpdate('santa/players/' + name, { avatar: $('admAva').value.trim(), desc: $('admDesc').value.trim() });
+    adminEditState['card:' + name] = false;
+    renderCard(name);
     alert('Сохранено!');
   }
 
@@ -1141,16 +1156,22 @@
 
     $('adminList').innerHTML = Object.keys(players).map(n => {
       const p = players[n];
+      const edit = adminEditState[n] !== false;
+      const ctrl = p.takenBy
+            ? `<button class="btn" data-action="adm-reset-pin" data-name="${esc(n)}">🔑 Сбросить PIN</button>
+               <button class="btn btn-red" data-action="adm-unreg" data-name="${esc(n)}">🔓 Снять рег-ю</button>`
+            : '';
       return `
         <div class="admrow">
           <div><b>${esc(n)}</b><br><span style="font-size:.8rem">${p.takenBy ? 'зарегистрирован' : 'не зарегистрирован'}</span></div>
-          <div><input placeholder="URL аватара" data-ava="${esc(n)}" value="${esc(p.avatar || '')}"></div>
-          <div><input placeholder="Описание" data-desc="${esc(n)}" value="${esc(p.desc || '')}"></div>
-          <button class="btn" data-action="adm-save" data-name="${esc(n)}">Сохранить</button>
-          ${p.takenBy
-            ? `<button class="btn" data-action="adm-reset-pin" data-name="${esc(n)}">🔑 Сбросить PIN</button>
-               <button class="btn btn-red" data-action="adm-unreg" data-name="${esc(n)}">🔓 Снять рег-ю</button>`
-            : ''}
+          ${edit
+            ? `<div><input placeholder="URL аватара" data-ava="${esc(n)}" value="${esc(p.avatar || '')}"></div>
+               <div><input placeholder="Описание" data-desc="${esc(n)}" value="${esc(p.desc || '')}"></div>
+               <button class="btn" data-action="adm-save" data-name="${esc(n)}">💾 Сохранить</button>`
+            : `<div class="adm-view"><b>Аватар:</b> ${p.avatar ? `<a href="${esc(p.avatar)}" target="_blank" rel="noopener">${esc(p.avatar)}</a>` : '<i>нет</i>'}</div>
+               <div class="adm-view"><b>Описание:</b> ${p.desc ? esc(p.desc) : '<i>пусто</i>'}</div>
+               <button class="btn btn-cancel" data-action="adm-edit" data-name="${esc(n)}">↩️ Отменить</button>`}
+          ${ctrl}
         </div>`;
     }).join('');
 
@@ -1172,6 +1193,8 @@
       avatar: document.querySelector(`[data-ava="${CSS.escape(name)}"]`).value.trim(),
       desc:   document.querySelector(`[data-desc="${CSS.escape(name)}"]`).value.trim()
     });
+    adminEditState[name] = false;
+    renderAdmin();
     alert('Сохранено!');
   }
 
