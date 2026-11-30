@@ -46,24 +46,24 @@ label{font-size:.85rem;opacity:.9;display:block;margin:8px 0 4px}
 .card.no-photo .card-overlay{background:linear-gradient(transparent,rgba(255,248,236,.9));color:#5a3d1c}
 .card.taken{border-color:#8a5a20}
 .card.big{min-height:340px;cursor:default}
+/* --- админ --- */
+.admin-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:.9rem;flex-wrap:wrap}
+.hidden{display:none}
+/* --- чат (компактный, изолированные классы) --- */
+#chatSection{margin-top:18px}
+.chat-scroll{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.15);border-radius:12px;height:130px;overflow-y:auto;padding:8px 10px;font-size:.82rem}
+.chat-msg{margin-bottom:8px}
+.chat-meta{font-size:.7rem;opacity:.75;margin-bottom:2px}
+.chat-text{background:rgba(255,255,255,.1);padding:5px 9px;border-radius:8px;display:inline-block;max-width:100%;word-break:break-word}
+.chat-del{background:none;border:none;color:#ff8a80;cursor:pointer;font-size:.75rem;padding:0 4px;margin-left:6px}
 @media(max-width:600px){
   .cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
   .card{min-height:220px}
   .tree-box{width:48px;height:48px}
   .tree-box .tree{font-size:1.6rem;line-height:48px}
   .santa-video{width:118px}
+  .chat-scroll{height:110px;font-size:.78rem}
 }
-.hidden{display:none}
-/* --- админ --- */
-.admin-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:.9rem;flex-wrap:wrap}
-/* --- чат --- */
-#chatSection{margin-top:24px}
-.chat-scroll{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.25);border-radius:12px;height:160px;overflow-y:auto;padding:10px 12px;margin-bottom:4px;font-size:.85rem}
-.chat-msg{margin-bottom:10px}
-.chat-meta{font-size:.72rem;opacity:.75;margin-bottom:2px;display:flex;align-items:center;gap:6px}
-.chat-text{background:rgba(255,255,255,.1);padding:6px 10px;border-radius:8px;display:inline-block;max-width:100%;word-break:break-word}
-.chat-del{background:none;border:none;color:#ff8a80;cursor:pointer;font-size:.8rem;padding:0 2px;line-height:1}
-@media(max-width:600px){.chat-scroll{height:130px;font-size:.8rem}}
 footer{text-align:center;padding:18px;font-size:.8rem;opacity:.75}
 </style>
 </head>
@@ -129,6 +129,7 @@ footer{text-align:center;padding:18px;font-size:.8rem;opacity:.75}
     </div>
   </section>
 
+  <!-- ======== ЧАТ ======== -->
   <section id="chatSection" class="panel">
     <h2>💬 Чат участников</h2>
     <div id="chatMessages" class="chat-scroll"></div>
@@ -142,21 +143,19 @@ footer{text-align:center;padding:18px;font-size:.8rem;opacity:.75}
 
 <script>
 // ================== НАСТРОЙКИ ==================
-// ВАЖНО: впиши сюда СВОЙ конфиг Firebase из твоего текущего santa.html
-// (там, где firebase.initializeApp({...})). Иначе сайт не подключится к базе.
+// ВАЖНО: впиши сюда СВОЙ конфиг Firebase из прежнего santa.html
 const firebaseConfig = {
   apiKey: 'ТВОЙ_API_KEY',
-  authDomain: 'arbuziki-486c3.firebaseapp.com',
-  databaseURL: 'https://arbuziki-486c3-default-rtdb.firebaseio.com',
-  projectId: 'arbuziki-486c3',
-  storageBucket: 'arbuziki-486c3.appspot.com',
+  authDomain: 'ТВОЙ_ПРОЕКТ.firebaseapp.com',
+  databaseURL: 'https://ТВОЙ_ПРОЕКТ-default-rtdb.firebaseio.com',
+  projectId: 'ТВОЙ_ПРОЕКТ',
+  storageBucket: 'ТВОЙ_ПРОЕКТ.appspot.com',
   messagingSenderId: '000000000000',
   appId: '1:000000000:web:0000000000000000000000'
 };
 const ADMIN_PASS = 'admin';
 
 // ================== ИГРОКИ ==================
-// Если чьи-то имена отличаются — впиши свои сюда и сверь пути к фото в playerAvatars
 const DEFAULT_PLAYERS = [
   { name: 'Сергей',       desc: 'Хозяин деревни, любит шутки и рыбалку' },
   { name: 'Настя',        desc: 'Душа компании, обожает какао с маршмеллоу' },
@@ -434,7 +433,7 @@ dbOn('santa/draw', v => {
   renderDrawInfo();
 });
 
-// ================== ЧАТ (Firebase, виден всем) ==================
+// ================== ЧАТ (Firebase, виден всем с любых устройств) ==================
 var chatLast = null;
 function chatRender(list){
   const box = $('chatMessages');
@@ -461,20 +460,21 @@ function chatSend(){
   const text = (input.value || '').trim();
   if (!text) return;
   dbSet('santa/chat/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7), {
-    name: (me ? (myReal + ' (за ' + me + ')') : 'Гость'),
+    name: (myReal || 'Гость'),
     text: text,
     ts: Date.now()
   });
   input.value = '';
 }
+$('chatSendBtn').addEventListener('click', chatSend);
+$('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') chatSend(); });
 document.addEventListener('click', e => {
   const d = e.target.closest('.chat-del');
   if (!d || !isAdmin) return;
   if (!confirm('Удалить это сообщение?')) return;
   dbRemove('santa/chat/' + d.dataset.del);
 });
-$('chatSendBtn').addEventListener('click', chatSend);
-$('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') chatSend(); });
+dbOn('santa/chat', v => { chatLast = v || {}; chatRender(chatLast); });
 
 // ================== ВИДЕО: спрятать, если файла нет ==================
 document.querySelector('.santa-video').addEventListener('error', function(){ this.style.display = 'none'; });
@@ -486,7 +486,6 @@ if (isAdmin) {
   $('adminPanel').classList.remove('hidden');
 }
 route('mainView');
-dbOn('santa/chat', v => { chatLast = v || {}; chatRender(chatLast); });
 </script>
 </body>
 </html>
