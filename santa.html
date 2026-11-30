@@ -323,20 +323,20 @@
   .hidden { display: none; }
 
   /* --- Чат (компактный, изолированные классы) --- */
-  #chatSection { margin-top: 18px; margin-bottom: 6px; }
+  #chatSection { margin-top: 18px; margin-bottom: 0; }
   .chat-scroll {
-    background: rgba(0,0,0,.05);
-    border: 1px solid rgba(0,0,0,.15);
-    border-radius: 12px;
+    background: rgba(0,0,0,.2);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 10px;
     height: 130px;
     overflow-y: auto;
     padding: 8px 10px;
     font-size: .82rem;
   }
   .chat-msg { margin-bottom: 8px; }
-  .chat-meta { font-size: .7rem; opacity: .7; margin-bottom: 2px; }
+  .chat-meta { font-size: .7rem; opacity: .75; margin-bottom: 2px; }
   .chat-text {
-    background: rgba(0,0,0,.06);
+    background: rgba(255,255,255,.08);
     padding: 5px 9px;
     border-radius: 8px;
     display: inline-block;
@@ -344,13 +344,23 @@
     word-break: break-word;
   }
   .chat-del {
-    background: none; border: none; color: #c0392b;
+    background: none; border: none; color: #ff8a80;
     cursor: pointer; font-size: .75rem; padding: 0 4px; margin-left: 6px;
+    line-height: 1;
   }
-  .chat-link { color: #8a2c1d; text-decoration: underline; }
   @media (max-width: 600px) {
     .chat-scroll { height: 110px; font-size: .78rem; }
   }
+
+  /* --- Защищённая отмена жеребьёвки (тумблер + кнопка) --- */
+  .draw-reset-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+  .dr-switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: .85rem; }
+  .dr-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .dr-slider { width: 42px; height: 24px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.35); position: relative; transition: background .2s, border-color .2s; flex: 0 0 auto; }
+  .dr-slider::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .2s; }
+  .dr-switch input:checked + .dr-slider { background: #c0392b; border-color: #c0392b; }
+  .dr-switch input:checked + .dr-slider::after { left: 21px; }
+  #drawResetBtn[disabled] { opacity: .45; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -432,6 +442,14 @@
       <button class="btn btn-red btn-big" id="drawBtn">🎁 Запустить жеребьёвку</button>
       <div class="hint" id="drawHint">Загрузка…</div>
       <div id="assignmentsBox" class="box hidden"><h4>Текущие пары</h4><div id="pairsList"></div></div>
+      <div class="draw-reset-row">
+        <label class="dr-switch">
+          <input type="checkbox" id="resetArm">
+          <span class="dr-slider"></span>
+          <span class="dr-label">Разблокировать отмену</span>
+        </label>
+        <button class="btn btn-red" id="drawResetBtn" disabled>🚫 Отменить жеребьёвку</button>
+      </div>
     </div>
     <div class="panel">
       <h2>Игроки — редактирование</h2>
@@ -440,16 +458,16 @@
   </section>
 
 
-  <!-- ======== ЧАТ УЧАСТНИКОВ ======== -->
-  <section id="chatSection" class="panel">
-    <h2>💬 Чат участников</h2>
-    <div id="chatMessages" class="chat-scroll"></div>
-    <div class="row" style="margin-top:10px">
-      <input id="chatInput" type="text" placeholder="Сообщение…" maxlength="140">
-      <button class="btn" id="chatSendBtn" style="flex:0 0 auto">➤</button>
-    </div>
-  </section>
-</main>
+    <!-- ======== ЧАТ УЧАСТНИКОВ ======== -->
+    <section id="chatSection" class="panel">
+      <h2>💬 Чат участников</h2>
+      <div id="chatMessages" class="chat-scroll"></div>
+      <div class="row" style="margin-top:10px">
+        <input id="chatInput" type="text" placeholder="Сообщение…" maxlength="140">
+        <button class="btn" id="chatSendBtn" style="flex:0 0 auto">➤</button>
+      </div>
+    </section>
+  </main>
 
 <footer>© Тайный Санта Деревни Медовой 🍯 С Новым годом!</footer>
 
@@ -518,17 +536,11 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (
     {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  // превращает URL в кликабельные ссылки (текст уже экранирован esc)
-  function linkify(s) {
-    return esc(s).replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/g, raw => {
-      const m = raw.match(/^(.*?)([),.;!?]*)$/);
-      const url = m[1], tail = m[2] || '';
-      const href = url.startsWith('http') ? url : 'https://' + url;
-      const short = url.length > 45 ? url.slice(0, 45) + '…' : url;
-      return '<a class="chat-link" href="' + href + '" target="_blank" rel="noopener noreferrer">' + short + '</a>' + tail;
-    });
-  }
 
+  const linkify = s => String(s ?? '').replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+    .replace(/\bhttps?:\/\/[^\s<>"']+/gi, u => '<a href="' + u + '" target="_blank" rel="noopener" style="color:#ffd98a;text-decoration:underline">' + (u.length > 48 ? u.slice(0, 48) + '…' : u) + '</a>')
+    .replace(/\bwww\.[^\s<>"']+/gi, u => '<a href="https://' + u + '" target="_blank" rel="noopener" style="color:#ffd98a;text-decoration:underline">' + (u.length > 48 ? u.slice(0, 48) + '…' : u) + '</a>');
 
   // Санта: видео, если файл есть; иначе — эмодзи
   function santaHtml(inlineStyle) {
@@ -599,7 +611,6 @@
   }
 
   function route() {
-    chatRouteRefresh();
     const h = location.hash;
     if (isAdmin) { renderAdmin(); return go('adminView'); }
     if (!me) { renderLoginSelect(); return go('authView'); }
@@ -714,8 +725,28 @@
     alert('Готово! Пары составлены среди зарегистрированных игроков. ' + SANTA_EMOJI);
   });
 
+  // Отмена жеребьёвки: двойная защита — сначала тумблер, потом подтверждение
+  const resetArmEl = $('resetArm');
+  const resetBtnEl = $('drawResetBtn');
+  resetArmEl.addEventListener('change', () => {
+    if (resetArmEl.checked && !draw) {
+      resetArmEl.checked = false;
+      resetBtnEl.disabled = true;
+      return alert('Жеребьёвка ещё не проводилась — отменять нечего.');
+    }
+    resetBtnEl.disabled = !resetArmEl.checked;
+  });
+  resetBtnEl.addEventListener('click', () => {
+    if (resetBtnEl.disabled || !draw) return;
+    if (!confirm('Точно отменить жеребьёвку?\n\nВсе текущие пары будут удалены — игроки снова не будут знать, кому дарить. Действие необратимо.')) return;
+    dbRemove('santa/draw');
+    resetArmEl.checked = false;
+    resetBtnEl.disabled = true;
+    alert('Жеребьёвка отменена, пары сброшены.');
+  });
+
   function renderMain() {
-    $('greet').innerHTML = `Привет, <b style="color:var(--gold)">${esc(me)}</b>! 🎄`;
+    $('greet').innerHTML = `Привет, <a href="#/card/${encodeURIComponent(me)}" style="color:var(--gold);text-decoration:underline;cursor:pointer">${esc(me)}</a>! 🎄`;
     const myRecipient = draw && draw[me];
     const box = $('myAssignment');
     if (myRecipient) {
@@ -935,54 +966,68 @@
     }
   })();
 
+  
+  // ================== ЧАТ УЧАСТНИКОВ (Firebase, виден всем) ==================
+  let chatLast = null;
 
-  // --- Чат: Firebase, виден всем с любых устройств ---
-  var chatLast = null;
-  function chatRouteRefresh() { if (chatLast) chatRender(chatLast); }
   function chatRender(list) {
     const box = $('chatMessages');
     if (!box) return;
     const msgs = Object.entries(list || {})
-      .map(kv => ({ k: kv[0], name: kv[1].name, text: kv[1].text, ts: kv[1].ts }))
+      .map(kv => ({ k: kv[0], ...kv[1] }))
       .filter(m => m.text)
       .sort((a, b) => (a.ts || 0) - (b.ts || 0))
       .slice(-150);
     box.innerHTML = msgs.length
-      ? msgs.map(m =>
-        `<div class="chat-msg">
-          <div class="chat-meta">${esc(m.name || 'Гость')} · ${new Date(m.ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${isAdmin ? `<button class="chat-del" data-del="${esc(m.k)}" title="Удалить сообщение">✕</button>` : ''}</div>
-          <div class="chat-text">${esc(m.text)}</div>
+      ? msgs.map(m => `
+        <div class="chat-msg">
+          <div class="chat-meta">
+            ${esc(m.name || 'Гость')} · ${new Date(m.ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            ${isAdmin ? `<button class="chat-del" data-del="${esc(m.k)}" title="Удалить сообщение">✕</button>` : ''}
+          </div>
+          <div class="chat-text">${linkify(m.text)}</div>
         </div>`).join('')
       : '<div class="chat-meta">Пока пусто — напиши первым! 🎄</div>';
     box.scrollTop = box.scrollHeight;
   }
+
   function chatSend() {
     const input = $('chatInput');
     const text = (input.value || '').trim();
     if (!text) return;
-    dbSet('santa/chat/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7), {
-      name: isAdmin ? 'Админ' : (me || 'Гость'),
-      text: text,
-      ts: Date.now()
-    });
+    const who = isAdmin ? 'Админ' : (me || 'Гость');
+    dbSet('santa/chat/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      { name: who, text: text, ts: Date.now() });
     input.value = '';
   }
+
+  $('chatSendBtn').addEventListener('click', chatSend);
+  $('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') chatSend(); });
+
   document.addEventListener('click', e => {
     const d = e.target.closest('.chat-del');
     if (!d || !isAdmin) return;
     if (!confirm('Удалить это сообщение?')) return;
     dbRemove('santa/chat/' + d.dataset.del);
   });
-  $('chatSendBtn').addEventListener('click', chatSend);
-  $('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') chatSend(); });
+
+  // перерисовка чата при смене экрана (чтобы ✕ админа появились сразу)
+  route = (function (orig) {
+    return function () { orig(); if (chatLast !== null) chatRender(chatLast); };
+  })(route);
+
+  // подписка на чат: ждём, пока Firebase поднимется
   (function chatSub() {
     if (fb) {
-      fb.onValue(fb.ref('santa/chat'), snap => { chatLast = snap.val() || {}; chatRender(chatLast); });
+      fb.onValue(fb.ref('santa/chat'), snap => {
+        chatLast = snap.val() || {};
+        chatRender(chatLast);
+      });
     } else {
       setTimeout(chatSub, 300);
     }
   })();
-  route();
+route();
 </script>
 
 </body>
