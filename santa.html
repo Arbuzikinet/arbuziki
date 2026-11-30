@@ -322,12 +322,12 @@
 
   .hidden { display: none; }
 
-  /* --- Чат (компактный, изолированные классы) --- */
-  #chatSection { margin-top: 18px; margin-bottom: 0; }
+  /* --- Чат (изолированные стили, ничего не перекрывают) --- */
+  #chatSection { margin-top: 18px; }
   .chat-scroll {
-    background: rgba(0,0,0,.2);
+    background: rgba(0,0,0,.25);
     border: 1px solid rgba(255,255,255,.15);
-    border-radius: 10px;
+    border-radius: 12px;
     height: 130px;
     overflow-y: auto;
     padding: 8px 10px;
@@ -336,7 +336,7 @@
   .chat-msg { margin-bottom: 8px; }
   .chat-meta { font-size: .7rem; opacity: .75; margin-bottom: 2px; }
   .chat-text {
-    background: rgba(255,255,255,.08);
+    background: rgba(255,255,255,.1);
     padding: 5px 9px;
     border-radius: 8px;
     display: inline-block;
@@ -346,28 +346,7 @@
   .chat-del {
     background: none; border: none; color: #ff8a80;
     cursor: pointer; font-size: .75rem; padding: 0 4px; margin-left: 6px;
-    line-height: 1;
   }
-  @media (max-width: 600px) {
-    .chat-scroll { height: 110px; font-size: .78rem; }
-  }
-
-  /* --- Защищённая отмена жеребьёвки (тумблер + кнопка) --- */
-  .draw-reset-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
-  .dr-switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: .85rem; }
-  .dr-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
-  .dr-slider { width: 42px; height: 24px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.35); position: relative; transition: background .2s, border-color .2s; flex: 0 0 auto; }
-  .dr-slider::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .2s; }
-  .dr-switch input:checked + .dr-slider { background: #c0392b; border-color: #c0392b; }
-  .dr-switch input:checked + .dr-slider::after { left: 21px; }
-  #drawResetBtn[disabled] { opacity: .45; cursor: not-allowed; }
-
-  /* онлайн-статус и плашка PIN */
-  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:7px;vertical-align:middle}
-  .dot.on{background:#2e7d32;box-shadow:0 0 4px rgba(46,125,50,.7)}
-  .dot.off{background:#c62828}
-  .pin-badge{margin:6px 0 2px;padding:8px 12px;background:#fff8e1;border:1px solid #f0c94a;border-radius:10px;font-size:.9rem}
-  .pin-badge b{font-size:1.05rem;letter-spacing:2px}
 </style>
 </head>
 <body>
@@ -394,13 +373,11 @@
       <select id="loginName"><option value="">Загрузка…</option></select>
       <label>Пароль игрока</label>
       <input id="loginPass" type="password" placeholder="Пароль">
-      <label>Личный PIN-код (нужен только при входе со своего персонажа с другого устройства)</label>
-      <input id="loginPin" inputmode="numeric" maxlength="4" placeholder="0000">
       <div class="row" style="margin-top:12px">
         <button class="btn btn-big" id="playerGoBtn">Войти</button>
         <button class="btn btn-ghost" data-action="back-to-roles">Назад</button>
       </div>
-      <div class="hint">Персонажа можно выбрать только один раз — потом он закрепляется за тобой навсегда. При регистрации ты получишь личный PIN-код: запиши его, чтобы войти в свой профиль с телефона или другого устройства.</div>
+      <div class="hint">Персонажа можно выбрать только один раз — потом он закрепляется за тобой навсегда.</div>
     </div>
 
     <div id="adminLoginForm" class="hidden">
@@ -451,14 +428,6 @@
       <button class="btn btn-red btn-big" id="drawBtn">🎁 Запустить жеребьёвку</button>
       <div class="hint" id="drawHint">Загрузка…</div>
       <div id="assignmentsBox" class="box hidden"><h4>Текущие пары</h4><div id="pairsList"></div></div>
-      <div class="draw-reset-row">
-        <label class="dr-switch">
-          <input type="checkbox" id="resetArm">
-          <span class="dr-slider"></span>
-          <span class="dr-label">Разблокировать отмену</span>
-        </label>
-        <button class="btn btn-red" id="drawResetBtn" disabled>🚫 Отменить жеребьёвку</button>
-      </div>
     </div>
     <div class="panel">
       <h2>Игроки — редактирование</h2>
@@ -466,20 +435,19 @@
     </div>
   </section>
 
+  <!-- ======== ЧАТ УЧАСТНИКОВ ======== -->
+  <section class="panel" id="chatSection">
+    <h2>💬 Чат участников</h2>
+    <div id="chatMessages" class="chat-scroll"></div>
+    <div class="row" style="margin-top:10px">
+      <input id="chatInput" type="text" placeholder="Сообщение…" maxlength="140">
+      <button class="btn" id="chatSendBtn" style="flex:0 0 auto">➤</button>
+    </div>
+  </section>
 
-    <!-- ======== ЧАТ УЧАСТНИКОВ ======== -->
-    <section id="chatSection" class="panel">
-      <h2>💬 Чат участников</h2>
-      <div id="chatMessages" class="chat-scroll"></div>
-      <div class="row" style="margin-top:10px">
-        <input id="chatInput" type="text" placeholder="Сообщение…" maxlength="140">
-        <button class="btn" id="chatSendBtn" style="flex:0 0 auto">➤</button>
-      </div>
-    </section>
-  </main>
+</main>
 
 <footer>© Тайный Санта Деревни Медовой 🍯 С Новым годом!</footer>
-  <div style="text-align:center;padding:0 18px 14px;opacity:.75;font-size:.78rem;position:relative;z-index:2">Разработчик: Артюха</div>
 
 <script>
   const PLAYER_PASS = '123abc';
@@ -543,24 +511,9 @@
     localStorage.setItem('santa-device', deviceId);
   }
 
-  // ==== Личный PIN-код: вход в свой профиль с разных устройств ====
-  function pinHash(pin) {
-    let h = 5381;
-    for (let i = 0; i < pin.length; i++) h = (h * 33 + pin.charCodeAt(i)) >>> 0;
-    return 'p' + h.toString(36);
-  }
-  function genPin() {
-    return String(Math.floor(1000 + Math.random() * 9000));
-  }
-
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (
     {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-  const linkify = s => String(s ?? '').replace(/[&<>"']/g, c => (
-    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-    .replace(/\bhttps?:\/\/[^\s<>"']+/gi, u => '<a href="' + u + '" target="_blank" rel="noopener" style="color:#ffd98a;text-decoration:underline">' + (u.length > 48 ? u.slice(0, 48) + '…' : u) + '</a>')
-    .replace(/\bwww\.[^\s<>"']+/gi, u => '<a href="https://' + u + '" target="_blank" rel="noopener" style="color:#ffd98a;text-decoration:underline">' + (u.length > 48 ? u.slice(0, 48) + '…' : u) + '</a>');
 
   // Санта: видео, если файл есть; иначе — эмодзи
   function santaHtml(inlineStyle) {
@@ -575,7 +528,7 @@
   const registeredNames = () => Object.keys(players).filter(n => players[n] && players[n].takenBy);
 
   // мою карточку ищем по идентификатору устройства
-  const myCard = () => Object.keys(players).find(n => players[n] && (players[n].ownerId === deviceId || (players[n].owners && players[n].owners[deviceId]))) || null;
+  const myCard = () => Object.keys(players).find(n => players[n] && players[n].ownerId === deviceId) || null;
 
   // Слой фото: если есть файл из playerAvatars или URL от админа — фото на весь фон карточки.
   // Если фото нет — мёд 🍯. Если файл по пути не нашёлся (404) — фото-слой убирается,
@@ -586,8 +539,6 @@
     return `<div class="photo"><img src="${esc(src)}" alt="${esc(name || '')}"
       onerror="var c=this.closest('.card,.bigcard'); if(c) c.classList.remove('has-photo'); this.parentNode.remove();"></div>`;
   }
-
-  const dotHtml = n => `<span class="dot off" data-dot="${esc(n)}"></span>`;
 
   function dbSet(path, value) {
     if (!fb) return alertOffline();
@@ -660,7 +611,6 @@
     else if (a === 'save-ckl') saveCkl();
     else if (a === 'save-wsh') saveWsh();
     else if (a === 'adm-save-card') adminSaveCard(t.dataset.name);
-    else if (a === 'adm-reset-pin') adminResetPin(t.dataset.name);
   });
 
   function showLogin(role) {
@@ -669,21 +619,17 @@
     $('adminLoginForm').classList.toggle('hidden', role !== 'admin');
   }
 
-  // список для входа: свободные карточки + моя собственная + занятые с PIN (вход с другого устройства)
+  // список для входа: свободные карточки + моя собственная (если есть)
   function renderLoginSelect() {
     showLogin(null);
     const mine = myCard();
     const opts = Object.keys(players).filter(n => {
       const p = players[n];
       if (mine) return n === mine;
-      return !p.ownerId || !!p.pinHash;
+      return !p.ownerId;
     });
     const sel = $('loginName');
-    sel.innerHTML = opts.map(n => {
-      const p = players[n] || {};
-      const busy = p.ownerId && p.ownerId !== deviceId;
-      return `<option value="${esc(n)}">${busy ? '🔒 ' : ''}${esc(n)}${busy ? ' — вход по PIN' : ''}</option>`;
-    }).join('')
+    sel.innerHTML = opts.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
       || (mine ? '' : '<option value="">Все персонажи уже заняты</option>');
   }
 
@@ -697,35 +643,10 @@
     if (already && already !== name)
       return alert(`У тебя уже есть персонаж «${already}». Выбрать другой нельзя!`);
 
-    const p = players[name] || {};
-    const pinInput = ($('loginPin').value || '').replace(/\D/g, '');
+    if (players[name].ownerId && players[name].ownerId !== deviceId)
+      return alert('Этот персонаж уже занят другим игроком!');
 
-    // персонаж занят с другого устройства — нужен личный PIN
-    if (p.ownerId && p.ownerId !== deviceId) {
-      if (!p.pinHash) return alert('Этот персонаж уже занят другим игроком!');
-      if (pinHash(pinInput) !== p.pinHash)
-        return alert('Неверный PIN-код! Он выдаётся один раз при регистрации персонажа.');
-      const owners = Object.assign({}, p.owners || {}); owners[deviceId] = true;
-      dbUpdate('santa/players/' + name, { owners: owners });
-      me = name; saveMe(name); route();
-      return;
-    }
-
-    // свободная карточка или возврат на «своём» устройстве
-    const upd = { takenBy: name, ownerId: deviceId };
-    let showPin = null;
-    if (!p.pinHash) {
-      showPin = genPin();
-      upd.pinHash = pinHash(showPin);
-      upd.pin = showPin;
-    }
-    if (!(p.owners && p.owners[deviceId])) {
-      upd.owners = Object.assign({}, p.owners || {});
-      upd.owners[deviceId] = true;
-    }
-    dbUpdate('santa/players/' + name, upd);
-    if (showPin) setTimeout(() =>
-      alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. Он также виден тебе в твоей карточке.'), 400);
+    dbUpdate('santa/players/' + name, { takenBy: name, ownerId: deviceId });
     me = name;
     saveMe(name);
     route();
@@ -740,7 +661,6 @@
   });
 
   function logout() {
-    stopPresence();
     me = null; isAdmin = false;
     saveMe(''); localStorage.removeItem('santa-admin');
     route();
@@ -778,28 +698,8 @@
     alert('Готово! Пары составлены среди зарегистрированных игроков. ' + SANTA_EMOJI);
   });
 
-  // Отмена жеребьёвки: двойная защита — сначала тумблер, потом подтверждение
-  const resetArmEl = $('resetArm');
-  const resetBtnEl = $('drawResetBtn');
-  resetArmEl.addEventListener('change', () => {
-    if (resetArmEl.checked && !draw) {
-      resetArmEl.checked = false;
-      resetBtnEl.disabled = true;
-      return alert('Жеребьёвка ещё не проводилась — отменять нечего.');
-    }
-    resetBtnEl.disabled = !resetArmEl.checked;
-  });
-  resetBtnEl.addEventListener('click', () => {
-    if (resetBtnEl.disabled || !draw) return;
-    if (!confirm('Точно отменить жеребьёвку?\n\nВсе текущие пары будут удалены — игроки снова не будут знать, кому дарить. Действие необратимо.')) return;
-    dbRemove('santa/draw');
-    resetArmEl.checked = false;
-    resetBtnEl.disabled = true;
-    alert('Жеребьёвка отменена, пары сброшены.');
-  });
-
   function renderMain() {
-    $('greet').innerHTML = `Привет, <a href="#/card/${encodeURIComponent(me)}" style="color:var(--gold);text-decoration:underline;cursor:pointer">${esc(me)}</a>! 🎄`;
+    $('greet').innerHTML = `Привет, <b style="color:var(--gold)">${esc(me)}</b>! 🎄`;
     const myRecipient = draw && draw[me];
     const box = $('myAssignment');
     if (myRecipient) {
@@ -828,7 +728,7 @@
         <div class="card${hasPhoto ? ' has-photo' : ''}">
           ${iconHtml(p, n)}
           <div class="cbody">
-            <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a>${p.takenBy ? dotHtml(n) : ''}</h3>
+            <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a></h3>
             <div class="desc">${esc(p.desc || 'Описание скоро появится…')}</div>
             ${taken ? `<div class="taken">Персонаж выбран ${mine ? '(тобой)' : ''}</div>` : ''}
             ${btn}
@@ -842,23 +742,8 @@
     // страховка: у игрока может быть только одна карточка
     if (myCard() && myCard() !== name)
       return alert(`У тебя уже есть персонаж «${myCard()}». Выбрать другой нельзя!`);
-    const p = players[name] || {};
-    const upd = { takenBy: name, ownerId: deviceId };
-    let showPin = null;
-    if (!p.pinHash) {
-      showPin = genPin();
-      upd.pinHash = pinHash(showPin);
-      upd.pin = showPin;
-    }
-    if (!(p.owners && p.owners[deviceId])) {
-      upd.owners = Object.assign({}, p.owners || {});
-      upd.owners[deviceId] = true;
-    }
-    dbUpdate('santa/players/' + name, upd);
-    if (showPin) setTimeout(() =>
-      alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. Он также виден тебе в твоей карточке.'), 400);
-    else
-      alert(`Персонаж «${name}» теперь твой! 🍯`);
+    dbUpdate('santa/players/' + name, { takenBy: name, ownerId: deviceId });
+    alert(`Персонаж «${name}» теперь твой! 🍯`);
   }
 
   function renderCard(name) {
@@ -879,14 +764,14 @@
           ${isMe
             ? `<textarea id="cklEdit" maxlength="2000">${esc(p.checklist || '')}</textarea>
                <button class="btn" style="margin-top:8px" data-action="save-ckl" data-name="${esc(name)}">Сохранить чек-лист</button>`
-            : linkify(p.checklist || 'Пока пусто…')}
+            : esc(p.checklist || 'Пока пусто…')}
         </div>
         <div class="box">
           <h4>🎁 Пожелания</h4>
           ${isMe
             ? `<textarea id="wshEdit" maxlength="2000">${esc(p.wishes || '')}</textarea>
                <button class="btn" style="margin-top:8px" data-action="save-wsh" data-name="${esc(name)}">Сохранить пожелания</button>`
-            : linkify(p.wishes || 'Пока пусто…')}
+            : esc(p.wishes || 'Пока пусто…')}
         </div>`;
     } else if (!draw) {
       boxes = `<div class="box"><h4>🔒 Тайна</h4>Чек-лист и пожелания увидит только твой Тайный Санта после жеребьёвки.</div>`;
@@ -915,8 +800,7 @@
     $('bigCard').innerHTML = `
       ${iconHtml(p, name)}
       <div class="cbody">
-        <h2>${esc(name)} ${isMe ? '(это ты!)' : ''}${p.takenBy ? dotHtml(name) : ''}</h2>
-        ${isMe && p.pin ? `<div class="pin-badge">🔑 Твой PIN-код: <b>${esc(p.pin)}</b> — виден только тебе</div>` : ''}
+        <h2>${esc(name)} ${isMe ? '(это ты!)' : ''}</h2>
         <p>${esc(p.desc || 'Описание скоро появится…')}</p>
         ${boxes}
         ${adminControls}
@@ -945,8 +829,7 @@
           <div><input placeholder="Описание" data-desc="${esc(n)}" value="${esc(p.desc || '')}"></div>
           <button class="btn" data-action="adm-save" data-name="${esc(n)}">Сохранить</button>
           ${p.takenBy
-            ? `<button class="btn" data-action="adm-reset-pin" data-name="${esc(n)}">🔑 Сбросить PIN</button>
-               <button class="btn btn-red" data-action="adm-unreg" data-name="${esc(n)}">🔓 Снять рег-ю</button>`
+            ? `<button class="btn btn-red" data-action="adm-unreg" data-name="${esc(n)}">🔓 Снять рег-ю</button>`
             : ''}
         </div>`;
     }).join('');
@@ -972,15 +855,7 @@
   // снять регистрацию: карточка остаётся, но игрок освобождается и может выбрать заново
   function adminUnregister(name) {
     if (!confirm(`Снять регистрацию с «${name}»? Игрок сможет выбрать персонажа заново.`)) return;
-    dbUpdate('santa/players/' + name, { takenBy: null, ownerId: null, pinHash: null, pin: null, owners: null });
-  }
-
-  // выдать игроку новый PIN-код (если он его потерял)
-  function adminResetPin(name) {
-    if (!confirm(`Выдать новый PIN-код игроку «${name}»? Старый код перестанет работать, привязанные устройства сохранятся.`)) return;
-    const pin = genPin();
-    dbUpdate('santa/players/' + name, { pinHash: pinHash(pin), pin: pin });
-    alert('Новый PIN-код для «' + name + '»: ' + pin + '\n\nПередай его игроку лично — при следующем входе с нового устройства он введёт этот код.');
+    dbUpdate('santa/players/' + name, { takenBy: null, ownerId: null });
   }
 
   (async function initFirebase() {
@@ -995,7 +870,6 @@
         set: dbMod.set,
         update: dbMod.update,
         remove: dbMod.remove,
-        onDisconnect: dbMod.onDisconnect,
         onValue: dbMod.onValue
       };
 
@@ -1024,7 +898,7 @@
         }
 
         me = loadMe();
-        if (me && (!players[me] || (players[me].ownerId !== deviceId && !(players[me].owners && players[me].owners[deviceId])))) {
+        if (me && (!players[me] || players[me].ownerId !== deviceId)) {
           me = ''; saveMe('');
         }
         route();
@@ -1045,27 +919,31 @@
     }
   })();
 
-  
-  // ================== ЧАТ УЧАСТНИКОВ (Firebase, виден всем) ==================
-  let chatLast = null;
+  // ======== ЧАТ (Firebase, виден всем с любых устройств) ========
+  var chatLast = null;
+
+  function chatIsAdmin() {
+    return isAdmin === true || localStorage.getItem('santa-admin') === '1';
+  }
 
   function chatRender(list) {
     const box = $('chatMessages');
     if (!box) return;
     const msgs = Object.entries(list || {})
-      .map(kv => ({ k: kv[0], ...kv[1] }))
+      .map(kv => ({ k: kv[0], name: kv[1].name, text: kv[1].text, ts: kv[1].ts }))
       .filter(m => m.text)
       .sort((a, b) => (a.ts || 0) - (b.ts || 0))
       .slice(-150);
+    chatLast = list || {};
     box.innerHTML = msgs.length
-      ? msgs.map(m => `
-        <div class="chat-msg">
-          <div class="chat-meta">
-            ${esc(m.name || 'Гость')} · ${new Date(m.ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-            ${isAdmin ? `<button class="chat-del" data-del="${esc(m.k)}" title="Удалить сообщение">✕</button>` : ''}
-          </div>
-          <div class="chat-text">${linkify(m.text)}</div>
-        </div>`).join('')
+      ? msgs.map(m =>
+          '<div class="chat-msg">' +
+            '<div class="chat-meta">' + esc(m.name || 'Гость') + ' · ' +
+              new Date(m.ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) +
+              (chatIsAdmin() ? '<button class="chat-del" data-del="' + esc(m.k) + '" title="Удалить сообщение">✕</button>' : '') +
+            '</div>' +
+            '<div class="chat-text">' + esc(m.text) + '</div>' +
+          '</div>').join('')
       : '<div class="chat-meta">Пока пусто — напиши первым! 🎄</div>';
     box.scrollTop = box.scrollHeight;
   }
@@ -1073,10 +951,11 @@
   function chatSend() {
     const input = $('chatInput');
     const text = (input.value || '').trim();
-    if (!text) return;
-    const who = isAdmin ? 'Админ' : (me || 'Гость');
-    dbSet('santa/chat/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-      { name: who, text: text, ts: Date.now() });
+    if (!text || !fb) return;
+    const who = isAdmin ? 'Админ' : (loadMe() || 'Гость');
+    fb.set(fb.ref('santa/chat/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7)), {
+      name: who, text: text, ts: Date.now()
+    });
     input.value = '';
   }
 
@@ -1085,70 +964,23 @@
 
   document.addEventListener('click', e => {
     const d = e.target.closest('.chat-del');
-    if (!d || !isAdmin) return;
+    if (!d || !chatIsAdmin()) return;
     if (!confirm('Удалить это сообщение?')) return;
-    dbRemove('santa/chat/' + d.dataset.del);
+    fb.remove(fb.ref('santa/chat/' + d.dataset.del));
   });
 
-  // ============ ОНЛАЙН-СТАТУСЫ (зелёный/красный кружки) ============
-  var presenceData = null;
-
-  function onlineOf(name) {
-    if (!presenceData || !presenceData[name]) return false;
-    const now = Date.now();
-    return Object.values(presenceData[name]).some(v => v && now - (v.t || 0) < 60000);
-  }
-  function refreshDots() {
-    document.querySelectorAll('[data-dot]').forEach(el => {
-      el.className = 'dot ' + (onlineOf(el.dataset.dot) ? 'on' : 'off');
-    });
-  }
-
-  var presenceTimer = null;
-  function startPresence() {
-    if (!me || !fb || presenceTimer) return;
-    const path = 'santa/presence/' + me + '/' + deviceId;
-    const beat = () => dbSet(path, { t: Date.now() });
-    try { fb.onDisconnect(fb.ref(path)).remove(); } catch (e) {}
-    beat();
-    presenceTimer = setInterval(beat, 25000);
-  }
-  function stopPresence() {
-    if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
-    if (me && fb) dbRemove('santa/presence/' + me + '/' + deviceId);
-  }
-
-  (function presenceSub() {
-    if (fb) {
-      fb.onValue(fb.ref('santa/presence'), snap => {
-        presenceData = snap.val() || {};
-        refreshDots();
-      });
-    } else {
-      setTimeout(presenceSub, 300);
-    }
+  // подписка на чат — как только Firebase поднимется
+  (function chatInit() {
+    const t = setInterval(() => {
+      if (fb) { clearInterval(t); fb.onValue(fb.ref('santa/chat'), s => chatRender(s.val())); }
+    }, 300);
   })();
 
-  window.addEventListener('pagehide', stopPresence);
-  window.addEventListener('beforeunload', stopPresence);
+  // перерисовать чат при смене экрана/входа админа (кнопки ✕ появляются сразу)
+  const __origRoute = route;
+  route = function() { __origRoute(); if (chatLast !== null) chatRender(chatLast); };
 
-  // перерисовка чата при смене экрана (чтобы ✕ админа появились сразу)
-  route = (function (orig) {
-    return function () { orig(); startPresence(); if (chatLast !== null) chatRender(chatLast); };
-  })(route);
-
-  // подписка на чат: ждём, пока Firebase поднимется
-  (function chatSub() {
-    if (fb) {
-      fb.onValue(fb.ref('santa/chat'), snap => {
-        chatLast = snap.val() || {};
-        chatRender(chatLast);
-      });
-    } else {
-      setTimeout(chatSub, 300);
-    }
-  })();
-route();
+  route();
 </script>
 
 </body>
