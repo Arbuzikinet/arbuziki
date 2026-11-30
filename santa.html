@@ -361,6 +361,13 @@
   .dr-switch input:checked + .dr-slider { background: #c0392b; border-color: #c0392b; }
   .dr-switch input:checked + .dr-slider::after { left: 21px; }
   #drawResetBtn[disabled] { opacity: .45; cursor: not-allowed; }
+
+  /* онлайн-статус и плашка PIN */
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:7px;vertical-align:middle}
+  .dot.on{background:#2e7d32;box-shadow:0 0 4px rgba(46,125,50,.7)}
+  .dot.off{background:#c62828}
+  .pin-badge{margin:6px 0 2px;padding:8px 12px;background:#fff8e1;border:1px solid #f0c94a;border-radius:10px;font-size:.9rem}
+  .pin-badge b{font-size:1.05rem;letter-spacing:2px}
 </style>
 </head>
 <body>
@@ -388,7 +395,7 @@
       <label>Пароль игрока</label>
       <input id="loginPass" type="password" placeholder="Пароль">
       <label>Личный PIN-код (нужен только при входе со своего персонажа с другого устройства)</label>
-      <input id="loginPin" inputmode="numeric" maxlength="6" placeholder="000000">
+      <input id="loginPin" inputmode="numeric" maxlength="4" placeholder="0000">
       <div class="row" style="margin-top:12px">
         <button class="btn btn-big" id="playerGoBtn">Войти</button>
         <button class="btn btn-ghost" data-action="back-to-roles">Назад</button>
@@ -543,7 +550,7 @@
     return 'p' + h.toString(36);
   }
   function genPin() {
-    return String(Math.floor(100000 + Math.random() * 900000));
+    return String(Math.floor(1000 + Math.random() * 9000));
   }
 
   const $ = id => document.getElementById(id);
@@ -579,6 +586,8 @@
     return `<div class="photo"><img src="${esc(src)}" alt="${esc(name || '')}"
       onerror="var c=this.closest('.card,.bigcard'); if(c) c.classList.remove('has-photo'); this.parentNode.remove();"></div>`;
   }
+
+  const dotHtml = n => `<span class="dot off" data-dot="${esc(n)}"></span>`;
 
   function dbSet(path, value) {
     if (!fb) return alertOffline();
@@ -704,6 +713,7 @@
     if (!p.pinHash) {
       showPin = genPin();
       upd.pinHash = pinHash(showPin);
+      upd.pin = showPin;
     }
     if (!(p.owners && p.owners[deviceId])) {
       upd.owners = Object.assign({}, p.owners || {});
@@ -711,7 +721,7 @@
     }
     dbUpdate('santa/players/' + name, upd);
     if (showPin) setTimeout(() =>
-      alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. Больше он нигде не показывается.'), 400);
+      alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. Он также виден тебе в твоей карточке.'), 400);
     me = name;
     saveMe(name);
     route();
@@ -726,6 +736,7 @@
   });
 
   function logout() {
+    stopPresence();
     me = null; isAdmin = false;
     saveMe(''); localStorage.removeItem('santa-admin');
     route();
@@ -813,7 +824,7 @@
         <div class="card${hasPhoto ? ' has-photo' : ''}">
           ${iconHtml(p, n)}
           <div class="cbody">
-            <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a></h3>
+            <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a>${p.takenBy ? dotHtml(n) : ''}</h3>
             <div class="desc">${esc(p.desc || 'Описание скоро появится…')}</div>
             ${taken ? `<div class="taken">Персонаж выбран ${mine ? '(тобой)' : ''}</div>` : ''}
             ${btn}
@@ -885,7 +896,8 @@
     $('bigCard').innerHTML = `
       ${iconHtml(p, name)}
       <div class="cbody">
-        <h2>${esc(name)} ${isMe ? '(это ты!)' : ''}</h2>
+        <h2>${esc(name)} ${isMe ? '(это ты!)' : ''}${p.takenBy ? dotHtml(name) : ''}</h2>
+        ${isMe && p.pin ? `<div class="pin-badge">🔑 Твой PIN-код: <b>${esc(p.pin)}</b> — виден только тебе</div>` : ''}
         <p>${esc(p.desc || 'Описание скоро появится…')}</p>
         ${boxes}
         ${adminControls}
@@ -941,14 +953,14 @@
   // снять регистрацию: карточка остаётся, но игрок освобождается и может выбрать заново
   function adminUnregister(name) {
     if (!confirm(`Снять регистрацию с «${name}»? Игрок сможет выбрать персонажа заново.`)) return;
-    dbUpdate('santa/players/' + name, { takenBy: null, ownerId: null, pinHash: null, owners: null });
+    dbUpdate('santa/players/' + name, { takenBy: null, ownerId: null, pinHash: null, pin: null, owners: null });
   }
 
   // выдать игроку новый PIN-код (если он его потерял)
   function adminResetPin(name) {
     if (!confirm(`Выдать новый PIN-код игроку «${name}»? Старый код перестанет работать, привязанные устройства сохранятся.`)) return;
     const pin = genPin();
-    dbUpdate('santa/players/' + name, { pinHash: pinHash(pin) });
+    dbUpdate('santa/players/' + name, { pinHash: pinHash(pin), pin: pin });
     alert('Новый PIN-код для «' + name + '»: ' + pin + '\n\nПередай его игроку лично — при следующем входе с нового устройства он введёт этот код.');
   }
 
@@ -964,6 +976,7 @@
         set: dbMod.set,
         update: dbMod.update,
         remove: dbMod.remove,
+        onDisconnect: dbMod.onDisconnect,
         onValue: dbMod.onValue
       };
 
@@ -1058,9 +1071,51 @@
     dbRemove('santa/chat/' + d.dataset.del);
   });
 
+  // ============ ОНЛАЙН-СТАТУСЫ (зелёный/красный кружки) ============
+  var presenceData = null;
+
+  function onlineOf(name) {
+    if (!presenceData || !presenceData[name]) return false;
+    const now = Date.now();
+    return Object.values(presenceData[name]).some(v => v && now - (v.t || 0) < 60000);
+  }
+  function refreshDots() {
+    document.querySelectorAll('[data-dot]').forEach(el => {
+      el.className = 'dot ' + (onlineOf(el.dataset.dot) ? 'on' : 'off');
+    });
+  }
+
+  var presenceTimer = null;
+  function startPresence() {
+    if (!me || !fb || presenceTimer) return;
+    const path = 'santa/presence/' + me + '/' + deviceId;
+    const beat = () => dbSet(path, { t: Date.now() });
+    try { fb.onDisconnect(fb.ref(path)).remove(); } catch (e) {}
+    beat();
+    presenceTimer = setInterval(beat, 25000);
+  }
+  function stopPresence() {
+    if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+    if (me && fb) dbRemove('santa/presence/' + me + '/' + deviceId);
+  }
+
+  (function presenceSub() {
+    if (fb) {
+      fb.onValue(fb.ref('santa/presence'), snap => {
+        presenceData = snap.val() || {};
+        refreshDots();
+      });
+    } else {
+      setTimeout(presenceSub, 300);
+    }
+  })();
+
+  window.addEventListener('pagehide', stopPresence);
+  window.addEventListener('beforeunload', stopPresence);
+
   // перерисовка чата при смене экрана (чтобы ✕ админа появились сразу)
   route = (function (orig) {
-    return function () { orig(); if (chatLast !== null) chatRender(chatLast); };
+    return function () { orig(); startPresence(); if (chatLast !== null) chatRender(chatLast); };
   })(route);
 
   // подписка на чат: ждём, пока Firebase поднимется
