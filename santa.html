@@ -20,8 +20,21 @@
     min-height: 100vh;
     overflow-x: hidden;
   }
-  .garland { position: sticky; top: 0; z-index: 50; display: flex; justify-content: space-around; padding: 6px 0; background: rgba(0,0,0,.25); }
-  .bulb { width: 12px; height: 12px; border-radius: 50%; animation: blink 1.2s infinite; }
+
+  .garland {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    justify-content: space-around;
+    padding: 6px 0;
+    background: rgba(0,0,0,.25);
+  }
+  .bulb {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    animation: blink 1.2s infinite;
+  }
   .bulb:nth-child(3n)   { background: #ffd54f; animation-delay: .2s; }
   .bulb:nth-child(3n+1) { background: #80deea; animation-delay: .6s; }
   .bulb:nth-child(3n+2) { background: #ff8a80; animation-delay: .9s; }
@@ -29,121 +42,168 @@
     0%, 100% { opacity: 1; box-shadow: 0 0 8px 2px rgba(255,255,255,.6); }
     50%      { opacity: .35; box-shadow: none; }
   }
-  .snowflake { position: fixed; top: -20px; color: #fff; font-size: 1.1em; user-select: none; z-index: 1; animation: fall linear infinite; }
-  @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
+
+  .snowflake {
+    position: fixed;
+    top: -20px;
+    color: #fff;
+    font-size: 1.1em;
+    user-select: none;
+    z-index: 1;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    to { transform: translateY(105vh) rotate(360deg); }
+  }
 
   header {
-    padding: 12px 16px 14px;
+    text-align: center;
+    padding: 26px 16px 20px;
     position: relative;
     z-index: 2;
   }
-  .header-inner {
+  header h1 { font-size: 2rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  header p { margin-top: 6px; opacity: .9; }
+
+  /* Видео-санта справа */
+  #santaVideoSlot {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  /* На телефоне видео уходит под заголовок, чтобы не перекрывать текст */
+  @media (max-width: 600px) {
+    #santaVideoSlot { position: static; display: block; margin: 10px auto 0; }
+    #santaVideoSlot video { height: 60px; }
+  }
+
+  main {
     max-width: 1100px;
     margin: 0 auto;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .header-text { text-align: center; min-width: 260px; }
-  header h1 { font-size: 2rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
-  header p { margin-top: 4px; opacity: .9; }
-  #santaVideoSlot video { height: clamp(100px, 17vw, 300px); border-radius: 12px; margin-top: -4px; }
-  @media (max-width: 600px) {
-    #santaVideoSlot video { height: 118px; }
-    #santaVideoSlot { order: 3; width: 100%; display: flex; justify-content: center; }
+    padding: 10px 16px 80px;
+    position: relative;
+    z-index: 2;
   }
 
-  /* Ёлка с шариками и подарками слева от заголовка */
-  .header-tree {
+  #offlineBanner {
+    display: none;
+    background: #4a0d0d;
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 16px;
     text-align: center;
-    font-size: 2rem;
-    line-height: 1.15;
-    user-select: none;
-    align-self: center;
-    animation: treeSway 3.5s ease-in-out infinite alternate;
-  }
-  .tree-balls { display: block; letter-spacing: 4px; font-size: .8em; }
-  .tree-gifts { display: block; margin-top: 2px; font-size: .9em; letter-spacing: 2px; }
-  @keyframes treeSway {
-    from { transform: rotate(-2.5deg); }
-    to   { transform: rotate(2.5deg); }
-  }
-  .header-tree-inner { display: inline-block; }
-  @media (max-width: 600px) {
-    .header-tree { font-size: 1.5rem; }
-    .header-tree { order: 2; }
   }
 
-  main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 80px; position: relative; z-index: 2; }
-  #offlineBanner { display: none; background: #4a0d0d; border: 2px solid var(--gold); border-radius: 12px; padding: 12px; margin-bottom: 16px; text-align: center; }
-  .panel { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.3); border-radius: 16px; padding: 20px; margin-bottom: 20px; backdrop-filter: blur(4px); }
+  .panel {
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.3);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+    backdrop-filter: blur(4px);
+  }
   .panel h2 { font-size: 1.15rem; margin-bottom: 12px; color: var(--gold); }
-  .btn { background: var(--gold); color: #4a0d0d; border: none; border-radius: 10px; padding: 10px 16px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: transform .1s; }
+
+  .btn {
+    background: var(--gold);
+    color: #4a0d0d;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .1s;
+  }
   .btn:hover { transform: scale(1.04); }
   .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
   .btn-red { background: var(--red2); color: #fff; }
   .btn-big { width: 100%; padding: 14px; font-size: 1.1rem; }
-  .btn-ghost { background: transparent; border: 1px solid rgba(255,255,255,.6); color: #fff; }
-  input, select, textarea { font-size: 1rem; padding: 10px 12px; border-radius: 10px; border: none; outline: none; width: 100%; background: #fff; color: #333; }
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,.6);
+    color: #fff;
+  }
+
+  input, select, textarea {
+    font-size: 1rem;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: none;
+    outline: none;
+    width: 100%;
+    background: #fff;
+    color: #333;
+  }
   textarea { resize: vertical; min-height: 90px; font-family: inherit; }
   label { font-size: .85rem; opacity: .9; display: block; margin: 10px 0 4px; }
+
   .row { display: flex; gap: 8px; align-items: center; }
   .row > input, .row > select { flex: 1; }
 
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; margin-top: 14px; }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 18px;
+    margin-top: 14px;
+  }
+
+  /* ===== Карточка: фото во всю карточку ===== */
   .card {
-    color: #fff;
+    background: linear-gradient(160deg, #ffffff, #ffe9e0);
+    color: #4a0d0d;
     border-radius: 16px;
     overflow: hidden;
     box-shadow: 0 6px 18px rgba(0,0,0,.35);
     display: flex;
     flex-direction: column;
     transition: transform .15s;
-    min-height: 360px;
+    position: relative;
+    min-height: 330px;
   }
   .card:hover { transform: translateY(-4px); }
-  /* Карточка без фото — прежний светлый стиль */
-  .card.no-photo {
-    background: linear-gradient(160deg, #ffffff, #ffe9e0);
-    color: #4a0d0d;
-  }
-  .card .bg {
+
+  /* ФОТО: растягивается на всю карточку (когда фото есть) */
+  .card.withphoto .ava {
     position: absolute;
     inset: 0;
-    background-size: cover;
-    background-position: center;
-    filter: brightness(.85);
-    z-index: 0;
+    height: 100%;
   }
-  .card .content {
-    position: relative;
-    z-index: 1;
-    margin-top: auto;
-    background: rgba(30,10,10,.62);
-    padding: 12px 14px;
-    display: flex;
-    flex-direction: column;
+  .card.withphoto .cbody {
+    margin-top: 160px;
+    background: linear-gradient(180deg,
+      rgba(30,4,4,0),
+      rgba(30,4,4,.82) 35%,
+      rgba(30,4,4,.96));
+    border-radius: 16px;
   }
-  .card h3 { font-size: 1.05rem; margin-bottom: 6px; }
-  .card h3 a { color: var(--gold); text-decoration: none; }
-  .card h3 a:hover { text-decoration: underline; }
-  .card .desc { font-size: .85rem; color: #ffe0d0; flex: 1; }
-  .card .taken { font-size: .75rem; color: #b9f6ca; font-weight: 700; margin-top: 6px; }
-  .card .btn { margin-top: 10px; padding: 8px; font-size: .9rem; }
-  .card { position: relative; }
-  .card .emoji-fallback {
-    position: absolute;
-    inset: 0;
+  .card.withphoto h3 a { color: #fff; }
+  .card.withphoto .desc { color: rgba(255,255,255,.92); }
+  .card.withphoto .taken { color: #a5d6a7; }
+
+  /* БЕЗ ФОТО: прежний светлый вид с мёдом */
+  .ava {
+    height: 150px;
+    background: #fff8e1;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 64px;
-    z-index: 0;
+    overflow: hidden;
   }
-  .card.no-photo .content { background: transparent; padding-top: 0; }
+  .ava img, .ava video { width: 100%; height: 100%; object-fit: cover; }
+  .ava .emoji { font-size: 64px; }
+  .cbody { padding: 12px 14px; display: flex; flex-direction: column; flex: 1; position: relative; z-index: 1; }
+  .card h3 { font-size: 1.05rem; margin-bottom: 6px; }
+  .card h3 a { color: var(--red); text-decoration: none; }
+  .card h3 a:hover { text-decoration: underline; }
+  .card .desc { font-size: .85rem; color: #6d4c41; flex: 1; }
+  .card .taken { font-size: .75rem; color: var(--green); font-weight: 700; margin-top: 6px; }
+  .card .btn { margin-top: 10px; padding: 8px; font-size: .9rem; }
 
+  /* ===== Большая карточка: фото во всю карточку ===== */
   .bigcard {
     background: linear-gradient(160deg, #fff, #ffe9e0);
     color: #4a0d0d;
@@ -154,48 +214,88 @@
     margin: 0 auto;
     position: relative;
   }
-  .bigcard .bg {
+  .bigcard.withphoto .ava {
     position: absolute;
     inset: 0;
-    background-size: cover;
-    background-position: center;
-    filter: brightness(.9);
-    z-index: 0;
+    height: 100%;
   }
-  .bigcard .cbody {
-    position: relative;
-    z-index: 1;
-    padding: 20px;
-    background: linear-gradient(180deg, rgba(0,0,0,0) 0px, rgba(255,255,255,.92) 180px);
-    min-height: 340px;
+  .bigcard.withphoto .cbody {
+    margin-top: 200px;
+    background: linear-gradient(180deg,
+      rgba(30,4,4,0),
+      rgba(30,4,4,.85) 30%,
+      rgba(30,4,4,.96));
   }
-  .bigcard .emoji-fallback {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 110px;
-    z-index: 0;
-  }
-  .bigcard h2 { font-size: 1.6rem; color: var(--red); margin-bottom: 8px; margin-top: 150px; }
-  .bigcard.no-photo h2 { margin-top: 0; }
-  .bigcard p { line-height: 1.55; color: #5d4037; }
-  .bigcard .cbody .desc-wrapped p { margin-bottom: 0; }
+  .bigcard.withphoto h2 { color: var(--gold); }
+  .bigcard.withphoto p { color: #fff; }
 
-  .box { background: #fffde7; border: 2px dashed #f9a825; border-radius: 12px; padding: 14px; margin-top: 14px; color: #4a0d0d; white-space: pre-wrap; }
+  .bigcard .ava { height: 260px; }
+  .bigcard .ava .emoji { font-size: 110px; }
+  .bigcard .cbody { padding: 20px; }
+  .bigcard h2 { font-size: 1.6rem; color: var(--red); margin-bottom: 8px; }
+  .bigcard p { line-height: 1.55; color: #5d4037; }
+
+  .box {
+    background: #fffde7;
+    border: 2px dashed #f9a825;
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 14px;
+    color: #4a0d0d;
+    white-space: pre-wrap;
+  }
   .box h4 { color: #b71c1c; margin-bottom: 8px; }
   .box textarea { margin-top: 6px; }
-  .assignment { text-align: center; background: rgba(255,255,255,.15); border: 2px solid var(--gold); border-radius: 14px; padding: 16px; margin-bottom: 20px; font-size: 1.1rem; }
+
+  .assignment {
+    text-align: center;
+    background: rgba(255,255,255,.15);
+    border: 2px solid var(--gold);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 20px;
+    font-size: 1.1rem;
+  }
   .assignment b { color: var(--gold); font-size: 1.2rem; }
   .assignment a { color: #fff; }
-  .assignment video { height: 7.3em; border-radius: 12px; pointer-events: none; }
-  .back { display: inline-block; margin-bottom: 14px; color: var(--gold); text-decoration: none; font-weight: 600; }
+  .assignment video {
+    height: 5.2em;
+    border-radius: 16px;
+    pointer-events: none;
+  }
+
+  .back {
+    display: inline-block;
+    margin-bottom: 14px;
+    color: var(--gold);
+    text-decoration: none;
+    font-weight: 600;
+  }
   .back:hover { text-decoration: underline; }
+
   .hint { font-size: .85rem; opacity: .85; margin-top: 10px; }
-  .admrow { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; padding: 12px; background: rgba(0,0,0,.2); border-radius: 10px; margin-bottom: 10px; }
+
+  .admrow {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    padding: 12px;
+    background: rgba(0,0,0,.2);
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
   .admrow div { flex: 1; min-width: 180px; }
-  footer { text-align: center; padding: 18px; opacity: .8; font-size: .85rem; position: relative; z-index: 2; }
+
+  footer {
+    text-align: center;
+    padding: 18px;
+    opacity: .8;
+    font-size: .85rem;
+    position: relative;
+    z-index: 2;
+  }
+
   .hidden { display: none; }
 </style>
 </head>
@@ -204,28 +304,18 @@
 <div class="garland" id="garland"></div>
 
 <header>
-  <div class="header-inner">
-    <div class="header-tree">
-      <span class="header-tree-inner">
-        🎄
-        <span class="tree-balls">🔴🟢🔵🟡</span>
-        <span class="tree-gifts">🎁🎀🎁</span>
-      </span>
-    </div>
-    <div class="header-text">
-      <h1>🍯 Тайный Санта Деревни Медовой</h1>
-      <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
-    </div>
-    <span id="santaVideoSlot"></span>
-  </div>
+  <h1>🍯<span id="santaVideoSlot"></span> Тайный Санта Деревни Медовой</h1>
+  <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
 </header>
 
 <main>
 
   <div id="offlineBanner">⚠️ Нет соединения с Firebase. Сайт открыт, но данные не загружаются и не сохраняются. Проверь интернет и обнови страницу.</div>
 
+  <!-- ======== ВХОД ======== -->
   <section id="authView" class="panel">
     <h2>Вход в игру</h2>
+
     <div id="playerLoginForm" class="hidden">
       <label>Выбери свободного персонажа (или свой, если уже выбран тобой)</label>
       <select id="loginName"><option value="">Загрузка…</option></select>
@@ -237,6 +327,7 @@
       </div>
       <div class="hint">Персонажа можно выбрать только один раз — потом он закрепляется за тобой навсегда.</div>
     </div>
+
     <div id="adminLoginForm" class="hidden">
       <label>Логин админа</label>
       <input id="admLogin" placeholder="Логин">
@@ -247,6 +338,7 @@
         <button class="btn btn-ghost" data-action="back-to-roles">Назад</button>
       </div>
     </div>
+
     <div id="roleChoice">
       <div class="row">
         <button class="btn btn-big" data-action="show-player-login">🎁 Я — игрок</button>
@@ -255,6 +347,7 @@
     </div>
   </section>
 
+  <!-- ======== ГЛАВНАЯ ======== -->
   <section id="mainView" class="hidden">
     <div id="myAssignment" class="assignment hidden"></div>
     <div class="panel">
@@ -267,11 +360,13 @@
     </div>
   </section>
 
+  <!-- ======== КАРТОЧКА ПЕРСОНАЖА ======== -->
   <section id="cardView" class="hidden">
     <a class="back" href="#main" data-action="go-main">← Назад к участникам</a>
     <div class="bigcard" id="bigCard"></div>
   </section>
 
+  <!-- ======== ПАНЕЛЬ АДМИНА ======== -->
   <section id="adminView" class="hidden">
     <div class="panel">
       <div class="row" style="justify-content:space-between">
@@ -290,15 +385,19 @@
 
 </main>
 
-<footer>© Тайный Санта Деревни Медовой 🍯 С Новым годом! 🎄🎁</footer>
+<footer>© Тайный Санта Деревни Медовой 🍯 С Новым годом!</footer>
 
 <script>
   const PLAYER_PASS = '123abc';
   const ADMIN_LOGIN = 'admin';
   const ADMIN_PASS  = 'admin';
 
+  // Заглушка вместо фото на карточках. Можно эмодзи, можно ссылку на картинку (начинается с http)
   const DEFAULT_ICON = '🍯';
 
+  // Видео-санта вместо эмодзи 🎅 в заголовке и баннере назначения.
+  // Файл santa.webm должен лежать в корне репозитория (рядом с santa.html).
+  // Если файла нет — покажется эмодзи из SANTA_EMOJI.
   const SANTA_VIDEO = 'santa.webm';
   const SANTA_EMOJI = '🎅';
 
@@ -308,7 +407,7 @@
     'Анна Андреевна','Елена Редхед','Артюха'
   ];
 
-  // Пути к фото игроков. Имена ключей должны совпадать с DEFAULT_PLAYERS буква в букву.
+  // Пути к фото игроков. Имена должны совпадать с DEFAULT_PLAYERS буква в букву.
   // Если фото для кого-то нет — карточка покажет эмодзи 🍯
   const playerAvatars = {
     'Сергей': 'images/player_sergey.jpg',
@@ -343,6 +442,7 @@
   let isAdmin = false;
   let fb = null;
 
+  // идентификатор устройства: по нему понимаем, что игрок уже выбрал карточку
   let deviceId = localStorage.getItem('santa-device');
   if (!deviceId) {
     deviceId = 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -353,24 +453,35 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (
     {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+  // Санта: видео, если файл есть; иначе — эмодзи
   function santaHtml(inlineStyle) {
     return `<video src="${esc(SANTA_VIDEO)}" autoplay loop muted playsinline
       onerror="this.outerHTML='${SANTA_EMOJI}'"
-      style="${inlineStyle || ''}"></video>`;
+      style="${inlineStyle || 'height:4.8em;border-radius:16px;'}"></video>`;
   }
 
   function saveMe(name){ localStorage.setItem('santa-me', name || ''); }
   function loadMe(){ return localStorage.getItem('santa-me') || ''; }
 
   const registeredNames = () => Object.keys(players).filter(n => players[n] && players[n].takenBy);
+
+  // мою карточку ищем по идентификатору устройства
   const myCard = () => Object.keys(players).find(n => players[n] && players[n].ownerId === deviceId) || null;
 
+  // откуда брать фото: сначала файл из playerAvatars, потом URL из базы (если админ вписал)
+  function photoSrc(p, name) {
+    return (name && playerAvatars[name]) || (p && p.avatar) || '';
+  }
+
   function iconHtml(p, name) {
-    const src = (name && playerAvatars[name]) || (p && p.avatar) || '';
+    const src = photoSrc(p, name);
     if (src) {
-      return `<div class="bg" style="background-image:url('${esc(src)}')"></div>`;
+      return `<div class="ava">
+        <img src="${esc(src)}" alt="${esc(name || '')}"
+          onerror="this.outerHTML='<span class=emoji>${DEFAULT_ICON}</span>'">
+      </div>`;
     }
-    return `<div class="emoji-fallback">${DEFAULT_ICON}</div>`;
+    return `<div class="ava"><span class="emoji">${DEFAULT_ICON}</span></div>`;
   }
 
   function dbSet(path, value) {
@@ -406,6 +517,7 @@
       s.style.animationDelay = (-Math.random() * 10) + 's';
       document.body.appendChild(s);
     }
+    // вставляем видео-санту в заголовок
     $('santaVideoSlot').innerHTML = santaHtml();
   })();
 
@@ -451,6 +563,7 @@
     $('adminLoginForm').classList.toggle('hidden', role !== 'admin');
   }
 
+  // список для входа: свободные карточки + моя собственная (если есть)
   function renderLoginSelect() {
     showLogin(null);
     const mine = myCard();
@@ -469,6 +582,7 @@
     if (!name) return alert('Персонаж не выбран — возможно, все заняты или данные ещё не загрузились.');
     if ($('loginPass').value !== PLAYER_PASS) return alert('Неверный пароль игрока!');
 
+    // защита от выбора второй карточки
     const already = myCard();
     if (already && already !== name)
       return alert(`У тебя уже есть персонаж «${already}». Выбрать другой нельзя!`);
@@ -534,18 +648,19 @@
     const box = $('myAssignment');
     if (myRecipient) {
       box.classList.remove('hidden');
-      box.innerHTML = `${santaHtml('height:7.3em;border-radius:12px;')} Ты — Тайный Санта для <b>${esc(myRecipient)}</b>!
+      box.innerHTML = `${santaHtml('height:5.2em;border-radius:16px;')} Ты — Тайный Санта для <b>${esc(myRecipient)}</b>!
         <br><a href="#/card/${encodeURIComponent(myRecipient)}">Открыть его карточку →</a>`;
     } else {
       box.classList.add('hidden');
     }
 
+    // если карточка уже выбрана — больше никаких кнопок выбора
     const alreadyHave = myCard();
     $('cardsGrid').innerHTML = Object.keys(players).map(n => {
       const p = players[n];
-      const hasPhoto = !!(playerAvatars[n] || p.avatar);
       const taken = !!p.takenBy;
       const mine = p.takenBy === me;
+      const canPick = !mine && !taken && !alreadyHave;
       const btn = mine
         ? `<button class="btn" disabled>Это твой персонаж ✔</button>`
         : taken
@@ -554,9 +669,9 @@
             ? `<button class="btn" disabled title="Можно выбрать только одну карточку">🔒 Одна карточка на игрока</button>`
             : `<button class="btn" data-action="select" data-name="${esc(n)}">Выбрать персонажа</button>`;
       return `
-        <div class="card ${hasPhoto ? '' : 'no-photo'}">
+        <div class="card${photoSrc(p, n) ? ' withphoto' : ''}">
           ${iconHtml(p, n)}
-          <div class="content">
+          <div class="cbody">
             <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a></h3>
             <div class="desc">${esc(p.desc || 'Описание скоро появится…')}</div>
             ${taken ? `<div class="taken">Персонаж выбран ${mine ? '(тобой)' : ''}</div>` : ''}
@@ -568,6 +683,7 @@
 
   function selectCharacter(name) {
     if (players[name] && players[name].takenBy) return alert('Уже занят!');
+    // страховка: у игрока может быть только одна карточка
     if (myCard() && myCard() !== name)
       return alert(`У тебя уже есть персонаж «${myCard()}». Выбрать другой нельзя!`);
     dbUpdate('santa/players/' + name, { takenBy: name, ownerId: deviceId });
@@ -578,10 +694,12 @@
     const p = players[name];
     if (!p) { $('bigCard').innerHTML = '<div class="cbody"><h2>Персонаж не найден</h2></div>'; return; }
 
+    // включаем режим "фото во всю карточку", если фото есть
+    $('bigCard').className = 'bigcard' + (photoSrc(p, name) ? ' withphoto' : '');
+
     const isMe = name === me;
     const amHisSanta = draw && draw[me] === name;
     const canSee = isMe || isAdmin || amHisSanta;
-    const hasPhoto = !!(playerAvatars[name] || p.avatar);
 
     let boxes = '';
     if (canSee) {
@@ -632,7 +750,6 @@
         ${boxes}
         ${adminControls}
       </div>`;
-    $('bigCard').classList.toggle('no-photo', !hasPhoto);
   }
 
   function saveCkl() { dbUpdate('santa/players/' + me, { checklist: $('cklEdit').value }); alert('Чек-лист сохранён!'); }
@@ -680,6 +797,7 @@
     alert('Сохранено!');
   }
 
+  // снять регистрацию: карточка остаётся, но игрок освобождается и может выбрать заново
   function adminUnregister(name) {
     if (!confirm(`Снять регистрацию с «${name}»? Игрок сможет выбрать персонажа заново.`)) return;
     dbUpdate('santa/players/' + name, { takenBy: null, ownerId: null });
@@ -703,10 +821,12 @@
       dbMod.onValue(fb.ref('santa/players'), snap => {
         const val = snap.val();
         if (!val) {
+          // база пуста — создаём весь список
           DEFAULT_PLAYERS.forEach(n =>
             dbMod.set(fb.ref('santa/players/' + n), { desc: '', avatar: '', takenBy: null, ownerId: null }));
           return;
         }
+        // добавляем недостающих игроков (например, нового Артюху), не трогая существующих
         DEFAULT_PLAYERS.forEach(n => {
           if (!val[n]) dbMod.set(fb.ref('santa/players/' + n), { desc: '', avatar: '', takenBy: null, ownerId: null });
         });
