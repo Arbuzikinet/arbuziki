@@ -103,12 +103,15 @@
   }
   #santaVideoSlot video {
     height: clamp(118px, 17vw, 300px);
+    max-width: 44vw;
+    object-fit: cover;
     border-radius: 12px;
     pointer-events: none;
+    -webkit-transform: translateZ(0);
   }
   @media (max-width: 600px) {
-    #santaVideoSlot { position: static; display: block; margin: 8px auto 0; }
-    #santaVideoSlot video { height: 118px; }
+    #santaVideoSlot { position: static; display: block; margin: 8px auto 0; text-align: center; }
+    #santaVideoSlot video { width: 118px; height: 118px; object-fit: cover; }
   }
 
   main {
@@ -136,6 +139,7 @@
     padding: 20px;
     margin-bottom: 20px;
     backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
   }
   .panel h2 { font-size: 1.15rem; margin-bottom: 12px; color: var(--gold); }
 
@@ -278,6 +282,8 @@
     margin-top: 14px;
     color: #4a0d0d;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
   .box h4 { color: #b71c1c; margin-bottom: 8px; }
   .box textarea { margin-top: 6px; }
@@ -295,6 +301,8 @@
   .assignment a { color: #fff; }
   .assignment video {
     height: 5.2em;
+    max-width: 100%;
+    object-fit: contain;
     border-radius: 16px;
     pointer-events: none;
   }
@@ -353,6 +361,7 @@
     display: inline-block;
     max-width: 100%;
     word-break: break-word;
+    overflow-wrap: anywhere;
   }
   .chat-del {
     background: none; border: none; color: #ff8a80;
@@ -372,7 +381,11 @@
   /* --- Карточка: аккуратные блоки (о себе, чек-лист, пожелания) --- */
   .boxes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-top: 4px; }
   .boxes-grid .box { margin-top: 0; }
-  .box-view { line-height: 1.5; }
+  .box-view { line-height: 1.5; overflow-wrap: anywhere; word-break: break-word; }
+  /* Ссылки: синие, всегда внутри блока, кликабельные */
+  a.lnk { text-decoration: underline; word-break: break-word; overflow-wrap: anywhere; }
+  .box a.lnk, .box-view a.lnk, .card .desc a.lnk { color: #1565c0; }
+  .chat-text a.lnk { color: #64b5f6; }
   @media (max-width: 600px) {
     .chat-scroll { height: 110px; font-size: .78rem; }
   }
@@ -516,6 +529,15 @@
       </div>
     </div>
     <div class="panel">
+      <h2>🚫 Исключения жеребьёвки</h2>
+      <div class="hint" style="margin-top:0">Кто кому не должен дарить. На каждой строке — имена через запятую: никто из этой строки никогда не станет Тайным Сантой для другого из этой строки.<br>Пример: <b>Сергей, Маруся</b> — супруги не выпадут друг другу. Пусто — без исключений.</div>
+      <textarea id="exclText" rows="4" placeholder="Сергей, Маруся&#10;Илья Лекарь, Настя" style="margin-top:10px"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" data-action="excl-save">💾 Сохранить исключения</button>
+        <button class="btn btn-ghost" data-action="excl-clear">Очистить</button>
+      </div>
+    </div>
+    <div class="panel">
       <h2>Игроки — редактирование</h2>
       <div id="adminList"></div>
     </div>
@@ -595,6 +617,7 @@
 
   let players = {};
   let draw = null;
+  let excl = '';   // правила исключений жеребьёвки (текст с сервера)
   let me = null;
   let isAdmin = false;
   let fb = null;
@@ -622,8 +645,11 @@
 
   const linkify = s => String(s ?? '').replace(/[&<>"']/g, c => (
     {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-    .replace(/\bhttps?:\/\/[^\s<>"']+/gi, u => '<a href="' + u + '" target="_blank" rel="noopener" style="color:#ffd98a;text-decoration:underline">' + (u.length > 48 ? u.slice(0, 48) + '…' : u) + '</a>')
-    .replace(/\bwww\.[^\s<>"']+/gi, u => '<a href="https://' + u + '" target="_blank" rel="noopener" style="color:#ffd98a;text-decoration:underline">' + (u.length > 48 ? u.slice(0, 48) + '…' : u) + '</a>');
+    .replace(/\b(?:https?:\/\/|www\.)[^\s<>"']+/gi, u => {
+      const href = /^https?:\/\//i.test(u) ? u : 'https://' + u;
+      const show = u.length > 48 ? u.slice(0, 48) + '…' : u;
+      return '<a class="lnk" href="' + href + '" target="_blank" rel="noopener">' + show + '</a>';
+    });
 
   // Санта: видео, если файл есть; иначе — эмодзи
   function santaHtml(inlineStyle) {
@@ -726,6 +752,8 @@
     else if (a === 'edit-wishes') openEdit('wishes');
     else if (a === 'adm-save-card') adminSaveCard(t.dataset.name);
     else if (a === 'adm-reset-pin') adminResetPin(t.dataset.name);
+    else if (a === 'excl-save') saveExclusions();
+    else if (a === 'excl-clear') clearExclusions();
   });
 
   function showLogin(role) {
@@ -807,6 +835,83 @@
     route();
   }
 
+  // ==== Исключения жеребьёвки: пары/группы, которым нельзя дарить друг другу ====
+  function parseExcl() {
+    const groups = [];
+    (excl || '').split(/\n+/).forEach(line => {
+      const parts = line.split(',').map(s => s.trim()).filter(Boolean);
+      if (parts.length >= 2) groups.push(parts);
+    });
+    return groups;
+  }
+
+  function saveExclusions() {
+    const ta = $('exclText');
+    if (!ta) return;
+    const raw = ta.value.trim();
+    if (!raw) return clearExclusions();
+    const known = Object.keys(players);
+    const bad = [];
+    raw.split(/\n+/).forEach(line => {
+      line.split(',').map(s => s.trim()).filter(Boolean).forEach(n => { if (!known.includes(n)) bad.push(n); });
+    });
+    const clean = raw.split(/\n+/).filter(line => {
+      const parts = line.split(',').map(s => s.trim()).filter(Boolean);
+      return parts.length >= 2 && parts.every(n => known.includes(n));
+    }).map(line => line.split(',').map(s => s.trim()).filter(Boolean).join(', ')).join('\n');
+    if (!clean) return alert('Ни одна строка не подошла. Проверь имена — они должны точно совпадать с карточками.');
+    if (bad.length && !confirm('Не найдены имена: ' + [...new Set(bad)].join(', ') + '.\nТакие строки будут проигнорированы. Сохранить остальное?')) return;
+    dbSet('santa/excl', clean);
+    excl = clean;
+    ta.value = clean;
+    alert('Исключения сохранены — следующая жеребьёвка их учтёт.');
+  }
+
+  function clearExclusions() {
+    dbSet('santa/excl', null);
+    excl = '';
+    const ta = $('exclText');
+    if (ta) ta.value = '';
+    alert('Исключения удалены.');
+  }
+
+  function tryDrawOnce(names, inSame) {
+    const assign = {};
+    const used = new Set();
+    // первыми разбираем самых «стеснённых» — у кого меньше допустимых получателей
+    const order = names.slice().sort((a, b) =>
+      names.filter(r => r !== a && !inSame(a, r)).length -
+      names.filter(r => r !== b && !inSame(b, r)).length);
+    function solve(i) {
+      if (i === order.length) return true;
+      const g = order[i];
+      const cands = names.filter(r => r !== g && !inSame(g, r) && !used.has(r) && assign[r] !== g);
+      for (let j = cands.length - 1; j > 0; j--) {
+        const k = Math.floor(Math.random() * (j + 1));
+        [cands[j], cands[k]] = [cands[k], cands[j]];
+      }
+      for (const r of cands) {
+        assign[g] = r; used.add(r);
+        if (solve(i + 1)) return true;
+        delete assign[g]; used.delete(r);
+      }
+      return false;
+    }
+    if (!solve(0)) return null;
+    for (const g of names) if (assign[assign[g]] === g) return null; // без взаимных
+    return assign;
+  }
+
+  function drawWithExcl(names) {
+    const groups = parseExcl().map(g => g.filter(n => names.includes(n))).filter(g => g.length >= 2);
+    const inSame = (a, b) => groups.some(g => g.includes(a) && g.includes(b));
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const res = tryDrawOnce(names, inSame);
+      if (res) return res;
+    }
+    return null;
+  }
+
   $('drawBtn').addEventListener('click', () => {
     const names = registeredNames();
     if (names.length < 3)
@@ -817,24 +922,12 @@
     msg += '\nПровести жеребьёвку?';
     if (!confirm(msg)) return;
 
-    let pairs = null;
-    for (let t = 0; t < 500 && !pairs; t++) {
-      const sh = names.slice();
-      for (let i = sh.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [sh[i], sh[j]] = [sh[j], sh[i]];
-      }
-      let ok = true;
-      for (let i = 0; i < names.length; i++) {
-        if (sh[i] === names[i]) { ok = false; break; }
-        const back = sh.indexOf(names[i]);
-        if (sh[back] === sh[i]) { ok = false; break; }
-      }
-      if (ok) pairs = sh;
+    const obj = drawWithExcl(names);
+    if (!obj) {
+      return alert(parseExcl().length
+        ? 'Не удалось составить пары с учётом исключений — слишком много запретов. Ослабь правила (или убери часть исключений) и попробуй ещё раз.'
+        : 'Не получилось составить пары без взаимных — попробуй ещё раз.');
     }
-    if (!pairs) return alert('Не получилось составить пары без взаимных — попробуй ещё раз.');
-    const obj = {};
-    names.forEach((n, i) => obj[n] = pairs[i]);
     dbSet('santa/draw', obj);
     alert('Готово! Пары составлены среди зарегистрированных игроков. ' + SANTA_EMOJI);
   });
@@ -1040,9 +1133,11 @@
 
   function renderAdmin() {
     const regCount = registeredNames().length;
+    const exGroups = parseExcl().length;
     $('drawHint').textContent =
       `Зарегистрировано игроков: ${regCount} из ${Object.keys(players).length}. ` +
-      `Жеребьёвка идёт только между зарегистрированными карточками.`;
+      `Жеребьёвка идёт только между зарегистрированными карточками.` +
+      (exGroups ? ` Исключений: ${exGroups}.` : '');
 
     $('adminList').innerHTML = Object.keys(players).map(n => {
       const p = players[n];
@@ -1067,6 +1162,9 @@
     } else {
       pairsBox.classList.add('hidden');
     }
+
+    const exTa = $('exclText');
+    if (exTa && document.activeElement !== exTa) exTa.value = excl || '';
   }
 
   function adminSave(name) {
@@ -1144,6 +1242,12 @@
       dbMod.onValue(fb.ref('santa/draw'), snap => {
         draw = snap.val();
         route();
+      });
+
+      dbMod.onValue(fb.ref('santa/excl'), snap => {
+        excl = snap.val() || '';
+        const ta = $('exclText');
+        if (ta && document.activeElement !== ta) ta.value = excl;
       });
 
     } catch (err) {
