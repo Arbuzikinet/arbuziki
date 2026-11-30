@@ -109,9 +109,19 @@
     pointer-events: none;
     -webkit-transform: translateZ(0);
   }
+  /* Картинка-санта (WebP) для устройств без WebM — те же размеры */
+  #santaVideoSlot img.santa-webp {
+    height: clamp(118px, 17vw, 300px);
+    max-width: 44vw;
+    object-fit: contain;
+    border-radius: 12px;
+    pointer-events: none;
+    -webkit-transform: translateZ(0);
+  }
   @media (max-width: 600px) {
     #santaVideoSlot { position: static; display: block; margin: 8px auto 0; text-align: center; }
     #santaVideoSlot video { width: 118px; height: 118px; object-fit: cover; }
+    #santaVideoSlot img.santa-webp { width: 118px; height: 118px; object-fit: contain; }
   }
 
   main {
@@ -671,8 +681,14 @@
   }
   function santaHtml(inlineStyle) {
     const st = inlineStyle ? `style="${inlineStyle}"` : '';
-    return `<video src="${esc(SANTA_VIDEO)}" autoplay loop muted playsinline
-      onerror="this.outerHTML='${SANTA_EMOJI}'" ${st}></video>`;
+    const probe = document.createElement('video');
+    const canWebm = probe.canPlayType('video/webm; codecs="vp8, vorbis"');
+    if (canWebm) {
+      return `<video src="${esc(SANTA_VIDEO)}" autoplay loop muted playsinline
+        onerror="this.outerHTML='${SANTA_EMOJI}'" ${st}></video>`;
+    }
+    return `<img src="santa.webp" alt="Санта" class="santa-webp"
+      onerror="this.outerHTML='${SANTA_EMOJI}'" ${st}>`;
   }
 
   function saveMe(name){ localStorage.setItem('santa-me', name || ''); }
