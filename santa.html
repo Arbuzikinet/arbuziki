@@ -57,59 +57,62 @@
   }
 
   header {
-    padding: 12px 16px 14px;
+    text-align: center;
+    padding: 12px 16px 20px;
     position: relative;
     z-index: 2;
   }
-  .header-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-  }
+  header h1 { font-size: 2rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  header p { margin-top: 6px; opacity: .9; }
+
+  /* Маленькая ёлка слева, шарики висят прямо на ней */
   .tree-box {
-    position: relative;
-    flex: 0 0 auto;
-    width: 48px;
-    text-align: center;
+    position: absolute;
+    left: 16px;
+    top: 12px;
+    z-index: 5;
     font-size: 2.1rem;
     line-height: 1;
-    animation: sway 4s ease-in-out infinite;
     transform-origin: bottom center;
+    animation: sway 3.5s ease-in-out infinite;
+    pointer-events: none;
   }
   .tree-box .ball {
     position: absolute;
-    font-size: .6rem;
-    line-height: 1;
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    box-shadow: 0 0 4px rgba(0,0,0,.4);
   }
-  .tree-box .b1 { top: 34%; left: 16%; }
-  .tree-box .b2 { top: 50%; right: 14%; }
-  .tree-box .b3 { top: 66%; left: 22%; }
-  .tree-box .b4 { top: 44%; right: 30%; }
-  .tree-box .b5 { top: 60%; left: 44%; }
   @keyframes sway {
-    0%, 100% { transform: rotate(-3deg); }
-    50%      { transform: rotate(3deg); }
-  }
-  .header-center { flex: 1; text-align: center; }
-  .header-center h1 { font-size: 2rem; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
-  .header-center p { margin-top: 6px; opacity: .9; }
-  #santaVideoSlot { flex: 0 0 auto; }
-  #santaVideoSlot video {
-    height: clamp(118px, 17vw, 300px);
-    border-radius: 16px;
-    display: block;
+    0%, 100% { transform: rotate(-2deg); }
+    50%      { transform: rotate(2deg); }
   }
   @media (max-width: 600px) {
-    .header-row { flex-wrap: wrap; }
-    .header-center { order: -1; width: 100%; }
-    .tree-box { width: 40px; font-size: 1.6rem; margin: 4px auto 0; }
-    #santaVideoSlot { margin: 8px auto 0; }
+    .tree-box { font-size: 1.6rem; left: 10px; top: 8px; }
+    .tree-box .ball { width: 7px; height: 7px; }
+  }
+
+  /* Видео-санта справа, прижат к верхней кромке, компактный */
+  #santaVideoSlot {
+    position: absolute;
+    right: 16px;
+    top: 8px;
+    z-index: 5;
+  }
+  #santaVideoSlot video {
+    height: clamp(118px, 17vw, 300px);
+    border-radius: 12px;
+    pointer-events: none;
+  }
+  @media (max-width: 600px) {
+    #santaVideoSlot { position: static; display: block; margin: 8px auto 0; }
+    #santaVideoSlot video { height: 118px; }
   }
 
   main {
     max-width: 1100px;
     margin: 0 auto;
-    padding: 10px 16px 80px;
+    padding: 8px 16px 80px;
     position: relative;
     z-index: 2;
   }
@@ -171,124 +174,90 @@
   .row { display: flex; gap: 8px; align-items: center; }
   .row > input, .row > select { flex: 1; }
 
-  /* ===== Карточки: фото на всю карточку, текст поверх ===== */
   .cards {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
     gap: 18px;
     margin-top: 14px;
   }
+
+  /* Карточка: фото на весь фон, текст поверх на тёмной подложке снизу */
   .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
     background: linear-gradient(160deg, #ffffff, #ffe9e0);
-    color: #4a0d0d;
     border-radius: 16px;
     overflow: hidden;
     box-shadow: 0 6px 18px rgba(0,0,0,.35);
-    display: flex;
-    flex-direction: column;
     transition: transform .15s;
-    position: relative;
   }
   .card:hover { transform: translateY(-4px); }
-  .card.with-photo {
-    background: #241014;
-    color: #fff;
-    min-height: 330px;
-  }
-  .card.with-photo .ava {
-    position: absolute;
-    inset: 0;
-    background: #241014;
-    overflow: hidden;
-  }
-  /* размытая копия фото — закрывает края карточки целиком */
-  .ava img.fill {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    filter: blur(16px) brightness(.55);
-    transform: scale(1.2);
-  }
-  /* основное фото */
-  .ava img.main {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .ava.no-photo {
-    height: 150px;
-    background: #fff8e1;
+  .card .photo { position: absolute; inset: 0; }
+  .card .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card .no-photo {
+    flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
-    overflow: hidden;
+    font-size: 64px;
+    min-height: 120px;
   }
-  .ava .emoji { font-size: 64px; }
-  .cbody {
+  .card .cbody {
+    position: relative;
     padding: 12px 14px;
     display: flex;
     flex-direction: column;
-    flex: 1;
-    position: relative;
-    z-index: 1;
-  }
-  .card.with-photo .cbody {
-    background: linear-gradient(180deg, rgba(20,5,5,0) 0%, rgba(20,5,5,.35) 30%, rgba(20,5,5,.9) 100%);
   }
   .card h3 { font-size: 1.05rem; margin-bottom: 6px; }
   .card h3 a { color: var(--red); text-decoration: none; }
-  .card.with-photo h3 a { color: var(--gold); }
   .card h3 a:hover { text-decoration: underline; }
   .card .desc { font-size: .85rem; color: #6d4c41; flex: 1; }
-  .card.with-photo .desc { color: #ffe9e0; }
   .card .taken { font-size: .75rem; color: var(--green); font-weight: 700; margin-top: 6px; }
-  .card.with-photo .taken { color: #a5d6a7; }
   .card .btn { margin-top: 10px; padding: 8px; font-size: .9rem; }
+  .card.has-photo { min-height: 300px; }
+  .card.has-photo .cbody {
+    background: rgba(25,8,8,.62);
+    color: #fff;
+  }
+  .card.has-photo .cbody h3 a { color: var(--gold); }
+  .card.has-photo .cbody .desc { color: rgba(255,255,255,.88); }
+  .card.has-photo .cbody .taken { color: #a5d6a7; }
 
+  /* Большая карточка: тот же принцип */
   .bigcard {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
     background: linear-gradient(160deg, #fff, #ffe9e0);
-    color: #4a0d0d;
     border-radius: 18px;
     box-shadow: 0 6px 24px rgba(0,0,0,.4);
     overflow: hidden;
     max-width: 640px;
     margin: 0 auto;
-    position: relative;
   }
-  .bigcard.with-photo {
-    background: #241014;
-    color: #fff;
-    min-height: 520px;
+  .bigcard .photo { position: absolute; inset: 0; }
+  .bigcard .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .bigcard .no-photo {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 110px;
+    min-height: 260px;
   }
-  .bigcard.with-photo .ava {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-  }
-  .bigcard.no-photo .ava { height: 260px; }
-  .bigcard .ava .emoji { font-size: 110px; }
-  .bigcard .cbody { padding: 20px; }
-  .bigcard.with-photo .cbody {
-    background: linear-gradient(180deg, rgba(20,5,5,0) 0%, rgba(20,5,5,.4) 18%, rgba(20,5,5,.92) 45%);
-  }
+  .bigcard .cbody { position: relative; padding: 20px; }
   .bigcard h2 { font-size: 1.6rem; color: var(--red); margin-bottom: 8px; }
-  .bigcard.with-photo h2 { color: var(--gold); }
   .bigcard p { line-height: 1.55; color: #5d4037; }
-  .bigcard.with-photo > .cbody > p { color: #ffe9e0; }
-
-  /* ===== Мобильная версия: фото целиком, без обрезания, с размытой заливкой краёв ===== */
-  @media (max-width: 600px) {
-    .card.with-photo .ava img.main,
-    .bigcard.with-photo .ava img.main {
-      object-fit: contain;
-    }
-    .card.with-photo { min-height: 300px; }
-    .bigcard.with-photo { min-height: 440px; }
+  .bigcard.has-photo { min-height: 440px; }
+  .bigcard.has-photo .cbody {
+    background: rgba(25,8,8,.62);
+    color: #fff;
   }
+  .bigcard.has-photo .cbody h2 { color: var(--gold); }
+  .bigcard.has-photo .cbody p { color: rgba(255,255,255,.9); }
 
   .box {
     background: #fffde7;
@@ -352,6 +321,53 @@
   }
 
   .hidden { display: none; }
+
+  /* --- Чат (компактный, изолированные классы) --- */
+  #chatSection { margin-top: 18px; margin-bottom: 0; }
+  .chat-scroll {
+    background: rgba(0,0,0,.2);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 10px;
+    height: 130px;
+    overflow-y: auto;
+    padding: 8px 10px;
+    font-size: .82rem;
+  }
+  .chat-msg { margin-bottom: 8px; }
+  .chat-meta { font-size: .7rem; opacity: .75; margin-bottom: 2px; }
+  .chat-text {
+    background: rgba(255,255,255,.08);
+    padding: 5px 9px;
+    border-radius: 8px;
+    display: inline-block;
+    max-width: 100%;
+    word-break: break-word;
+  }
+  .chat-del {
+    background: none; border: none; color: #ff8a80;
+    cursor: pointer; font-size: .75rem; padding: 0 4px; margin-left: 6px;
+    line-height: 1;
+  }
+  @media (max-width: 600px) {
+    .chat-scroll { height: 110px; font-size: .78rem; }
+  }
+
+  /* --- Защищённая отмена жеребьёвки (тумблер + кнопка) --- */
+  .draw-reset-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+  .dr-switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: .85rem; }
+  .dr-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .dr-slider { width: 42px; height: 24px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.35); position: relative; transition: background .2s, border-color .2s; flex: 0 0 auto; }
+  .dr-slider::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .2s; }
+  .dr-switch input:checked + .dr-slider { background: #c0392b; border-color: #c0392b; }
+  .dr-switch input:checked + .dr-slider::after { left: 21px; }
+  #drawResetBtn[disabled] { opacity: .45; cursor: not-allowed; }
+
+  /* онлайн-статус и плашка PIN */
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:7px;vertical-align:middle}
+  .dot.on{background:#2e7d32;box-shadow:0 0 4px rgba(46,125,50,.7)}
+  .dot.off{background:#c62828}
+  .pin-badge{margin:6px 0 2px;padding:8px 12px;background:#fff8e1;border:1px solid #f0c94a;border-radius:10px;font-size:.9rem}
+  .pin-badge b{font-size:1.05rem;letter-spacing:2px}
 </style>
 </head>
 <body>
@@ -359,21 +375,10 @@
 <div class="garland" id="garland"></div>
 
 <header>
-  <div class="header-row">
-    <div class="tree-box">
-      <span class="tree">🎄</span>
-      <span class="ball b1">🔴</span>
-      <span class="ball b2">🟢</span>
-      <span class="ball b3">🔵</span>
-      <span class="ball b4">🟡</span>
-      <span class="ball b5">🟣</span>
-    </div>
-    <div class="header-center">
-      <h1>🍯 Тайный Санта Деревни Медовой</h1>
-      <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
-    </div>
-    <div id="santaVideoSlot"></div>
-  </div>
+  <div class="tree-box" aria-hidden="true">🎄<span class="ball" style="left:1px;top:9px;background:#ff4d4d"></span><span class="ball" style="right:2px;top:15px;background:#4caf50"></span><span class="ball" style="left:7px;top:19px;background:#2196f3"></span><span class="ball" style="right:6px;top:24px;background:#ffd54f"></span><span class="ball" style="left:4px;top:28px;background:#ff8a80"></span></div>
+  <h1>🍯 Тайный Санта Деревни Медовой</h1>
+  <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
+  <div id="santaVideoSlot"></div>
 </header>
 
 <main>
@@ -389,11 +394,13 @@
       <select id="loginName"><option value="">Загрузка…</option></select>
       <label>Пароль игрока</label>
       <input id="loginPass" type="password" placeholder="Пароль">
+      <label>Личный PIN-код (нужен только при входе со своего персонажа с другого устройства)</label>
+      <input id="loginPin" inputmode="numeric" maxlength="4" placeholder="0000">
       <div class="row" style="margin-top:12px">
         <button class="btn btn-big" id="playerGoBtn">Войти</button>
         <button class="btn btn-ghost" data-action="back-to-roles">Назад</button>
       </div>
-      <div class="hint">Персонажа можно выбрать только один раз — потом он закрепляется за тобой навсегда.</div>
+      <div class="hint">Персонажа можно выбрать только один раз — потом он закрепляется за тобой навсегда. При регистрации ты получишь личный PIN-код: запиши его, чтобы войти в свой профиль с телефона или другого устройства.</div>
     </div>
 
     <div id="adminLoginForm" class="hidden">
@@ -431,7 +438,7 @@
   <!-- ======== КАРТОЧКА ПЕРСОНАЖА ======== -->
   <section id="cardView" class="hidden">
     <a class="back" href="#main" data-action="go-main">← Назад к участникам</a>
-    <div class="bigcard no-photo" id="bigCard"></div>
+    <div class="bigcard" id="bigCard"></div>
   </section>
 
   <!-- ======== ПАНЕЛЬ АДМИНА ======== -->
@@ -444,6 +451,14 @@
       <button class="btn btn-red btn-big" id="drawBtn">🎁 Запустить жеребьёвку</button>
       <div class="hint" id="drawHint">Загрузка…</div>
       <div id="assignmentsBox" class="box hidden"><h4>Текущие пары</h4><div id="pairsList"></div></div>
+      <div class="draw-reset-row">
+        <label class="dr-switch">
+          <input type="checkbox" id="resetArm">
+          <span class="dr-slider"></span>
+          <span class="dr-label">Разблокировать отмену</span>
+        </label>
+        <button class="btn btn-red" id="drawResetBtn" disabled>🚫 Отменить жеребьёвку</button>
+      </div>
     </div>
     <div class="panel">
       <h2>Игроки — редактирование</h2>
@@ -451,16 +466,26 @@
     </div>
   </section>
 
-</main>
+
+    <!-- ======== ЧАТ УЧАСТНИКОВ ======== -->
+    <section id="chatSection" class="panel">
+      <h2>💬 Чат участников</h2>
+      <div id="chatMessages" class="chat-scroll"></div>
+      <div class="row" style="margin-top:10px">
+        <input id="chatInput" type="text" placeholder="Сообщение…" maxlength="140">
+        <button class="btn" id="chatSendBtn" style="flex:0 0 auto">➤</button>
+      </div>
+    </section>
+  </main>
 
 <footer>© Тайный Санта Деревни Медовой 🍯 С Новым годом!</footer>
+  <div style="text-align:center;padding:0 18px 14px;opacity:.75;font-size:.78rem;position:relative;z-index:2">Разработчик: Артюха</div>
 
 <script>
   const PLAYER_PASS = '123abc';
   const ADMIN_LOGIN = 'admin';
   const ADMIN_PASS  = 'admin';
 
-  // Заглушка вместо фото на карточках. Можно эмодзи, можно ссылку на картинку (начинается с http)
   const DEFAULT_ICON = '🍯';
 
   // Видео-санта вместо эмодзи 🎅 в заголовке и баннере назначения.
@@ -475,9 +500,9 @@
     'Анна Андреевна','Елена Редхед','Артюха'
   ];
 
-  // Пути к фото игроков. Имена ключей должны совпадать с DEFAULT_PLAYERS буква в букву,
-  // значения — с реальными именами файлов в папке images (регистр важен!).
-  // Если фото для кого-то нет — карточка покажет эмодзи 🍯
+  // Пути к фото игроков (файлы лежат в папке images репозитория).
+  // Имена ключей должны совпадать с DEFAULT_PLAYERS буква в букву.
+  // Если фото для кого-то нет — карточка покажет мёд 🍯
   const playerAvatars = {
     'Сергей': 'images/player_sergey.jpg',
     'ТатьянОчка': 'images/player_tatiana.jpg',
@@ -518,15 +543,30 @@
     localStorage.setItem('santa-device', deviceId);
   }
 
+  // ==== Личный PIN-код: вход в свой профиль с разных устройств ====
+  function pinHash(pin) {
+    let h = 5381;
+    for (let i = 0; i < pin.length; i++) h = (h * 33 + pin.charCodeAt(i)) >>> 0;
+    return 'p' + h.toString(36);
+  }
+  function genPin() {
+    return String(Math.floor(1000 + Math.random() * 9000));
+  }
+
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (
     {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+  const linkify = s => String(s ?? '').replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+    .replace(/\bhttps?:\/\/[^\s<>"']+/gi, u => '<a href="' + u + '" target="_blank" rel="noopener" style="color:#ffd98a;text-decoration:underline">' + (u.length > 48 ? u.slice(0, 48) + '…' : u) + '</a>')
+    .replace(/\bwww\.[^\s<>"']+/gi, u => '<a href="https://' + u + '" target="_blank" rel="noopener" style="color:#ffd98a;text-decoration:underline">' + (u.length > 48 ? u.slice(0, 48) + '…' : u) + '</a>');
+
   // Санта: видео, если файл есть; иначе — эмодзи
   function santaHtml(inlineStyle) {
+    const st = inlineStyle ? `style="${inlineStyle}"` : '';
     return `<video src="${esc(SANTA_VIDEO)}" autoplay loop muted playsinline
-      onerror="this.outerHTML='${SANTA_EMOJI}'"
-      style="${inlineStyle || ''}"></video>`;
+      onerror="this.outerHTML='${SANTA_EMOJI}'" ${st}></video>`;
   }
 
   function saveMe(name){ localStorage.setItem('santa-me', name || ''); }
@@ -535,22 +575,19 @@
   const registeredNames = () => Object.keys(players).filter(n => players[n] && players[n].takenBy);
 
   // мою карточку ищем по идентификатору устройства
-  const myCard = () => Object.keys(players).find(n => players[n] && players[n].ownerId === deviceId) || null;
+  const myCard = () => Object.keys(players).find(n => players[n] && (players[n].ownerId === deviceId || (players[n].owners && players[n].owners[deviceId]))) || null;
 
-  // есть ли фото у игрока: файл из playerAvatars или URL, вписанный админом
-  const hasPhoto = (n, p) => !!(playerAvatars[n] || (p && p.avatar));
-
+  // Слой фото: если есть файл из playerAvatars или URL от админа — фото на весь фон карточки.
+  // Если фото нет — мёд 🍯. Если файл по пути не нашёлся (404) — фото-слой убирается,
+  // карточка откатывается к светлому стилю с мёдом.
   function iconHtml(p, name) {
     const src = (name && playerAvatars[name]) || (p && p.avatar) || '';
-    if (src) {
-      return `<div class="ava photo">
-        <img class="fill" src="${esc(src)}" alt="" onerror="this.remove()">
-        <img class="main" src="${esc(src)}" alt="${esc(name || '')}"
-          onerror="(function(el){var a=el.closest('.ava');a.classList.remove('photo');a.classList.add('no-photo');a.innerHTML='<span class=emoji>${DEFAULT_ICON}</span>';var c=a.closest('.card,.bigcard');if(c){c.classList.remove('with-photo');c.classList.add('no-photo');}})(this)">
-      </div>`;
-    }
-    return `<div class="ava no-photo"><span class="emoji">${DEFAULT_ICON}</span></div>`;
+    if (!src) return `<div class="no-photo"><span class="emoji">🍯</span></div>`;
+    return `<div class="photo"><img src="${esc(src)}" alt="${esc(name || '')}"
+      onerror="var c=this.closest('.card,.bigcard'); if(c) c.classList.remove('has-photo'); this.parentNode.remove();"></div>`;
   }
+
+  const dotHtml = n => `<span class="dot off" data-dot="${esc(n)}"></span>`;
 
   function dbSet(path, value) {
     if (!fb) return alertOffline();
@@ -585,7 +622,7 @@
       s.style.animationDelay = (-Math.random() * 10) + 's';
       document.body.appendChild(s);
     }
-    // вставляем видео-санту в заголовок
+    // вставляем видео-санту в шапку
     $('santaVideoSlot').innerHTML = santaHtml();
   })();
 
@@ -623,6 +660,7 @@
     else if (a === 'save-ckl') saveCkl();
     else if (a === 'save-wsh') saveWsh();
     else if (a === 'adm-save-card') adminSaveCard(t.dataset.name);
+    else if (a === 'adm-reset-pin') adminResetPin(t.dataset.name);
   });
 
   function showLogin(role) {
@@ -631,17 +669,21 @@
     $('adminLoginForm').classList.toggle('hidden', role !== 'admin');
   }
 
-  // список для входа: свободные карточки + моя собственная (если есть)
+  // список для входа: свободные карточки + моя собственная + занятые с PIN (вход с другого устройства)
   function renderLoginSelect() {
     showLogin(null);
     const mine = myCard();
     const opts = Object.keys(players).filter(n => {
       const p = players[n];
       if (mine) return n === mine;
-      return !p.ownerId;
+      return !p.ownerId || !!p.pinHash;
     });
     const sel = $('loginName');
-    sel.innerHTML = opts.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
+    sel.innerHTML = opts.map(n => {
+      const p = players[n] || {};
+      const busy = p.ownerId && p.ownerId !== deviceId;
+      return `<option value="${esc(n)}">${busy ? '🔒 ' : ''}${esc(n)}${busy ? ' — вход по PIN' : ''}</option>`;
+    }).join('')
       || (mine ? '' : '<option value="">Все персонажи уже заняты</option>');
   }
 
@@ -655,10 +697,35 @@
     if (already && already !== name)
       return alert(`У тебя уже есть персонаж «${already}». Выбрать другой нельзя!`);
 
-    if (players[name].ownerId && players[name].ownerId !== deviceId)
-      return alert('Этот персонаж уже занят другим игроком!');
+    const p = players[name] || {};
+    const pinInput = ($('loginPin').value || '').replace(/\D/g, '');
 
-    dbUpdate('santa/players/' + name, { takenBy: name, ownerId: deviceId });
+    // персонаж занят с другого устройства — нужен личный PIN
+    if (p.ownerId && p.ownerId !== deviceId) {
+      if (!p.pinHash) return alert('Этот персонаж уже занят другим игроком!');
+      if (pinHash(pinInput) !== p.pinHash)
+        return alert('Неверный PIN-код! Он выдаётся один раз при регистрации персонажа.');
+      const owners = Object.assign({}, p.owners || {}); owners[deviceId] = true;
+      dbUpdate('santa/players/' + name, { owners: owners });
+      me = name; saveMe(name); route();
+      return;
+    }
+
+    // свободная карточка или возврат на «своём» устройстве
+    const upd = { takenBy: name, ownerId: deviceId };
+    let showPin = null;
+    if (!p.pinHash) {
+      showPin = genPin();
+      upd.pinHash = pinHash(showPin);
+      upd.pin = showPin;
+    }
+    if (!(p.owners && p.owners[deviceId])) {
+      upd.owners = Object.assign({}, p.owners || {});
+      upd.owners[deviceId] = true;
+    }
+    dbUpdate('santa/players/' + name, upd);
+    if (showPin) setTimeout(() =>
+      alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. Он также виден тебе в твоей карточке.'), 400);
     me = name;
     saveMe(name);
     route();
@@ -673,6 +740,7 @@
   });
 
   function logout() {
+    stopPresence();
     me = null; isAdmin = false;
     saveMe(''); localStorage.removeItem('santa-admin');
     route();
@@ -710,8 +778,28 @@
     alert('Готово! Пары составлены среди зарегистрированных игроков. ' + SANTA_EMOJI);
   });
 
+  // Отмена жеребьёвки: двойная защита — сначала тумблер, потом подтверждение
+  const resetArmEl = $('resetArm');
+  const resetBtnEl = $('drawResetBtn');
+  resetArmEl.addEventListener('change', () => {
+    if (resetArmEl.checked && !draw) {
+      resetArmEl.checked = false;
+      resetBtnEl.disabled = true;
+      return alert('Жеребьёвка ещё не проводилась — отменять нечего.');
+    }
+    resetBtnEl.disabled = !resetArmEl.checked;
+  });
+  resetBtnEl.addEventListener('click', () => {
+    if (resetBtnEl.disabled || !draw) return;
+    if (!confirm('Точно отменить жеребьёвку?\n\nВсе текущие пары будут удалены — игроки снова не будут знать, кому дарить. Действие необратимо.')) return;
+    dbRemove('santa/draw');
+    resetArmEl.checked = false;
+    resetBtnEl.disabled = true;
+    alert('Жеребьёвка отменена, пары сброшены.');
+  });
+
   function renderMain() {
-    $('greet').innerHTML = `Привет, <b style="color:var(--gold)">${esc(me)}</b>! 🎄`;
+    $('greet').innerHTML = `Привет, <a href="#/card/${encodeURIComponent(me)}" style="color:var(--gold);text-decoration:underline;cursor:pointer">${esc(me)}</a>! 🎄`;
     const myRecipient = draw && draw[me];
     const box = $('myAssignment');
     if (myRecipient) {
@@ -728,7 +816,7 @@
       const p = players[n];
       const taken = !!p.takenBy;
       const mine = p.takenBy === me;
-      const canPick = !mine && !taken && !alreadyHave;
+      const hasPhoto = !!(playerAvatars[n] || (p && p.avatar));
       const btn = mine
         ? `<button class="btn" disabled>Это твой персонаж ✔</button>`
         : taken
@@ -737,10 +825,10 @@
             ? `<button class="btn" disabled title="Можно выбрать только одну карточку">🔒 Одна карточка на игрока</button>`
             : `<button class="btn" data-action="select" data-name="${esc(n)}">Выбрать персонажа</button>`;
       return `
-        <div class="card ${hasPhoto(n, p) ? 'with-photo' : 'no-photo'}">
+        <div class="card${hasPhoto ? ' has-photo' : ''}">
           ${iconHtml(p, n)}
           <div class="cbody">
-            <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a></h3>
+            <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a>${p.takenBy ? dotHtml(n) : ''}</h3>
             <div class="desc">${esc(p.desc || 'Описание скоро появится…')}</div>
             ${taken ? `<div class="taken">Персонаж выбран ${mine ? '(тобой)' : ''}</div>` : ''}
             ${btn}
@@ -754,8 +842,23 @@
     // страховка: у игрока может быть только одна карточка
     if (myCard() && myCard() !== name)
       return alert(`У тебя уже есть персонаж «${myCard()}». Выбрать другой нельзя!`);
-    dbUpdate('santa/players/' + name, { takenBy: name, ownerId: deviceId });
-    alert(`Персонаж «${name}» теперь твой! 🍯`);
+    const p = players[name] || {};
+    const upd = { takenBy: name, ownerId: deviceId };
+    let showPin = null;
+    if (!p.pinHash) {
+      showPin = genPin();
+      upd.pinHash = pinHash(showPin);
+      upd.pin = showPin;
+    }
+    if (!(p.owners && p.owners[deviceId])) {
+      upd.owners = Object.assign({}, p.owners || {});
+      upd.owners[deviceId] = true;
+    }
+    dbUpdate('santa/players/' + name, upd);
+    if (showPin) setTimeout(() =>
+      alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. Он также виден тебе в твоей карточке.'), 400);
+    else
+      alert(`Персонаж «${name}» теперь твой! 🍯`);
   }
 
   function renderCard(name) {
@@ -765,6 +868,8 @@
     const isMe = name === me;
     const amHisSanta = draw && draw[me] === name;
     const canSee = isMe || isAdmin || amHisSanta;
+    const hasPhoto = !!(playerAvatars[name] || (p && p.avatar));
+    $('bigCard').classList.toggle('has-photo', hasPhoto);
 
     let boxes = '';
     if (canSee) {
@@ -774,14 +879,14 @@
           ${isMe
             ? `<textarea id="cklEdit" maxlength="2000">${esc(p.checklist || '')}</textarea>
                <button class="btn" style="margin-top:8px" data-action="save-ckl" data-name="${esc(name)}">Сохранить чек-лист</button>`
-            : esc(p.checklist || 'Пока пусто…')}
+            : linkify(p.checklist || 'Пока пусто…')}
         </div>
         <div class="box">
           <h4>🎁 Пожелания</h4>
           ${isMe
             ? `<textarea id="wshEdit" maxlength="2000">${esc(p.wishes || '')}</textarea>
                <button class="btn" style="margin-top:8px" data-action="save-wsh" data-name="${esc(name)}">Сохранить пожелания</button>`
-            : esc(p.wishes || 'Пока пусто…')}
+            : linkify(p.wishes || 'Пока пусто…')}
         </div>`;
     } else if (!draw) {
       boxes = `<div class="box"><h4>🔒 Тайна</h4>Чек-лист и пожелания увидит только твой Тайный Санта после жеребьёвки.</div>`;
@@ -807,13 +912,11 @@
         </div>`;
     }
 
-    const bc = $('bigCard');
-    bc.classList.toggle('with-photo', hasPhoto(name, p));
-    bc.classList.toggle('no-photo', !hasPhoto(name, p));
-    bc.innerHTML = `
+    $('bigCard').innerHTML = `
       ${iconHtml(p, name)}
       <div class="cbody">
-        <h2>${esc(name)} ${isMe ? '(это ты!)' : ''}</h2>
+        <h2>${esc(name)} ${isMe ? '(это ты!)' : ''}${p.takenBy ? dotHtml(name) : ''}</h2>
+        ${isMe && p.pin ? `<div class="pin-badge">🔑 Твой PIN-код: <b>${esc(p.pin)}</b> — виден только тебе</div>` : ''}
         <p>${esc(p.desc || 'Описание скоро появится…')}</p>
         ${boxes}
         ${adminControls}
@@ -842,7 +945,8 @@
           <div><input placeholder="Описание" data-desc="${esc(n)}" value="${esc(p.desc || '')}"></div>
           <button class="btn" data-action="adm-save" data-name="${esc(n)}">Сохранить</button>
           ${p.takenBy
-            ? `<button class="btn btn-red" data-action="adm-unreg" data-name="${esc(n)}">🔓 Снять рег-ю</button>`
+            ? `<button class="btn" data-action="adm-reset-pin" data-name="${esc(n)}">🔑 Сбросить PIN</button>
+               <button class="btn btn-red" data-action="adm-unreg" data-name="${esc(n)}">🔓 Снять рег-ю</button>`
             : ''}
         </div>`;
     }).join('');
@@ -868,7 +972,15 @@
   // снять регистрацию: карточка остаётся, но игрок освобождается и может выбрать заново
   function adminUnregister(name) {
     if (!confirm(`Снять регистрацию с «${name}»? Игрок сможет выбрать персонажа заново.`)) return;
-    dbUpdate('santa/players/' + name, { takenBy: null, ownerId: null });
+    dbUpdate('santa/players/' + name, { takenBy: null, ownerId: null, pinHash: null, pin: null, owners: null });
+  }
+
+  // выдать игроку новый PIN-код (если он его потерял)
+  function adminResetPin(name) {
+    if (!confirm(`Выдать новый PIN-код игроку «${name}»? Старый код перестанет работать, привязанные устройства сохранятся.`)) return;
+    const pin = genPin();
+    dbUpdate('santa/players/' + name, { pinHash: pinHash(pin), pin: pin });
+    alert('Новый PIN-код для «' + name + '»: ' + pin + '\n\nПередай его игроку лично — при следующем входе с нового устройства он введёт этот код.');
   }
 
   (async function initFirebase() {
@@ -883,6 +995,7 @@
         set: dbMod.set,
         update: dbMod.update,
         remove: dbMod.remove,
+        onDisconnect: dbMod.onDisconnect,
         onValue: dbMod.onValue
       };
 
@@ -911,7 +1024,7 @@
         }
 
         me = loadMe();
-        if (me && (!players[me] || players[me].ownerId !== deviceId)) {
+        if (me && (!players[me] || (players[me].ownerId !== deviceId && !(players[me].owners && players[me].owners[deviceId])))) {
           me = ''; saveMe('');
         }
         route();
@@ -932,7 +1045,110 @@
     }
   })();
 
-  route();
+  
+  // ================== ЧАТ УЧАСТНИКОВ (Firebase, виден всем) ==================
+  let chatLast = null;
+
+  function chatRender(list) {
+    const box = $('chatMessages');
+    if (!box) return;
+    const msgs = Object.entries(list || {})
+      .map(kv => ({ k: kv[0], ...kv[1] }))
+      .filter(m => m.text)
+      .sort((a, b) => (a.ts || 0) - (b.ts || 0))
+      .slice(-150);
+    box.innerHTML = msgs.length
+      ? msgs.map(m => `
+        <div class="chat-msg">
+          <div class="chat-meta">
+            ${esc(m.name || 'Гость')} · ${new Date(m.ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            ${isAdmin ? `<button class="chat-del" data-del="${esc(m.k)}" title="Удалить сообщение">✕</button>` : ''}
+          </div>
+          <div class="chat-text">${linkify(m.text)}</div>
+        </div>`).join('')
+      : '<div class="chat-meta">Пока пусто — напиши первым! 🎄</div>';
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function chatSend() {
+    const input = $('chatInput');
+    const text = (input.value || '').trim();
+    if (!text) return;
+    const who = isAdmin ? 'Админ' : (me || 'Гость');
+    dbSet('santa/chat/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      { name: who, text: text, ts: Date.now() });
+    input.value = '';
+  }
+
+  $('chatSendBtn').addEventListener('click', chatSend);
+  $('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') chatSend(); });
+
+  document.addEventListener('click', e => {
+    const d = e.target.closest('.chat-del');
+    if (!d || !isAdmin) return;
+    if (!confirm('Удалить это сообщение?')) return;
+    dbRemove('santa/chat/' + d.dataset.del);
+  });
+
+  // ============ ОНЛАЙН-СТАТУСЫ (зелёный/красный кружки) ============
+  var presenceData = null;
+
+  function onlineOf(name) {
+    if (!presenceData || !presenceData[name]) return false;
+    const now = Date.now();
+    return Object.values(presenceData[name]).some(v => v && now - (v.t || 0) < 60000);
+  }
+  function refreshDots() {
+    document.querySelectorAll('[data-dot]').forEach(el => {
+      el.className = 'dot ' + (onlineOf(el.dataset.dot) ? 'on' : 'off');
+    });
+  }
+
+  var presenceTimer = null;
+  function startPresence() {
+    if (!me || !fb || presenceTimer) return;
+    const path = 'santa/presence/' + me + '/' + deviceId;
+    const beat = () => dbSet(path, { t: Date.now() });
+    try { fb.onDisconnect(fb.ref(path)).remove(); } catch (e) {}
+    beat();
+    presenceTimer = setInterval(beat, 25000);
+  }
+  function stopPresence() {
+    if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+    if (me && fb) dbRemove('santa/presence/' + me + '/' + deviceId);
+  }
+
+  (function presenceSub() {
+    if (fb) {
+      fb.onValue(fb.ref('santa/presence'), snap => {
+        presenceData = snap.val() || {};
+        refreshDots();
+      });
+    } else {
+      setTimeout(presenceSub, 300);
+    }
+  })();
+
+  window.addEventListener('pagehide', stopPresence);
+  window.addEventListener('beforeunload', stopPresence);
+
+  // перерисовка чата при смене экрана (чтобы ✕ админа появились сразу)
+  route = (function (orig) {
+    return function () { orig(); startPresence(); if (chatLast !== null) chatRender(chatLast); };
+  })(route);
+
+  // подписка на чат: ждём, пока Firebase поднимется
+  (function chatSub() {
+    if (fb) {
+      fb.onValue(fb.ref('santa/chat'), snap => {
+        chatLast = snap.val() || {};
+        chatRender(chatLast);
+      });
+    } else {
+      setTimeout(chatSub, 300);
+    }
+  })();
+route();
 </script>
 
 </body>
