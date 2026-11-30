@@ -1255,4 +1255,920 @@
 </script>
 
 </body>
+</html><body>
+
+<div class="garland" id="garland"></div>
+
+<header>
+  <div class="tree-box" aria-hidden="true">🎄<span class="ball" style="left:1px;top:9px;background:#ff4d4d"></span><span class="ball" style="right:2px;top:15px;background:#4caf50"></span><span class="ball" style="left:7px;top:19px;background:#2196f3"></span><span class="ball" style="right:6px;top:24px;background:#ffd54f"></span><span class="ball" style="left:4px;top:28px;background:#ff8a80"></span></div>
+  <h1>🍯 Тайный Санта Деревни Медовой</h1>
+  <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
+  <div id="santaVideoSlot"></div>
+</header>
+
+<main>
+
+  <div id="offlineBanner">⚠️ Нет соединения с Firebase. Сайт открыт, но данные не загружаются и не сохраняются. Проверь интернет и обнови страницу.</div>
+
+  <!-- ======== ВХОД ======== -->
+  <section id="authView" class="panel">
+    <h2>Вход в игру</h2>
+
+    <div id="playerLoginForm" class="hidden">
+      <label>Выбери свободного персонажа (или свой, если уже выбран тобой)</label>
+      <select id="loginName"><option value="">Загрузка…</option></select>
+      <label>Пароль игрока</label>
+      <input id="loginPass" type="password" placeholder="Пароль">
+      <label>Личный PIN-код (нужен только при входе со своего персонажа с другого устройства)</label>
+      <input id="loginPin" inputmode="numeric" maxlength="4" placeholder="0000">
+      <div class="row" style="margin-top:12px">
+        <button class="btn btn-big" id="playerGoBtn">Войти</button>
+        <button class="btn btn-ghost" data-action="back-to-roles">Назад</button>
+      </div>
+      <div class="hint">Персонажа можно выбрать только один раз — потом он закрепляется за тобой навсегда. При регистрации ты получишь личный PIN-код: запиши его, чтобы войти в свой профиль с телефона или другого устройства.</div>
+    </div>
+
+    <div id="adminLoginForm" class="hidden">
+      <label>Логин админа</label>
+      <input id="admLogin" placeholder="Логин">
+      <label>Пароль админа</label>
+      <input id="admPass" type="password" placeholder="Пароль">
+      <div class="row" style="margin-top:12px">
+        <button class="btn btn-big" id="adminGoBtn">Войти</button>
+        <button class="btn btn-ghost" data-action="back-to-roles">Назад</button>
+      </div>
+    </div>
+
+    <div id="roleChoice">
+      <div class="row">
+        <button class="btn btn-big" data-action="show-player-login">🎁 Я — игрок</button>
+        <button class="btn btn-red btn-big" data-action="show-admin-login">🔧 Я — админ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======== ГЛАВНАЯ ======== -->
+  <section id="mainView" class="hidden">
+    <div id="myAssignment" class="assignment hidden"></div>
+    <div class="panel">
+      <h2>Участники Деревни Медовой</h2>
+      <div class="row" style="justify-content:space-between; flex-wrap:wrap">
+        <span id="greet"></span>
+        <button class="btn btn-ghost" data-action="logout">Выйти</button>
+      </div>
+      <div class="cards" id="cardsGrid"></div>
+    </div>
+  </section>
+
+  <!-- ======== КАРТОЧКА ПЕРСОНАЖА ======== -->
+  <section id="cardView" class="hidden">
+    <a class="back" href="#main" data-action="go-main">← Назад к участникам</a>
+    <div class="bigcard" id="bigCard"></div>
+  </section>
+
+  <!-- ======== ПАНЕЛЬ АДМИНА ======== -->
+  <section id="adminView" class="hidden">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between">
+        <h2>🔧 Панель админа</h2>
+        <button class="btn btn-ghost" data-action="logout">Выйти</button>
+      </div>
+      <button class="btn btn-red btn-big" id="drawBtn">🎁 Запустить жеребьёвку</button>
+      <div class="hint" id="drawHint">Загрузка…</div>
+      <div id="assignmentsBox" class="box hidden"><h4>Текущие пары</h4><div id="pairsList"></div></div>
+      <div class="draw-reset-row">
+        <label class="dr-switch">
+          <input type="checkbox" id="resetArm">
+          <span class="dr-slider"></span>
+          <span class="dr-label">Разблокировать отмену</span>
+        </label>
+        <button class="btn btn-red" id="drawResetBtn" disabled>🚫 Отменить жеребьёвку</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Игроки — редактирование</h2>
+      <div id="adminList"></div>
+    </div>
+  </section>
+
+
+    <!-- ======== ЧАТ УЧАСТНИКОВ ======== -->
+    <section id="chatSection" class="panel">
+      <h2>💬 Чат участников</h2>
+      <div class="chat-tabs">
+        <button type="button" class="chat-tab on" id="tabGeneral">💬 Общий</button>
+        <button type="button" class="chat-tab" id="tabPrivate">✉️ Личные</button>
+      </div>
+      <div id="chatMessages" class="chat-scroll"></div>
+      <div class="row" style="margin-top:10px">
+        <select id="chatTo" class="hidden"><option value="">Кому…</option></select>
+        <input id="chatInput" type="text" placeholder="Сообщение для всех…" maxlength="140">
+        <button class="btn" id="chatSendBtn" style="flex:0 0 auto">➤</button>
+      </div>
+      <div class="hint" id="chatHint">Сообщения видят все участники.</div>
+    </section>
+  </main>
+
+<footer>© Тайный Санта Деревни Медовой 🍯 С Новым годом!</footer>
+  <div style="text-align:center;padding:0 18px 14px;opacity:.75;font-size:.78rem;position:relative;z-index:2">Разработчик: Артюха</div><script>
+  const PLAYER_PASS = '123abc';
+  const ADMIN_LOGIN = 'admin';
+  const ADMIN_PASS  = 'admin';
+
+  const DEFAULT_ICON = '🍯';
+
+  // Видео-санта вместо эмодзи 🎅 в заголовке и баннере назначения.
+  // Файл santa.webm должен лежать в корне репозитория (рядом с santa.html).
+  // Если файла нет — покажется эмодзи из SANTA_EMOJI.
+  const SANTA_VIDEO = 'santa.webm';
+  const SANTA_EMOJI = '🎅';
+
+  const DEFAULT_PLAYERS = [
+    'Сергей','ТатьянОчка','Настя','Владюсик','Илья Лекарь','Андрюша',
+    'Алтух','Илья Родионов','Екатерина','Шоумен','Маруся',
+    'Анна Андреевна','Елена Редхед','Артюха'
+  ];
+
+  // Пути к фото игроков (файлы лежат в папке images репозитория).
+  // Имена ключей должны совпадать с DEFAULT_PLAYERS буква в букву.
+  // Если фото для кого-то нет — карточка покажет мёд 🍯
+  const playerAvatars = {
+    'Сергей': 'images/player_sergey.jpg',
+    'ТатьянОчка': 'images/player_tatiana.jpg',
+    'Настя': 'images/player_nastia.jpg',
+    'Владюсик': 'images/player_vlad.jpg',
+    'Илья Лекарь': 'images/player_ilya.jpg',
+    'Андрюша': 'images/player_andryusha.jpg',
+    'Алтух': 'images/player_altuh.jpg',
+    'Илья Родионов': 'images/player_ilya_rodionov.jpg',
+    'Екатерина': 'images/player_ekaterina.jpg',
+    'Шоумен': 'images/player_showman.jpg',
+    'Маруся': 'images/player_marusya.jpg',
+    'Анна Андреевна': 'images/player_anna.jpg',
+    'Елена Редхед': 'images/player_elena.jpg',
+    'Артюха': 'images/player_artyukha.jpg'
+  };
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAiiHSTznqLooPONWfIdjZEP2hT0uyM_gc",
+    authDomain: "arbuziki-486c3.firebaseapp.com",
+    databaseURL: "https://arbuziki-486c3-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "arbuziki-486c3",
+    storageBucket: "arbuziki-486c3.firebasestorage.app",
+    messagingSenderId: "276432553648",
+    appId: "1:276432553648:web:60526496f71b10d5aedd75"
+  };
+
+  let players = {};
+  let draw = null;
+  let me = null;
+  let isAdmin = false;
+  let fb = null;
+
+  // идентификатор устройства: по нему понимаем, что игрок уже выбрал карточку
+  let deviceId = localStorage.getItem('santa-device');
+  if (!deviceId) {
+    deviceId = 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    localStorage.setItem('santa-device', deviceId);
+  }
+
+  // ==== Личный PIN-код: вход в свой профиль с разных устройств ====
+  function pinHash(pin) {
+    let h = 5381;
+    for (let i = 0; i < pin.length; i++) h = (h * 33 + pin.charCodeAt(i)) >>> 0;
+    return 'p' + h.toString(36);
+  }
+  function genPin() {
+    return String(Math.floor(1000 + Math.random() * 9000));
+  }
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  const linkify = s => String(s ?? '').replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+    .replace(/\bhttps?:\/\/[^\s<>"']+/gi, u => '<a href="' + u + '" target="_blank" rel="noopener" style="color:#ffd98a;text-decoration:underline">' + (u.length > 48 ? u.slice(0, 48) + '…' : u) + '</a>')
+    .replace(/\bwww\.[^\s<>"']+/gi, u => '<a href="https://' + u + '" target="_blank" rel="noopener" style="color:#ffd98a;text-decoration:underline">' + (u.length > 48 ? u.slice(0, 48) + '…' : u) + '</a>');
+
+  // Санта: видео, если файл есть; иначе — эмодзи
+  function santaHtml(inlineStyle) {
+    const st = inlineStyle ? `style="${inlineStyle}"` : '';
+    return `<video src="${esc(SANTA_VIDEO)}" autoplay loop muted playsinline
+      onerror="this.outerHTML='${SANTA_EMOJI}'" ${st}></video>`;
+  }
+
+  function saveMe(name){ localStorage.setItem('santa-me', name || ''); }
+  function loadMe(){ return localStorage.getItem('santa-me') || ''; }
+
+  const registeredNames = () => Object.keys(players).filter(n => players[n] && players[n].takenBy);
+
+  // мою карточку ищем по всем привязанным устройствам (owners), а не только по текущему
+  const myCard = () => Object.keys(players).find(n => players[n] && (
+    players[n].ownerId === deviceId ||
+    (players[n].owners && players[n].owners[deviceId])
+  )) || null;
+
+  // Слой фото: если есть файл из playerAvatars или URL от админа — фото на весь фон карточки.
+  // Если фото нет — мёд 🍯. Если файл по пути не нашёлся (404) — фото-слой убирается,
+  // карточка откатывается к светлому стилю с мёдом.
+  function iconHtml(p, name) {
+    const src = (name && playerAvatars[name]) || (p && p.avatar) || '';
+    if (!src) return `<div class="no-photo"><span class="emoji">🍯</span></div>`;
+    return `<div class="photo"><img src="${esc(src)}" alt="${esc(name || '')}" decoding="async"
+      onerror="var c=this.closest('.card,.bigcard'); if(c) c.classList.remove('has-photo'); this.parentNode.remove();"></div>`;
+  }
+
+  function dbSet(path, value) {
+    if (!fb) return alertOffline();
+    fb.set(fb.ref(path), value).catch(err => alert('Ошибка Firebase: ' + err.message));
+  }
+  function dbUpdate(path, patch) {
+    if (!fb) return alertOffline();
+    fb.update(fb.ref(path), patch).catch(err => alert('Ошибка Firebase: ' + err.message));
+  }
+  function dbRemove(path) {
+    if (!fb) return alertOffline();
+    fb.remove(fb.ref(path)).catch(err => alert('Ошибка Firebase: ' + err.message));
+  }
+  function alertOffline() {
+    alert('Нет соединения с Firebase — действие невозможно. Проверь интернет и обнови страницу.');
+  }
+
+  (function decor() {
+    const g = $('garland');
+    for (let i = 0; i < 40; i++) {
+      const b = document.createElement('div');
+      b.className = 'bulb';
+      g.appendChild(b);
+    }
+    for (let i = 0; i < 30; i++) {
+      const s = document.createElement('div');
+      s.className = 'snowflake';
+      s.textContent = '❄';
+      s.style.left = Math.random() * 100 + 'vw';
+      s.style.fontSize = (8 + Math.random() * 14) + 'px';
+      s.style.animationDuration = (6 + Math.random() * 10) + 's';
+      s.style.animationDelay = (-Math.random() * 10) + 's';
+      document.body.appendChild(s);
+    }
+    // вставляем видео-санту в шапку
+    $('santaVideoSlot').innerHTML = santaHtml();
+  })();
+
+  function go(view) {
+    ['authView','mainView','cardView','adminView'].forEach(v => $(v).classList.add('hidden'));
+    $(view).classList.remove('hidden');
+    window.scrollTo(0, 0);
+  }
+
+  function route() {
+    const h = location.hash;
+    if (isAdmin) { renderAdmin(); return go('adminView'); }
+    if (!me) { renderLoginSelect(); return go('authView'); }
+    if (h.startsWith('#/card/')) {
+      renderCard(decodeURIComponent(h.slice(7)));
+      return go('cardView');
+    }
+    renderMain();
+    go('mainView');
+  }
+  window.addEventListener('hashchange', route);
+
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-action]');
+    if (!t) return;
+    const a = t.dataset.action;
+    if (a === 'show-player-login') showLogin('player');
+    else if (a === 'show-admin-login') showLogin('admin');
+    else if (a === 'back-to-roles') showLogin(null);
+    else if (a === 'go-main') { location.hash = 'main'; route(); }
+    else if (a === 'logout') logout();
+    else if (a === 'select') selectCharacter(t.dataset.name);
+    else if (a === 'adm-save') adminSave(t.dataset.name);
+    else if (a === 'adm-unreg') adminUnregister(t.dataset.name);
+    else if (a === 'save-desc') saveField('desc');
+    else if (a === 'save-checklist') saveField('checklist');
+    else if (a === 'save-wishes') saveField('wishes');
+    else if (a === 'edit-desc') openEdit('desc');
+    else if (a === 'edit-checklist') openEdit('checklist');
+    else if (a === 'edit-wishes') openEdit('wishes');
+    else if (a === 'adm-save-card') adminSaveCard(t.dataset.name);
+    else if (a === 'adm-reset-pin') adminResetPin(t.dataset.name);
+  });
+
+  function showLogin(role) {
+    $('roleChoice').classList.toggle('hidden', !!role);
+    $('playerLoginForm').classList.toggle('hidden', role !== 'player');
+    $('adminLoginForm').classList.toggle('hidden', role !== 'admin');
+  }
+
+  // список для входа: свободные карточки + моя собственная (если есть)
+  function renderLoginSelect() {
+    showLogin(null);
+    const mine = myCard();
+    const opts = Object.keys(players).filter(n => {
+      const p = players[n];
+      if (mine) return n === mine;
+      return !p.ownerId || p.ownerId !== deviceId;
+    });
+    const sel = $('loginName');
+    sel.innerHTML = opts.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
+      || (mine ? '' : '<option value="">Все персонажи уже заняты</option>');
+  }
+
+  $('playerGoBtn').addEventListener('click', () => {
+    const name = $('loginName').value;
+    if (!name) return alert('Персонаж не выбран — возможно, все заняты или данные ещё не загрузились.');
+    if ($('loginPass').value !== PLAYER_PASS) return alert('Неверный пароль игрока!');
+
+    // защита от выбора второй карточки
+    const already = myCard();
+    if (already && already !== name)
+      return alert(`У тебя уже есть персонаж «${already}». Выбрать другой нельзя!`);
+
+    const p = players[name] || {};
+    const pinInput = ($('loginPin').value || '').replace(/\D/g, '');
+
+    // персонаж занят с другого устройства — нужен личный PIN
+    if (p.ownerId && p.ownerId !== deviceId) {
+      if (!p.pinHash) return alert('Этот персонаж уже занят другим игроком!');
+      if (pinHash(pinInput) !== p.pinHash)
+        return alert('Неверный PIN-код! Он выдаётся один раз при регистрации персонажа.');
+      const owners = Object.assign({}, p.owners || {}); owners[deviceId] = true;
+      dbUpdate('santa/players/' + name, { owners: owners });
+      me = name; saveMe(name); route();
+      return;
+    }
+
+    // свободная карточка или возврат на «своём» устройстве
+    const upd = { takenBy: name, ownerId: deviceId };
+    let showPin = null;
+    if (!p.pinHash) {
+      showPin = genPin();
+      upd.pinHash = pinHash(showPin);
+      upd.pin = showPin;
+    }
+    if (!(p.owners && p.owners[deviceId])) {
+      upd.owners = Object.assign({}, p.owners || {});
+      upd.owners[deviceId] = true;
+    }
+    dbUpdate('santa/players/' + name, upd);
+    if (showPin) setTimeout(() =>
+      alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. А ещё он всегда виден тебе в твоей карточке.'), 400);
+    me = name;
+    saveMe(name);
+    route();
+  });
+
+  $('adminGoBtn').addEventListener('click', () => {
+    if ($('admLogin').value.trim() !== ADMIN_LOGIN || $('admPass').value !== ADMIN_PASS)
+      return alert('Неверный логин или пароль админа!');
+    isAdmin = true;
+    localStorage.setItem('santa-admin', '1');
+    route();
+  });
+
+  function logout() {
+    if (me) dbRemove('santa/presence/' + me + '/' + deviceId);
+    me = null; isAdmin = false;
+    saveMe(''); localStorage.removeItem('santa-admin');
+    route();
+  }
+
+  $('drawBtn').addEventListener('click', () => {
+    const names = registeredNames();
+    if (names.length < 3)
+      return alert(`Зарегистрировано только ${names.length} игроков. Нужно минимум 3 зарегистрированных карточки!`);
+    const notReg = Object.keys(players).length - names.length;
+    let msg = `В жеребьёвке участвуют ${names.length} зарегистрированных игроков.`;
+    if (notReg > 0) msg += `\nНезарегистрированные карточки (${notReg}) не участвуют.`;
+    msg += '\nПровести жеребьёвку?';
+    if (!confirm(msg)) return;
+
+    let pairs = null;
+    for (let t = 0; t < 500 && !pairs; t++) {
+      const sh = names.slice();
+      for (let i = sh.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [sh[i], sh[j]] = [sh[j], sh[i]];
+      }
+      let ok = true;
+      for (let i = 0; i < names.length; i++) {
+        if (sh[i] === names[i]) { ok = false; break; }
+        const back = sh.indexOf(names[i]);
+        if (sh[back] === sh[i]) { ok = false; break; }
+      }
+      if (ok) pairs = sh;
+    }
+    if (!pairs) return alert('Не получилось составить пары без взаимных — попробуй ещё раз.');
+    const obj = {};
+    names.forEach((n, i) => obj[n] = pairs[i]);
+    dbSet('santa/draw', obj);
+    alert('Готово! Пары составлены среди зарегистрированных игроков. ' + SANTA_EMOJI);
+  });
+
+  // Отмена жеребьёвки: двойная защита — сначала тумблер, потом подтверждение
+  const resetArmEl = $('resetArm');
+  const resetBtnEl = $('drawResetBtn');
+  resetArmEl.addEventListener('change', () => {
+    if (resetArmEl.checked && !draw) {
+      resetArmEl.checked = false;
+      resetBtnEl.disabled = true;
+      return alert('Жеребьёвка ещё не проводилась — отменять нечего.');
+    }
+    resetBtnEl.disabled = !resetArmEl.checked;
+  });
+  resetBtnEl.addEventListener('click', () => {
+    if (resetBtnEl.disabled || !draw) return;
+    if (!confirm('Точно отменить жеребьёвку?\n\nВсе текущие пары будут удалены — игроки снова не будут знать, кому дарить. Действие необратимо.')) return;
+    dbRemove('santa/draw');
+    resetArmEl.checked = false;
+    resetBtnEl.disabled = true;
+    alert('Жеребьёвка отменена, пары сброшены.');
+  });
+
+  function renderMain() {
+    $('greet').innerHTML = `Привет, <a href="#/card/${encodeURIComponent(me)}" style="color:var(--gold);text-decoration:underline;cursor:pointer">${esc(me)}</a>! 🎄`;
+    const myRecipient = draw && draw[me];
+    const box = $('myAssignment');
+    if (myRecipient) {
+      box.classList.remove('hidden');
+      box.innerHTML = `${santaHtml('height:5.2em;border-radius:16px;')} Ты — Тайный Санта для <b>${esc(myRecipient)}</b>!
+        <br><a href="#/card/${encodeURIComponent(myRecipient)}">Открыть его карточку →</a>`;
+    } else {
+      box.classList.add('hidden');
+    }
+
+    // если карточка уже выбрана — больше никаких кнопок выбора
+    const alreadyHave = myCard();
+    $('cardsGrid').innerHTML = Object.keys(players).map(n => {
+      const p = players[n];
+      const taken = !!p.takenBy;
+      const mine = p.takenBy === me;
+      const hasPhoto = !!(playerAvatars[n] || (p && p.avatar));
+      const btn = mine
+        ? `<button class="btn" disabled>Это твой персонаж ✔</button>`
+        : taken
+          ? `<button class="btn" disabled>Занят</button>`
+          : alreadyHave
+            ? `<button class="btn" disabled title="Можно выбрать только одну карточку">🔒 Одна карточка на игрока</button>`
+            : `<button class="btn" data-action="select" data-name="${esc(n)}">Выбрать персонажа</button>`;
+      return `
+        <div class="card${hasPhoto ? ' has-photo' : ''}">
+          ${iconHtml(p, n)}
+          <div class="cbody">
+            <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a>${p.takenBy ? `<span class="pres-dot" data-pres="${esc(n)}"></span>` : ''}</h3>
+            <div class="desc">${esc(p.desc || 'Описание скоро появится…')}</div>
+            ${taken ? `<div class="taken">Персонаж выбран ${mine ? '(тобой)' : ''}</div>` : ''}
+            ${btn}
+          </div>
+        </div>`;
+    }).join('');
+    refreshDots();
+  }
+
+  function selectCharacter(name) {
+    if (players[name] && players[name].takenBy) return alert('Уже занят!');
+    // страховка: у игрока может быть только одна карточка
+    if (myCard() && myCard() !== name)
+      return alert(`У тебя уже есть персонаж «${myCard()}». Выбрать другой нельзя!`);
+    const p = players[name] || {};
+    // PIN создаётся при первой регистрации — так же, как в форме входа
+    const upd = { takenBy: name, ownerId: deviceId };
+    let showPin = null;
+    if (!p.pinHash) {
+      showPin = genPin();
+      upd.pinHash = pinHash(showPin);
+      upd.pin = showPin;
+    }
+    if (!(p.owners && p.owners[deviceId])) {
+      upd.owners = Object.assign({}, p.owners || {});
+      upd.owners[deviceId] = true;
+    }
+    dbUpdate('santa/players/' + name, upd);
+    if (showPin) setTimeout(() =>
+      alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. А ещё он всегда виден тебе в твоей карточке.'), 400);
+    else
+      alert(`Персонаж «${name}» теперь твой! 🍯`);
+  }
+
+  // Редактируемые блоки карточки: кнопка переключается Сохранить ↔ Отменить.
+  // «Отменить» возвращает к правке с последним сохранённым текстом — неотправленное стирается.
+  let editState = {};
+  function editBox(icon, title, field, placeholder) {
+    const p = players[me] || {};
+    const val = p[field] || '';
+    if (editState[field] !== false) {
+      // режим правки: по умолчанию и после нажатия «Отменить»
+      return `
+        <div class="box">
+          <h4>${icon} ${title}</h4>
+          <textarea id="edt-${field}" maxlength="2000" placeholder="${placeholder}">${esc(val)}</textarea>
+          <div class="row" style="margin-top:8px">
+            <button class="btn" data-action="save-${field}">💾 Сохранить</button>
+          </div>
+        </div>`;
+    }
+    // после сохранения: текст виден, кнопка — «Отменить»
+    const shown = val.trim() ? linkify(val) : '<i>Пока пусто…</i>';
+    return `
+      <div class="box">
+        <h4>${icon} ${title}</h4>
+        <div class="box-view">${shown}</div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn btn-ghost" data-action="edit-${field}">↩️ Отменить</button>
+        </div>
+      </div>`;
+  }
+
+  function renderCard(name) {
+    const p = players[name];
+    if (!p) { $('bigCard').innerHTML = '<div class="cbody"><h2>Персонаж не найден</h2></div>'; return; }
+
+    const isMe = name === me;
+    const amHisSanta = draw && draw[me] === name;
+    const canSee = isMe || isAdmin || amHisSanta;
+    const hasPhoto = !!(playerAvatars[name] || (p && p.avatar));
+    $('bigCard').classList.toggle('has-photo', hasPhoto);
+
+    const view = (val, empty) => (val || '').trim() ? linkify(val) : `<i>${empty}</i>`;
+    const aboutBox = `<div class="box"><h4>✨ О себе</h4><div class="box-view">${view(p.desc, 'Пока пусто…')}</div></div>`;
+    let boxes = '';
+    if (canSee) {
+      boxes = `
+        <div class="boxes-grid">
+          ${isMe
+            ? editBox('✨', 'О себе', 'desc', 'Пара слов о себе — это увидят все.')
+            : aboutBox}
+          ${isMe
+            ? editBox('📝', 'Чек-лист', 'checklist', 'Что купить и что не забыть…')
+            : `<div class="box"><h4>📝 Чек-лист</h4><div class="box-view">${view(p.checklist, 'Пока пусто…')}</div></div>`}
+          ${isMe
+            ? editBox('🎁', 'Пожелания', 'wishes', 'Что ты хочешь получить в подарок…')
+            : `<div class="box"><h4>🎁 Пожелания</h4><div class="box-view">${view(p.wishes, 'Пока пусто…')}</div></div>`}
+        </div>`;
+    } else if (!draw) {
+      boxes = `
+        <div class="boxes-grid">
+          ${aboutBox}
+          <div class="box"><h4>🔒 Тайна</h4>Чек-лист и пожелания увидит только твой Тайный Санта после жеребьёвки.</div>
+        </div>`;
+    } else {
+      boxes = `
+        <div class="boxes-grid">
+          ${aboutBox}
+          <div class="box"><h4>🔒 Тайна</h4>Чек-лист и пожелания видит только Тайный Санта этого игрока.</div>
+        </div>`;
+    }
+
+    let adminControls = '';
+    if (isAdmin) {
+      adminControls = `
+        <div class="box" style="border-color:#b71c1c">
+          <h4>🔧 Админ: редактирование</h4>
+          <label>Ссылка на аватар (URL фото)</label>
+          <input id="admAva" value="${esc(p.avatar || '')}" placeholder="https://.../photo.jpg">
+          <label>Описание игрока</label>
+          <textarea id="admDesc">${esc(p.desc || '')}</textarea>
+          <div class="row" style="margin-top:10px">
+            <button class="btn" data-action="adm-save-card" data-name="${esc(name)}">Сохранить</button>
+            ${p.takenBy
+              ? `<button class="btn btn-red" data-action="adm-unreg" data-name="${esc(name)}">🔓 Снять регистрацию</button>`
+              : `<span class="hint">Игрок ещё не зарегистрирован</span>`}
+          </div>
+        </div>`;
+    }
+
+    $('bigCard').innerHTML = `
+      ${iconHtml(p, name)}
+      <div class="cbody">
+        <h2>${esc(name)} ${isMe ? '(это ты!)' : ''}${p.takenBy ? ` <span class="pres-dot" data-pres="${esc(name)}"></span>` : ''}</h2>
+        ${isMe && p.pin ? `<div class="pin-badge">🔑 Твой PIN-код: <b>${esc(String(p.pin))}</b> — виден только тебе</div>` : ''}
+        ${boxes}
+        ${adminControls}
+      </div>`;
+    refreshDots();
+  }
+
+  function saveField(field) {
+    const el = $('edt-' + field);
+    if (!el) return;
+    dbUpdate('santa/players/' + me, { [field]: el.value });
+    editState[field] = false;
+    renderCard(me);
+  }
+  function openEdit(field) {
+    editState[field] = true;
+    renderCard(me);
+  }
+  function adminSaveCard(name) {
+    dbUpdate('santa/players/' + name, { avatar: $('admAva').value.trim(), desc: $('admDesc').value.trim() });
+    alert('Сохранено!');
+  }
+
+  function renderAdmin() {
+    const regCount = registeredNames().length;
+    $('drawHint').textContent =
+      `Зарегистрировано игроков: ${regCount} из ${Object.keys(players).length}. ` +
+      `Жеребьёвка идёт только между зарегистрированными карточками.`;
+
+    $('adminList').innerHTML = Object.keys(players).map(n => {
+      const p = players[n];
+      return `
+        <div class="admrow">
+          <div><b>${esc(n)}</b><br><span style="font-size:.8rem">${p.takenBy ? 'зарегистрирован' : 'не зарегистрирован'}</span></div>
+          <div><input placeholder="URL аватара" data-ava="${esc(n)}" value="${esc(p.avatar || '')}"></div>
+          <div><input placeholder="Описание" data-desc="${esc(n)}" value="${esc(p.desc || '')}"></div>
+          <button class="btn" data-action="adm-save" data-name="${esc(n)}">Сохранить</button>
+          ${p.takenBy
+            ? `<button class="btn" data-action="adm-reset-pin" data-name="${esc(n)}">🔑 Сбросить PIN</button>
+               <button class="btn btn-red" data-action="adm-unreg" data-name="${esc(n)}">🔓 Снять рег-ю</button>`
+            : ''}
+        </div>`;
+    }).join('');
+
+    const pairsBox = $('assignmentsBox');
+    if (draw) {
+      pairsBox.classList.remove('hidden');
+      $('pairsList').innerHTML = Object.keys(draw)
+        .map(s => `${esc(s)} → <b>${esc(draw[s])}</b>`).join('<br>');
+    } else {
+      pairsBox.classList.add('hidden');
+    }
+  }
+
+  function adminSave(name) {
+    dbUpdate('santa/players/' + name, {
+      avatar: document.querySelector(`[data-ava="${CSS.escape(name)}"]`).value.trim(),
+      desc:   document.querySelector(`[data-desc="${CSS.escape(name)}"]`).value.trim()
+    });
+    alert('Сохранено!');
+  }
+
+  // снять регистрацию: карточка остаётся, но игрок освобождается и может выбрать заново
+  function adminUnregister(name) {
+    if (!confirm(`Снять регистрацию с «${name}»? Игрок сможет выбрать персонажа заново.`)) return;
+    dbUpdate('santa/players/' + name, { takenBy: null, ownerId: null, pinHash: null, pin: null, owners: null });
+  }
+
+  // выдать игроку новый PIN-код (если он его потерял)
+  function adminResetPin(name) {
+    if (!confirm(`Выдать новый PIN-код игроку «${name}»? Старый код перестанет работать, привязанные устройства сохранятся.`)) return;
+    const pin = genPin();
+    dbUpdate('santa/players/' + name, { pinHash: pinHash(pin), pin: pin });
+    alert('Новый PIN-код для «' + name + '»: ' + pin + '\n\nПередай его игроку лично — при следующем входе с нового устройства он введёт этот код.');
+  }
+
+  (async function initFirebase() {
+    try {
+      const appMod = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');
+      const dbMod  = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js');
+      const app = appMod.initializeApp(firebaseConfig);
+      const db = dbMod.getDatabase(app);
+
+      fb = {
+        ref: path => dbMod.ref(db, path),
+        set: dbMod.set,
+        update: dbMod.update,
+        remove: dbMod.remove,
+        onValue: dbMod.onValue,
+        onDisconnect: dbMod.onDisconnect
+      };
+
+      dbMod.onValue(fb.ref('santa/players'), snap => {
+        const val = snap.val();
+        if (!val) {
+          // база пуста — создаём весь список
+          DEFAULT_PLAYERS.forEach(n =>
+            dbMod.set(fb.ref('santa/players/' + n), { desc: '', avatar: '', takenBy: null, ownerId: null }));
+          return;
+        }
+        // добавляем недостающих игроков (например, нового Артюху), не трогая существующих
+        DEFAULT_PLAYERS.forEach(n => {
+          if (!val[n]) dbMod.set(fb.ref('santa/players/' + n), { desc: '', avatar: '', takenBy: null, ownerId: null });
+        });
+
+        players = val;
+
+        if (draw) {
+          const stillReg = registeredNames();
+          const valid = Object.keys(draw).every(s => stillReg.includes(s) && stillReg.includes(draw[s]));
+          if (!valid) {
+            draw = null;
+            dbSet('santa/draw', null);
+          }
+        }
+
+        me = loadMe();
+        if (me && (!players[me] || (players[me].ownerId !== deviceId && !(players[me].owners && players[me].owners[deviceId])))) {
+          me = ''; saveMe('');
+        }
+        route();
+      }, err => {
+        console.error(err);
+        $('offlineBanner').style.display = 'block';
+      });
+
+      dbMod.onValue(fb.ref('santa/draw'), snap => {
+        draw = snap.val();
+        route();
+      });
+
+    } catch (err) {
+      console.error('Firebase недоступен:', err);
+      $('offlineBanner').style.display = 'block';
+      route();
+    }
+  })();  // ================== ЧАТ УЧАСТНИКОВ (Firebase, виден всем) ==================
+  let chatLast = null;
+
+  let chatMode = 'general';
+
+  // ==== Непрочитанные личные: видно, не заходя во вкладку ====
+  // Считаются только сообщения, адресованные тебе. Отметка «прочитано» — по времени
+  // последнего открытия вкладки «Личные», переживает перезагрузку страницы.
+  const seenKey = () => 'santa-seen-' + (me || 'guest');
+  function seenTs() { return Number(localStorage.getItem(seenKey()) || 0); }
+  function markAllRead() { localStorage.setItem(seenKey(), String(Date.now())); }
+
+  // список непрочитанных личных: (ts, ключ) сообщения мне позже отметки прочтения
+  function unreadList() {
+    return Object.entries(chatLast || {})
+      .map(kv => ({ k: kv[0], ...kv[1] }))
+      .filter(m => m.text && m.to && m.to === me && (m.ts || 0) > seenTs())
+      .sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  }
+
+  // список адресатов для личных сообщений — зарегистрированные игроки, кроме себя
+  function chatRecipients() {
+    const sel = $('chatTo');
+    if (!sel) return;
+    const cur = sel.value;
+    const reg = registeredNames().filter(n => n !== me);
+    sel.innerHTML = '<option value="">Кому…</option>' +
+      reg.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    if (cur) sel.value = cur;
+  }
+
+  // какие сообщения видны в текущей вкладке
+  function chatVisible(m) {
+    if (chatMode === 'general') return !m.to;
+    return !!m.to && (m.from === me || m.to === me || isAdmin);
+  }
+
+  // красный бейдж с числом непрочитанных на вкладке «Личные»
+  function refreshUnreadBadge() {
+    const btn = $('tabPrivate');
+    if (!btn) return;
+    const n = unreadList().length;
+    btn.innerHTML = n ? `✉️ Личные <span class="unread-badge">${n}</span>` : '✉️ Личные';
+  }
+
+  function chatRender(list) {
+    const box = $('chatMessages');
+    if (!box) return;
+    chatRecipients();
+    refreshUnreadBadge();
+    const msgs = Object.entries(list || {})
+      .map(kv => ({ k: kv[0], ...kv[1] }))
+      .filter(m => m.text)
+      .filter(chatVisible)
+      .sort((a, b) => (a.ts || 0) - (b.ts || 0))
+      .slice(-150);
+    // плашка-уведомление прямо в общем чате: видно, не заходя во вкладку «Личные»
+    let notify = '';
+    if (chatMode === 'general') {
+      const unread = unreadList();
+      if (unread.length) {
+        const last = unread[unread.length - 1];
+        notify = `<div class="chat-notify" id="chatNotify" title="Открыть личные">✉️ Новых личных: ${unread.length}. Последнее от ${esc(last.from || last.name || 'Гость')}: «${esc(String(last.text || '').slice(0, 60))}» — нажми, чтобы прочитать</div>`;
+      }
+    }
+    const inner = notify + (msgs.length
+      ? msgs.map(m => `
+        <div class="chat-msg${m.to ? ' priv' : ''}">
+          <div class="chat-meta">
+            ${m.to
+              ? `<span class="to-whom">${esc(m.from || m.name || 'Гость')} → ${esc(m.to)}</span>`
+              : esc(m.name || 'Гость')}
+            · ${new Date(m.ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            ${isAdmin ? `<button class="chat-del" data-del="${esc(m.k)}" title="Удалить сообщение">✕</button>` : ''}
+          </div>
+          <div class="chat-text">${linkify(m.text)}</div>
+        </div>`).join('')
+      : `<div class="chat-meta">${chatMode === 'general' ? 'Пока пусто — напиши первым! 🎄' : 'Личных сообщений пока нет.'}</div>`);
+    // если читатель прокрутил чат вверх — не уносим его вниз принудительно
+    const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+    box.innerHTML = inner;
+    if (atBottom) box.scrollTop = box.scrollHeight;
+  }
+
+  function setChatMode(mode) {
+    chatMode = mode;
+    if (mode === 'private') markAllRead(); // открыл вкладку — всё прочитано
+    $('tabGeneral').classList.toggle('on', mode === 'general');
+    $('tabPrivate').classList.toggle('on', mode === 'private');
+    $('chatTo').classList.toggle('hidden', mode !== 'private');
+    $('chatInput').placeholder = mode === 'private' ? 'Личное сообщение…' : 'Сообщение для всех…';
+    $('chatHint').textContent = mode === 'private'
+      ? 'Личные сообщения видите только вы и адресат.'
+      : 'Сообщения видят все участники.';
+    refreshUnreadBadge();
+    if (chatLast !== null) chatRender(chatLast);
+  }
+
+  function chatSend() {
+    const input = $('chatInput');
+    const text = (input.value || '').trim();
+    if (!text) return;
+    const who = isAdmin ? 'Админ' : (me || 'Гость');
+    const msg = { name: who, from: who, text: text, ts: Date.now() };
+    if (chatMode === 'private') {
+      if (!me) return alert('Чтобы писать лично, войди под своим персонажем.');
+      const to = $('chatTo').value;
+      if (!to) return alert('Выбери, кому пишешь, в списке над полем ввода.');
+      msg.to = to;
+    }
+    dbSet('santa/chat/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7), msg);
+    input.value = '';
+  }
+
+  $('tabGeneral').addEventListener('click', () => setChatMode('general'));
+  $('tabPrivate').addEventListener('click', () => setChatMode('private'));
+
+  // клик по плашке-уведомлению открывает вкладку «Личные»
+  document.addEventListener('click', e => {
+    if (e.target.closest('#chatNotify')) setChatMode('private');
+  });
+
+  $('chatSendBtn').addEventListener('click', chatSend);
+  $('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') chatSend(); });
+
+  document.addEventListener('click', e => {
+    const d = e.target.closest('.chat-del');
+    if (!d || !isAdmin) return;
+    if (!confirm('Удалить это сообщение?')) return;
+    dbRemove('santa/chat/' + d.dataset.del);
+  });
+
+  // перерисовка чата при смене экрана (чтобы ✕ админа и плашка появились сразу)
+  route = (function (orig) {
+    return function () { orig(); if (chatLast !== null) chatRender(chatLast); };
+  })(route);
+
+  // подписка на чат: ждём, пока Firebase поднимется
+  (function chatSub() {
+    if (fb) {
+      fb.onValue(fb.ref('santa/chat'), snap => {
+        chatLast = snap.val() || {};
+        chatRender(chatLast);
+      });
+    } else {
+      setTimeout(chatSub, 300);
+    }
+  })();
+
+  // ==== Онлайн-статус (зелёные/красные кружки) ====
+  let presMap = {};
+  function isOnline(n) {
+    const devs = presMap[n];
+    if (!devs) return false;
+    return Object.keys(devs).some(k => devs[k] && devs[k].t && (Date.now() - devs[k].t < 60000));
+  }
+  function refreshDots() {
+    document.querySelectorAll('.pres-dot').forEach(el => {
+      el.classList.toggle('on', isOnline(el.dataset.pres));
+    });
+  }
+  let lastPing = 0, pingArmed = false;
+  function pingNow() {
+    if (!me || !fb) return;
+    lastPing = Date.now();
+    const path = 'santa/presence/' + me + '/' + deviceId;
+    try { dbSet(path, { t: lastPing }); } catch (e) {}
+    if (!pingArmed) {
+      pingArmed = true;
+      try { fb.onDisconnect(fb.ref(path)).remove(); } catch (e) {}
+    }
+  }
+  setInterval(() => { if (me && Date.now() - lastPing > 25000) pingNow(); }, 5000);
+  setInterval(refreshDots, 15000);
+  function leavePresence() {
+    try { if (me && fb) fb.remove(fb.ref('santa/presence/' + me + '/' + deviceId)); } catch (e) {}
+  }
+  window.addEventListener('pagehide', leavePresence);
+  window.addEventListener('beforeunload', leavePresence);
+  (function presSub() {
+    if (fb) {
+      fb.onValue(fb.ref('santa/presence'), snap => {
+        presMap = snap.val() || {};
+        refreshDots();
+      });
+    } else setTimeout(presSub, 300);
+  })();
+  route();
+</script>
+
+</body>
 </html>
