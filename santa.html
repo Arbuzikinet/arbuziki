@@ -771,7 +771,7 @@
     else if (a === 'adm-reset-pin') adminResetPin(t.dataset.name);
     else if (a === 'excl-save') saveExclusions();
     else if (a === 'excl-clear') clearExclusions();
-    else if (a === 'excl-edit') { editState.excl = true; renderExcl(); }
+    else if (a === 'excl-edit') { localStorage.removeItem('santa-excl-view'); editState.excl = true; renderExcl(); }
   });
 
   function showLogin(role) {
@@ -882,6 +882,7 @@
     dbSet('santa/excl', clean);
     excl = clean;
     editState.excl = false;
+    localStorage.setItem('santa-excl-view', '1');
     renderExcl();
     alert('Исключения сохранены — следующая жеребьёвка их учтёт.');
   }
@@ -890,6 +891,7 @@
     dbSet('santa/excl', null);
     excl = '';
     editState.excl = false;
+    localStorage.setItem('santa-excl-view', '1');
     renderExcl();
     alert('Исключения удалены.');
   }
@@ -897,10 +899,13 @@
   // Блок исключений: та же схема «Сохранить ↔ Отменить», что у полей карточки.
   // После сохранения правила показываются текстом, кнопка «↩️ Отменить»
   // возвращает в режим правки с последними сохранёнными значениями.
+  // режим просмотра исключений сохраняется после выхода из админа и перезагрузки страницы
+  function exclViewMode() { return localStorage.getItem('santa-excl-view') === '1'; }
+
   function renderExcl() {
     const box = $('exclBox');
     if (!box) return;
-    if (editState.excl !== false) {
+    if (!exclViewMode()) {
       box.innerHTML = `
         <textarea id="exclText" rows="4" placeholder="Сергей, Маруся&#10;Илья Лекарь, Настя">${esc(excl)}</textarea>
         <div class="row" style="margin-top:10px">
@@ -1079,7 +1084,7 @@
         </div>`;
     }
     // после сохранения: текст виден, кнопка — «Отменить»
-  const shown = val.trim() ? (field === 'checklist' ? checklistView(val) : linkify(val)) : '<i>Пока пусто…</i>';
+    const shown = val.trim() ? (field === 'checklist' ? checklistView(val) : linkify(val)) : '<i>Пока пусто…</i>';
     return `
       <div class="box">
         <h4>${icon} ${title}</h4>
@@ -1291,7 +1296,7 @@
 
       dbMod.onValue(fb.ref('santa/excl'), snap => {
         excl = snap.val() || '';
-        if (editState.excl === false) { renderExcl(); return; }
+        if (exclViewMode()) { renderExcl(); return; }
         const ta = $('exclText');
         if (ta && document.activeElement !== ta) ta.value = excl;
       });
@@ -1504,7 +1509,7 @@
   }
   updatePrivBadge();
 
-// ==== Онлайн-статус (зелёные/красные кружки) ====
+  // ==== Онлайн-статус (зелёные/красные кружки) ====
   let presMap = {};
   function isOnline(n) {
     const devs = presMap[n];
