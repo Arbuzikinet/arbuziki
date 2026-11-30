@@ -348,6 +348,20 @@
     cursor: pointer; font-size: .75rem; padding: 0 4px; margin-left: 6px;
     line-height: 1;
   }
+  .chat-tabs { display: flex; gap: 8px; margin-bottom: 8px; }
+  .chat-tab {
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.3);
+    color: #fff; border-radius: 20px; padding: 4px 12px; font-size: .8rem; cursor: pointer;
+  }
+  .chat-tab.on { background: var(--gold); color: #4a0d0d; border-color: var(--gold); font-weight: 600; }
+  #chatTo { width: auto; flex: 0 0 auto; max-width: 190px; }
+  .chat-msg.priv .chat-text { background: rgba(77,182,172,.16); border: 1px solid rgba(77,182,172,.4); }
+  .chat-msg.priv .chat-meta .to-whom { color: #80deea; }
+
+  /* --- Карточка: аккуратные блоки (о себе, чек-лист, пожелания) --- */
+  .boxes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-top: 4px; }
+  .boxes-grid .box { margin-top: 0; }
+  .box-view { line-height: 1.5; }
   @media (max-width: 600px) {
     .chat-scroll { height: 110px; font-size: .78rem; }
   }
@@ -361,13 +375,10 @@
   .dr-switch input:checked + .dr-slider { background: #c0392b; border-color: #c0392b; }
   .dr-switch input:checked + .dr-slider::after { left: 21px; }
   #drawResetBtn[disabled] { opacity: .45; cursor: not-allowed; }
-
-  /* онлайн-статус и плашка PIN */
-  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:7px;vertical-align:middle}
-  .dot.on{background:#2e7d32;box-shadow:0 0 4px rgba(46,125,50,.7)}
-  .dot.off{background:#c62828}
-  .pin-badge{margin:6px 0 2px;padding:8px 12px;background:#fff8e1;border:1px solid #f0c94a;border-radius:10px;font-size:.9rem}
-  .pin-badge b{font-size:1.05rem;letter-spacing:2px}
+  .pres-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-left: 6px; background: #c0392b; vertical-align: middle; box-shadow: 0 0 0 2px rgba(255,255,255,.6); }
+  .pres-dot.on { background: #2e7d32; }
+  .pin-badge { margin: 6px 0 2px; padding: 8px 12px; border: 1px dashed #b8860b; background: #fff3c4; color: #5b4200; border-radius: 10px; font-size: .95rem; }
+  .pin-badge b { color: #b03030; letter-spacing: 2px; }
 </style>
 </head>
 <body>
@@ -470,11 +481,17 @@
     <!-- ======== ЧАТ УЧАСТНИКОВ ======== -->
     <section id="chatSection" class="panel">
       <h2>💬 Чат участников</h2>
+      <div class="chat-tabs">
+        <button type="button" class="chat-tab on" id="tabGeneral">💬 Общий</button>
+        <button type="button" class="chat-tab" id="tabPrivate">✉️ Личные</button>
+      </div>
       <div id="chatMessages" class="chat-scroll"></div>
       <div class="row" style="margin-top:10px">
-        <input id="chatInput" type="text" placeholder="Сообщение…" maxlength="140">
+        <select id="chatTo" class="hidden"><option value="">Кому…</option></select>
+        <input id="chatInput" type="text" placeholder="Сообщение для всех…" maxlength="140">
         <button class="btn" id="chatSendBtn" style="flex:0 0 auto">➤</button>
       </div>
+      <div class="hint" id="chatHint">Сообщения видят все участники.</div>
     </section>
   </main>
 
@@ -575,7 +592,7 @@
   const registeredNames = () => Object.keys(players).filter(n => players[n] && players[n].takenBy);
 
   // мою карточку ищем по идентификатору устройства
-  const myCard = () => Object.keys(players).find(n => players[n] && (players[n].ownerId === deviceId || (players[n].owners && players[n].owners[deviceId]))) || null;
+  const myCard = () => Object.keys(players).find(n => players[n] && players[n].ownerId === deviceId) || null;
 
   // Слой фото: если есть файл из playerAvatars или URL от админа — фото на весь фон карточки.
   // Если фото нет — мёд 🍯. Если файл по пути не нашёлся (404) — фото-слой убирается,
@@ -586,8 +603,6 @@
     return `<div class="photo"><img src="${esc(src)}" alt="${esc(name || '')}"
       onerror="var c=this.closest('.card,.bigcard'); if(c) c.classList.remove('has-photo'); this.parentNode.remove();"></div>`;
   }
-
-  const dotHtml = n => `<span class="dot off" data-dot="${esc(n)}"></span>`;
 
   function dbSet(path, value) {
     if (!fb) return alertOffline();
@@ -657,8 +672,12 @@
     else if (a === 'select') selectCharacter(t.dataset.name);
     else if (a === 'adm-save') adminSave(t.dataset.name);
     else if (a === 'adm-unreg') adminUnregister(t.dataset.name);
-    else if (a === 'save-ckl') saveCkl();
-    else if (a === 'save-wsh') saveWsh();
+    else if (a === 'save-desc') saveField('desc');
+    else if (a === 'save-checklist') saveField('checklist');
+    else if (a === 'save-wishes') saveField('wishes');
+    else if (a === 'edit-desc') openEdit('desc');
+    else if (a === 'edit-checklist') openEdit('checklist');
+    else if (a === 'edit-wishes') openEdit('wishes');
     else if (a === 'adm-save-card') adminSaveCard(t.dataset.name);
     else if (a === 'adm-reset-pin') adminResetPin(t.dataset.name);
   });
@@ -669,21 +688,17 @@
     $('adminLoginForm').classList.toggle('hidden', role !== 'admin');
   }
 
-  // список для входа: свободные карточки + моя собственная + занятые с PIN (вход с другого устройства)
+  // список для входа: свободные карточки + моя собственная (если есть)
   function renderLoginSelect() {
     showLogin(null);
     const mine = myCard();
     const opts = Object.keys(players).filter(n => {
       const p = players[n];
       if (mine) return n === mine;
-      return !p.ownerId || !!p.pinHash;
+      return !p.ownerId || p.ownerId !== deviceId;
     });
     const sel = $('loginName');
-    sel.innerHTML = opts.map(n => {
-      const p = players[n] || {};
-      const busy = p.ownerId && p.ownerId !== deviceId;
-      return `<option value="${esc(n)}">${busy ? '🔒 ' : ''}${esc(n)}${busy ? ' — вход по PIN' : ''}</option>`;
-    }).join('')
+    sel.innerHTML = opts.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
       || (mine ? '' : '<option value="">Все персонажи уже заняты</option>');
   }
 
@@ -725,7 +740,7 @@
     }
     dbUpdate('santa/players/' + name, upd);
     if (showPin) setTimeout(() =>
-      alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. Он также виден тебе в твоей карточке.'), 400);
+      alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. А ещё он всегда виден тебе в твоей карточке.'), 400);
     me = name;
     saveMe(name);
     route();
@@ -740,7 +755,7 @@
   });
 
   function logout() {
-    stopPresence();
+    if (me) dbRemove('santa/presence/' + me + '/' + deviceId);
     me = null; isAdmin = false;
     saveMe(''); localStorage.removeItem('santa-admin');
     route();
@@ -828,13 +843,14 @@
         <div class="card${hasPhoto ? ' has-photo' : ''}">
           ${iconHtml(p, n)}
           <div class="cbody">
-            <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a>${p.takenBy ? dotHtml(n) : ''}</h3>
+            <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a>${p.takenBy ? `<span class="pres-dot" data-pres="${esc(n)}"></span>` : ''}</h3>
             <div class="desc">${esc(p.desc || 'Описание скоро появится…')}</div>
             ${taken ? `<div class="taken">Персонаж выбран ${mine ? '(тобой)' : ''}</div>` : ''}
             ${btn}
           </div>
         </div>`;
     }).join('');
+    refreshDots();
   }
 
   function selectCharacter(name) {
@@ -843,6 +859,7 @@
     if (myCard() && myCard() !== name)
       return alert(`У тебя уже есть персонаж «${myCard()}». Выбрать другой нельзя!`);
     const p = players[name] || {};
+    // PIN создаётся при первой регистрации — так же, как в форме входа
     const upd = { takenBy: name, ownerId: deviceId };
     let showPin = null;
     if (!p.pinHash) {
@@ -856,9 +873,38 @@
     }
     dbUpdate('santa/players/' + name, upd);
     if (showPin) setTimeout(() =>
-      alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. Он также виден тебе в твоей карточке.'), 400);
+      alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. А ещё он всегда виден тебе в твоей карточке.'), 400);
     else
       alert(`Персонаж «${name}» теперь твой! 🍯`);
+  }
+
+  // Редактируемые блоки карточки: кнопка переключается Сохранить ↔ Отменить.
+  // «Отменить» возвращает к правке с последним сохранённым текстом — неотправленное стирается.
+  let editState = {};
+  function editBox(icon, title, field, placeholder) {
+    const p = players[me] || {};
+    const val = p[field] || '';
+    if (editState[field] !== false) {
+      // режим правки: по умолчанию и после нажатия «Отменить»
+      return `
+        <div class="box">
+          <h4>${icon} ${title}</h4>
+          <textarea id="edt-${field}" maxlength="2000" placeholder="${placeholder}">${esc(val)}</textarea>
+          <div class="row" style="margin-top:8px">
+            <button class="btn" data-action="save-${field}">💾 Сохранить</button>
+          </div>
+        </div>`;
+    }
+    // после сохранения: текст виден, кнопка — «Отменить»
+    const shown = val.trim() ? linkify(val) : '<i>Пока пусто…</i>';
+    return `
+      <div class="box">
+        <h4>${icon} ${title}</h4>
+        <div class="box-view">${shown}</div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn btn-ghost" data-action="edit-${field}">↩️ Отменить</button>
+        </div>
+      </div>`;
   }
 
   function renderCard(name) {
@@ -871,27 +917,34 @@
     const hasPhoto = !!(playerAvatars[name] || (p && p.avatar));
     $('bigCard').classList.toggle('has-photo', hasPhoto);
 
+    const view = (val, empty) => (val || '').trim() ? linkify(val) : `<i>${empty}</i>`;
+    const aboutBox = `<div class="box"><h4>✨ О себе</h4><div class="box-view">${view(p.desc, 'Пока пусто…')}</div></div>`;
     let boxes = '';
     if (canSee) {
       boxes = `
-        <div class="box">
-          <h4>📝 Чек-лист</h4>
+        <div class="boxes-grid">
           ${isMe
-            ? `<textarea id="cklEdit" maxlength="2000">${esc(p.checklist || '')}</textarea>
-               <button class="btn" style="margin-top:8px" data-action="save-ckl" data-name="${esc(name)}">Сохранить чек-лист</button>`
-            : linkify(p.checklist || 'Пока пусто…')}
-        </div>
-        <div class="box">
-          <h4>🎁 Пожелания</h4>
+            ? editBox('✨', 'О себе', 'desc', 'Пара слов о себе — это увидят все.')
+            : aboutBox}
           ${isMe
-            ? `<textarea id="wshEdit" maxlength="2000">${esc(p.wishes || '')}</textarea>
-               <button class="btn" style="margin-top:8px" data-action="save-wsh" data-name="${esc(name)}">Сохранить пожелания</button>`
-            : linkify(p.wishes || 'Пока пусто…')}
+            ? editBox('📝', 'Чек-лист', 'checklist', 'Что купить и что не забыть…')
+            : `<div class="box"><h4>📝 Чек-лист</h4><div class="box-view">${view(p.checklist, 'Пока пусто…')}</div></div>`}
+          ${isMe
+            ? editBox('🎁', 'Пожелания', 'wishes', 'Что ты хочешь получить в подарок…')
+            : `<div class="box"><h4>🎁 Пожелания</h4><div class="box-view">${view(p.wishes, 'Пока пусто…')}</div></div>`}
         </div>`;
     } else if (!draw) {
-      boxes = `<div class="box"><h4>🔒 Тайна</h4>Чек-лист и пожелания увидит только твой Тайный Санта после жеребьёвки.</div>`;
+      boxes = `
+        <div class="boxes-grid">
+          ${aboutBox}
+          <div class="box"><h4>🔒 Тайна</h4>Чек-лист и пожелания увидит только твой Тайный Санта после жеребьёвки.</div>
+        </div>`;
     } else {
-      boxes = `<div class="box"><h4>🔒 Тайна</h4>Чек-лист и пожелания видит только Тайный Санта этого игрока.</div>`;
+      boxes = `
+        <div class="boxes-grid">
+          ${aboutBox}
+          <div class="box"><h4>🔒 Тайна</h4>Чек-лист и пожелания видит только Тайный Санта этого игрока.</div>
+        </div>`;
     }
 
     let adminControls = '';
@@ -915,16 +968,25 @@
     $('bigCard').innerHTML = `
       ${iconHtml(p, name)}
       <div class="cbody">
-        <h2>${esc(name)} ${isMe ? '(это ты!)' : ''}${p.takenBy ? dotHtml(name) : ''}</h2>
-        ${isMe && p.pin ? `<div class="pin-badge">🔑 Твой PIN-код: <b>${esc(p.pin)}</b> — виден только тебе</div>` : ''}
-        <p>${esc(p.desc || 'Описание скоро появится…')}</p>
+        <h2>${esc(name)} ${isMe ? '(это ты!)' : ''}${p.takenBy ? ` <span class="pres-dot" data-pres="${esc(name)}"></span>` : ''}</h2>
+        ${isMe && p.pin ? `<div class="pin-badge">🔑 Твой PIN-код: <b>${esc(String(p.pin))}</b> — виден только тебе</div>` : ''}
         ${boxes}
         ${adminControls}
       </div>`;
+    refreshDots();
   }
 
-  function saveCkl() { dbUpdate('santa/players/' + me, { checklist: $('cklEdit').value }); alert('Чек-лист сохранён!'); }
-  function saveWsh() { dbUpdate('santa/players/' + me, { wishes: $('wshEdit').value }); alert('Пожелания сохранены!'); }
+  function saveField(field) {
+    const el = $('edt-' + field);
+    if (!el) return;
+    dbUpdate('santa/players/' + me, { [field]: el.value });
+    editState[field] = false;
+    renderCard(me);
+  }
+  function openEdit(field) {
+    editState[field] = true;
+    renderCard(me);
+  }
   function adminSaveCard(name) {
     dbUpdate('santa/players/' + name, { avatar: $('admAva').value.trim(), desc: $('admDesc').value.trim() });
     alert('Сохранено!');
@@ -995,8 +1057,8 @@
         set: dbMod.set,
         update: dbMod.update,
         remove: dbMod.remove,
-        onDisconnect: dbMod.onDisconnect,
-        onValue: dbMod.onValue
+        onValue: dbMod.onValue,
+        onDisconnect: dbMod.onDisconnect
       };
 
       dbMod.onValue(fb.ref('santa/players'), snap => {
@@ -1049,25 +1111,61 @@
   // ================== ЧАТ УЧАСТНИКОВ (Firebase, виден всем) ==================
   let chatLast = null;
 
+  let chatMode = 'general';
+
+  // список адресатов для личных сообщений — зарегистрированные игроки, кроме себя
+  function chatRecipients() {
+    const sel = $('chatTo');
+    if (!sel) return;
+    const cur = sel.value;
+    const reg = registeredNames().filter(n => n !== me);
+    sel.innerHTML = '<option value="">Кому…</option>' +
+      reg.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    if (cur) sel.value = cur;
+  }
+
+  // какие сообщения видны в текущей вкладке
+  function chatVisible(m) {
+    if (chatMode === 'general') return !m.to;
+    return !!m.to && (m.from === me || m.to === me || isAdmin);
+  }
+
   function chatRender(list) {
     const box = $('chatMessages');
     if (!box) return;
+    chatRecipients();
     const msgs = Object.entries(list || {})
       .map(kv => ({ k: kv[0], ...kv[1] }))
       .filter(m => m.text)
+      .filter(chatVisible)
       .sort((a, b) => (a.ts || 0) - (b.ts || 0))
       .slice(-150);
     box.innerHTML = msgs.length
       ? msgs.map(m => `
-        <div class="chat-msg">
+        <div class="chat-msg${m.to ? ' priv' : ''}">
           <div class="chat-meta">
-            ${esc(m.name || 'Гость')} · ${new Date(m.ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            ${m.to
+              ? `<span class="to-whom">${esc(m.from || m.name || 'Гость')} → ${esc(m.to)}</span>`
+              : esc(m.name || 'Гость')}
+            · ${new Date(m.ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             ${isAdmin ? `<button class="chat-del" data-del="${esc(m.k)}" title="Удалить сообщение">✕</button>` : ''}
           </div>
           <div class="chat-text">${linkify(m.text)}</div>
         </div>`).join('')
-      : '<div class="chat-meta">Пока пусто — напиши первым! 🎄</div>';
+      : `<div class="chat-meta">${chatMode === 'general' ? 'Пока пусто — напиши первым! 🎄' : 'Личных сообщений пока нет.'}</div>`;
     box.scrollTop = box.scrollHeight;
+  }
+
+  function setChatMode(mode) {
+    chatMode = mode;
+    $('tabGeneral').classList.toggle('on', mode === 'general');
+    $('tabPrivate').classList.toggle('on', mode === 'private');
+    $('chatTo').classList.toggle('hidden', mode !== 'private');
+    $('chatInput').placeholder = mode === 'private' ? 'Личное сообщение…' : 'Сообщение для всех…';
+    $('chatHint').textContent = mode === 'private'
+      ? 'Личные сообщения видите только вы и адресат.'
+      : 'Сообщения видят все участники.';
+    if (chatLast !== null) chatRender(chatLast);
   }
 
   function chatSend() {
@@ -1075,10 +1173,19 @@
     const text = (input.value || '').trim();
     if (!text) return;
     const who = isAdmin ? 'Админ' : (me || 'Гость');
-    dbSet('santa/chat/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-      { name: who, text: text, ts: Date.now() });
+    const msg = { name: who, from: who, text: text, ts: Date.now() };
+    if (chatMode === 'private') {
+      if (!me) return alert('Чтобы писать лично, войди под своим персонажем.');
+      const to = $('chatTo').value;
+      if (!to) return alert('Выбери, кому пишешь, в списке над полем ввода.');
+      msg.to = to;
+    }
+    dbSet('santa/chat/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7), msg);
     input.value = '';
   }
+
+  $('tabGeneral').addEventListener('click', () => setChatMode('general'));
+  $('tabPrivate').addEventListener('click', () => setChatMode('private'));
 
   $('chatSendBtn').addEventListener('click', chatSend);
   $('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') chatSend(); });
@@ -1090,51 +1197,9 @@
     dbRemove('santa/chat/' + d.dataset.del);
   });
 
-  // ============ ОНЛАЙН-СТАТУСЫ (зелёный/красный кружки) ============
-  var presenceData = null;
-
-  function onlineOf(name) {
-    if (!presenceData || !presenceData[name]) return false;
-    const now = Date.now();
-    return Object.values(presenceData[name]).some(v => v && now - (v.t || 0) < 60000);
-  }
-  function refreshDots() {
-    document.querySelectorAll('[data-dot]').forEach(el => {
-      el.className = 'dot ' + (onlineOf(el.dataset.dot) ? 'on' : 'off');
-    });
-  }
-
-  var presenceTimer = null;
-  function startPresence() {
-    if (!me || !fb || presenceTimer) return;
-    const path = 'santa/presence/' + me + '/' + deviceId;
-    const beat = () => dbSet(path, { t: Date.now() });
-    try { fb.onDisconnect(fb.ref(path)).remove(); } catch (e) {}
-    beat();
-    presenceTimer = setInterval(beat, 25000);
-  }
-  function stopPresence() {
-    if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
-    if (me && fb) dbRemove('santa/presence/' + me + '/' + deviceId);
-  }
-
-  (function presenceSub() {
-    if (fb) {
-      fb.onValue(fb.ref('santa/presence'), snap => {
-        presenceData = snap.val() || {};
-        refreshDots();
-      });
-    } else {
-      setTimeout(presenceSub, 300);
-    }
-  })();
-
-  window.addEventListener('pagehide', stopPresence);
-  window.addEventListener('beforeunload', stopPresence);
-
   // перерисовка чата при смене экрана (чтобы ✕ админа появились сразу)
   route = (function (orig) {
-    return function () { orig(); startPresence(); if (chatLast !== null) chatRender(chatLast); };
+    return function () { orig(); if (chatLast !== null) chatRender(chatLast); };
   })(route);
 
   // подписка на чат: ждём, пока Firebase поднимется
@@ -1148,7 +1213,45 @@
       setTimeout(chatSub, 300);
     }
   })();
-route();
+// ==== Онлайн-статус (зелёные/красные кружки) ====
+  let presMap = {};
+  function isOnline(n) {
+    const devs = presMap[n];
+    if (!devs) return false;
+    return Object.keys(devs).some(k => devs[k] && devs[k].t && (Date.now() - devs[k].t < 60000));
+  }
+  function refreshDots() {
+    document.querySelectorAll('.pres-dot').forEach(el => {
+      el.classList.toggle('on', isOnline(el.dataset.pres));
+    });
+  }
+  let lastPing = 0, pingArmed = false;
+  function pingNow() {
+    if (!me || !fb) return;
+    lastPing = Date.now();
+    const path = 'santa/presence/' + me + '/' + deviceId;
+    try { dbSet(path, { t: lastPing }); } catch (e) {}
+    if (!pingArmed) {
+      pingArmed = true;
+      try { fb.onDisconnect(fb.ref(path)).remove(); } catch (e) {}
+    }
+  }
+  setInterval(() => { if (me && Date.now() - lastPing > 25000) pingNow(); }, 5000);
+  setInterval(refreshDots, 15000);
+  function leavePresence() {
+    try { if (me && fb) fb.remove(fb.ref('santa/presence/' + me + '/' + deviceId)); } catch (e) {}
+  }
+  window.addEventListener('pagehide', leavePresence);
+  window.addEventListener('beforeunload', leavePresence);
+  (function presSub() {
+    if (fb) {
+      fb.onValue(fb.ref('santa/presence'), snap => {
+        presMap = snap.val() || {};
+        refreshDots();
+      });
+    } else setTimeout(presSub, 300);
+  })();
+  route();
 </script>
 
 </body>
