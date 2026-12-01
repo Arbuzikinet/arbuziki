@@ -820,7 +820,8 @@
       </div>
       <button class="btn btn-red btn-big" id="drawBtn">🎁 Запустить жеребьёвку</button>
       <div class="hint" id="drawHint">Загрузка…</div>
-      <div id="assignmentsBox" class="box hidden"><h4>Текущие пары</h4><div id="pairsList"></div></div><div id="rolesBox" class="box hidden" style="margin-top:10px"><h4>🎭 Роли мини-игры</h4><div id="rolesList"></div></div>
+      <div id="assignmentsBox" class="box hidden"><h4>Текущие пары</h4><div id="pairsList"></div></div>
+      <div id="gameRolesBox" class="box hidden"><h4>🎭 Роли мини-игры</h4><div id="gameRolesList"></div></div>
       <div class="draw-reset-row">
         <label class="dr-switch">
           <input type="checkbox" id="resetArm">
@@ -1183,8 +1184,10 @@
       onerror="this.outerHTML='${SANTA_EMOJI}'" ${st}>`;
   }
 
-  function saveMe(name){ localStorage.setItem('santa-me', name || ''); }
+  function saveMe(name){ localStorage.setItem('santa-me', name || ''); if (name) localStorage.setItem('santa-fav', name); }
   function loadMe(){ return localStorage.getItem('santa-me') || ''; }
+  // память устройства: какой персонаж закреплён за тобой навсегда (не сбрасывается выходом)
+  function loadFav(){ return localStorage.getItem('santa-fav') || ''; }
 
   const registeredNames = () => Object.keys(players).filter(n => players[n] && players[n].takenBy);
 
@@ -1334,17 +1337,24 @@
   function renderLoginSelect() {
     showLogin(null);
     const mine = myCard();
+    const saved = loadFav();
     const names = Object.keys(players);
     const sel = $('loginName');
-    sel.innerHTML = names.map(n => {
+    let html = '<option value="">\u2014 выбери персонажа \u2014</option>';
+    html += names.map(n => {
       const p = players[n] || {};
-      const takenByOther = p.ownerId && p.ownerId !== deviceId;
-      const isMine = mine && n === mine;
+      const isMine = (mine && n === mine) || (saved === n && (p.ownerId === deviceId || (p.owners && p.owners[deviceId])));
+      const takenByOther = (p.ownerId && p.ownerId !== deviceId && !(p.owners && p.owners[deviceId])) && !isMine;
       let label = esc(n);
       if (takenByOther) label = '\ud83d\udd12 ' + label + ' \u2014 Занят, вход по PIN';
       else if (isMine) label = label + ' \u2014 это твой персонаж';
       return `<option value="${esc(n)}">${label}</option>`;
-    }).join('') || '<option value="">Персонажи ещё загружаются…</option>';
+    }).join('');
+    if (!names.length) html += '<option value="">Персонажи ещё загружаются\u2026</option>';
+    sel.innerHTML = html;
+    // подставляем своего персонажа (закреплённого за устройством), иначе пусто
+    const pick = mine || saved;
+    sel.value = (pick && players[pick]) ? pick : '';
     updateLoginNote();
   }
 
@@ -1414,7 +1424,7 @@
   function logout() {
     if (me) dbRemove('santa/presence/' + me + '/' + deviceId);
     me = null; isAdmin = false;
-    saveMe(''); localStorage.removeItem('santa-admin');
+    saveMe(''); localStorage.removeItem('santa-admin'); // santa-fav НЕ трогаем — персонаж запомнен на устройстве
     route();
   }
 
@@ -1818,19 +1828,18 @@
       pairsBox.classList.add('hidden');
     }
 
-    // Роли мини-игры видит только админ
-    const rolesBox = $('rolesBox');
+    const rolesBox = $('gameRolesBox');
     if (rolesBox) {
-      if (game && game.santa && game.grinch) {
+      if (draw && game && game.santa && game.grinch) {
         rolesBox.classList.remove('hidden');
-        let rh = '🎅 Санта: <b>' + esc(game.santa) + '</b><br>😈 Гринч: <b>' + esc(game.grinch) + '</b>';
+        let txt = '\ud83c\udf85 Санта: <b>' + esc(game.santa) + '</b><br>\ud83d\ude08 Гринч: <b>' + esc(game.grinch) + '</b>';
         if (game.done) {
-          if (game.winner === 'grinch') rh += '<br>🏁 Гринч нашёл Санту — победил ' + esc(game.grinch) + ' 💎';
-          else if (game.winner === 'villagers') rh += '<br>🏁 Гринч найден — победа за ' + esc(game.finder) + ' 👑';
+          if (game.winner === 'grinch') txt += '<br><span class="hint">Гринч нашёл Санту — победа Гринча \ud83d\udc8e</span>';
+          else if (game.winner === 'villagers') txt += '<br><span class="hint">Гринч найден — победа жителей \ud83d\udc51' + (game.finder ? ': ' + esc(game.finder) : '') + '</span>';
         } else {
-          rh += '<br><span style="opacity:.7">Пока никто не выиграл</span>';
+          txt += '<br><span class="hint">Игра ещё идёт \u2014 победителя нет</span>';
         }
-        rolesBox.innerHTML = rh;
+        $('gameRolesList').innerHTML = txt;
       } else {
         rolesBox.classList.add('hidden');
       }
@@ -1872,13 +1881,22 @@
     if (!r || !r.type)
       return `<span class="react-zone empty" data-action="react-choose" data-react="${esc(name)}" title="Поставить сердце или какашку">＋</span>`;
     const voted = r.voters && (r.voters[me] || (isAdmin && r.voters['Админ']));
-    return `<span class="react-zone ${r.type === 'heart' ? 'heart' : 'poop'}${voted ? ' voted' : ''}" data-action="react-vote" data-react="${esc(name)}" title="${voted ? 'Ты уже проголосовал' : 'Плюсануть'}"><span class="react-emoji">${r.type === 'heart' ? '❤️' : '💩'}</span><span class="react-count">${r.count || 0}</span></span>`;
+    return `<span class="react-zone ${r.type === 'heart' ? 'heart' : 'poop'}${voted ? ' voted' : ''}" data-action="react-vote" data-react="${esc(name)}" title="${voted ? 'Твой голос — нажми ещё раз, чтобы убрать' : 'Плюсануть'}"><span class="react-emoji">${r.type === 'heart' ? '❤️' : '💩'}</span><span class="react-count">${r.count || 0}</span></span>`;
   }
   function reactVote(name) {
     if (!me) return alert('Сначала войди в игру!');
     const r = (reactions || {})[name];
     if (!r || !r.type) return reactChoose(name);
-    if (r.voters && (r.voters[me] || (isAdmin && r.voters['Админ']))) return alert('Ты уже проголосовал 🙂');
+    const voted = r.voters && (r.voters[me] || (isAdmin && r.voters['Админ']));
+    if (voted) {
+      // отжимаем свой голос: убрал — счётчик уменьшился, можно потом поставить другой
+      const voters = Object.assign({}, r.voters || {});
+      delete voters[me];
+      delete voters['Админ'];
+      const cnt = (r.count || 1) - 1;
+      if (cnt <= 0) return dbRemove('santa/react/' + name); // никого не осталось — реакция исчезает
+      return dbUpdate('santa/react/' + name, { type: r.type, count: cnt, voters: voters });
+    }
     const voters = Object.assign({}, r.voters || {});
     voters[me] = true;
     dbUpdate('santa/react/' + name, { type: r.type, count: (r.count || 0) + 1, voters: voters });
