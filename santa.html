@@ -144,31 +144,41 @@
   .sa-vol {
     -webkit-appearance: none;
     appearance: none;
-    width: 58px; height: 4px;
-    border-radius: 2px;
-    background: linear-gradient(to right, var(--gold) 80%, rgba(255,255,255,.25) 80%);
+    width: 58px; height: 14px;
+    background: transparent;
     outline: none;
     cursor: pointer;
+    --vol: 80%;
+  }
+  .sa-vol::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--gold) var(--vol), rgba(255,255,255,.25) var(--vol));
   }
   .sa-vol::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 11px; height: 11px;
+    width: 10px; height: 10px;
+    margin-top: -3px;
     border-radius: 50%;
     background: var(--gold);
-    border: 2px solid #4a0d0d;
-    box-shadow: 0 0 6px rgba(255,213,79,.75);
+    border: 1.5px solid #4a0d0d;
+    box-shadow: 0 0 5px rgba(255,213,79,.7);
     cursor: pointer;
+  }
+  .sa-vol::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--gold) var(--vol), rgba(255,255,255,.25) var(--vol));
   }
   .sa-vol::-moz-range-thumb {
-    width: 11px; height: 11px;
+    width: 10px; height: 10px;
     border-radius: 50%;
     background: var(--gold);
-    border: 2px solid #4a0d0d;
-    box-shadow: 0 0 6px rgba(255,213,79,.75);
+    border: 1.5px solid #4a0d0d;
+    box-shadow: 0 0 5px rgba(255,213,79,.7);
     cursor: pointer;
   }
-  .sa-vol::-moz-range-track { background: transparent; }
   .sa-bar {
     flex: 1;
     min-width: 60px;
@@ -861,6 +871,8 @@
       s = Math.max(0, Math.floor(s || 0));
       return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     };
+    const fillEls = q('.sa-fill');
+    const volEls  = q('.sa-vol');
     let tracks = [];
     let cur = 0;
     let shown = false;
@@ -883,6 +895,8 @@
     // Второй Audio: предзагружает следующую песню в кэш, чтобы переключение было мгновенным
     const cacheAudio = new Audio();
     cacheAudio.preload = 'auto';
+    const cachePrev = new Audio();
+    cachePrev.preload = 'auto';
     try { audio.preload = 'auto'; } catch (e) {}
     function loadTrack() {
       updateTrack(); // название показываем сразу, не ждём загрузку
@@ -893,6 +907,8 @@
       if (tracks.length < 2) return;
       const next = tracks[(cur + 1) % tracks.length];
       if (!cacheAudio.src || cacheAudio.src.indexOf(next) === -1) cacheAudio.src = next;
+      const prev = tracks[(cur - 1 + tracks.length) % tracks.length];
+      if (!cachePrev.src || cachePrev.src.indexOf(prev) === -1) cachePrev.src = prev;
     }
     function nextTrack(auto) {
       if (!tracks.length) return;
@@ -930,8 +946,9 @@
         loadTrack();
       } else return; // плеер не показывается
       try { audio.volume = 0.8; } catch (e) {}
-      audio.addEventListener('play',  () => setPlay(false));
-      audio.addEventListener('pause', () => setPlay(true));
+      let intent = false;
+      audio.addEventListener('play',  () => { intent = true;  setPlay(false); });
+      audio.addEventListener('pause', () => { intent = false; setPlay(true); });
       // Плей / пауза — все кнопки play (телефон и компьютер)
       q('.sa-play').forEach(b => b.addEventListener('click', () => {
         if (audio.paused) audio.play().catch(() => {});
@@ -949,24 +966,29 @@
       // Прогресс — во все полоски сразу
       audio.addEventListener('timeupdate', () => {
         const p = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
-        q('.sa-fill').forEach(f => f.style.width = p + '%');
+        fillEls.forEach(f => f.style.width = p + '%');
       });
       // Песня кончилась — сразу следующая, по кругу
       audio.addEventListener('ended', () => nextTrack(true));
       // Битый файл — молча перескакиваем; сломались все — прячем плеер
       audio.addEventListener('error', () => {
-        if (tracks.length > 1) nextTrack(false);
+        if (tracks.length > 1) {
+          // перескакиваем и, если радио играло — продолжаем играть
+          cur = (cur + 1) % tracks.length;
+          loadTrack();
+          if (intent) audio.play().catch(() => {});
+        }
         else { [slotRow, pill, mobRadio].forEach(el => { if (el) el.classList.add('hidden'); }); }
       });
       // Громкость: жёлтая заливка и синхронизация ползунков (телефон + пилюля)
       function paintVol(v) {
         const p = Number(v.value) || 0;
-        v.style.background = 'linear-gradient(to right, var(--gold) ' + p + '%, rgba(255,255,255,.25) ' + p + '%)';
+        v.style.setProperty('--vol', p + '%');
       }
       function setAllVol(val) {
-        q('.sa-vol').forEach(v => { v.value = val; paintVol(v); });
+        volEls.forEach(v => { v.value = val; paintVol(v); });
       }
-      q('.sa-vol').forEach(v => {
+      volEls.forEach(v => {
         paintVol(v);
         v.addEventListener('input', () => {
           try { audio.volume = v.value / 100; } catch (e) {}
