@@ -1117,8 +1117,14 @@
 
   const registeredNames = () => Object.keys(players).filter(n => players[n] && players[n].takenBy);
 
-  // мою карточку ищем по идентификатору устройства
-  const myCard = () => Object.keys(players).find(n => players[n] && (players[n].ownerId === deviceId || (players[n].owners && players[n].owners[deviceId]))) || null;
+  // мою карточку ищем по идентификатору устройства ИЛИ по списку owners (вход по PIN с других устройств)
+  const isMyCard = n => {
+    const p = players[n];
+    if (!p) return false;
+    if (p.ownerId === deviceId) return true;
+    return !!(p.owners && p.owners[deviceId]);
+  };
+  const myCard = () => Object.keys(players).find(isMyCard) || null;
 
   // Слой фото: если есть файл из playerAvatars или URL от админа — фото на весь фон карточки.
   // Если фото нет — мёд 🍯. Если файл по пути не нашёлся (404) — фото-слой убирается,
@@ -1251,21 +1257,29 @@
     $('adminLoginForm').classList.toggle('hidden', role !== 'admin');
   }
 
-  // список для входа: свободные карточки + моя собственная (если есть)
+  // список для входа: пустое окно по умолчанию, свободные карточки + моя собственная (если есть)
   function renderLoginSelect() {
     showLogin(null);
     const mine = myCard();
     const names = Object.keys(players);
     const sel = $('loginName');
-    sel.innerHTML = names.map(n => {
+    // персонаж, закреплённый за этим устройством, — подставляем сам
+    const remembered = localStorage.getItem('santa-device-card') || '';
+    const rp = players[remembered] || null;
+    const rememberedOk = !!(rp && (rp.ownerId === deviceId || (rp.owners && rp.owners[deviceId])));
+    let html = '<option value="">&mdash; выбери персонажа &mdash;</option>';
+    if (!names.length) html = '<option value="">Персонажи ещё загружаются…</option>';
+    html += names.map(n => {
       const p = players[n] || {};
-      const takenByOther = p.ownerId && p.ownerId !== deviceId;
-      const isMine = mine && n === mine;
+      const isMine = (mine && n === mine) || (rememberedOk && n === remembered);
+      const takenByOther = p.ownerId && p.ownerId !== deviceId && !(p.owners && p.owners[deviceId]);
       let label = esc(n);
       if (takenByOther) label = '\ud83d\udd12 ' + label + ' \u2014 Занят, вход по PIN';
       else if (isMine) label = label + ' \u2014 это твой персонаж';
       return `<option value="${esc(n)}">${label}</option>`;
-    }).join('') || '<option value="">Персонажи ещё загружаются…</option>';
+    }).join('');
+    sel.innerHTML = html;
+    sel.value = rememberedOk ? remembered : '';
     updateLoginNote();
   }
 
@@ -1275,7 +1289,7 @@
     const note = $('loginTakenNote');
     if (!sel || !note) return;
     const p = players[sel.value] || {};
-    const takenByOther = p.ownerId && p.ownerId !== deviceId;
+    const takenByOther = p.ownerId && p.ownerId !== deviceId && !(p.owners && p.owners[deviceId]);
     note.classList.toggle('hidden', !takenByOther);
   }
   document.getElementById('loginName').addEventListener('change', updateLoginNote);
@@ -1293,19 +1307,23 @@
     const p = players[name] || {};
     const pinInput = ($('loginPin').value || '').replace(/\D/g, '');
 
-    // персонаж занят с другого устройства — нужен личный PIN (если это устройство ещё не подтверждено)
+    // персонаж занят с другого устройства (нашего в owners нет) — нужен личный PIN
     if (p.ownerId && p.ownerId !== deviceId && !(p.owners && p.owners[deviceId])) {
       if (!p.pinHash) return alert('Этот персонаж уже занят другим игроком!');
       if (pinHash(pinInput) !== p.pinHash)
         return alert('Неверный PIN-код! Он выдаётся один раз при регистрации персонажа.');
       const owners = Object.assign({}, p.owners || {}); owners[deviceId] = true;
       dbUpdate('santa/players/' + name, { owners: owners });
-      me = name; saveMe(name); route();
+      me = name; saveMe(name);
+      localStorage.setItem('santa-device-card', name); // запоминаем на устройстве навсегда
+      route();
       return;
     }
 
     // свободная карточка или возврат на «своём» устройстве
-    const upd = { takenBy: name, ownerId: deviceId };
+    const upd = { takenBy: name };
+    // ownerId не перезаписываем: карточка остаётся закреплённой за тем устройством, где её завели
+    if (!p.ownerId) upd.ownerId = deviceId;
     let showPin = null;
     if (!p.pinHash) {
       showPin = genPin();
@@ -1321,6 +1339,7 @@
       alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. А ещё он всегда виден тебе в твоей карточке.'), 400);
     me = name;
     saveMe(name);
+    localStorage.setItem('santa-device-card', name); // запоминаем на устройстве навсегда
     route();
   });
 
@@ -1551,6 +1570,7 @@
       alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. А ещё он всегда виден тебе в твоей карточке.'), 400);
     else
       alert(`Персонаж «${name}» теперь твой! 🍯`);
+    localStorage.setItem('santa-device-card', name); // запоминаем на устройстве навсегда
   }
 
   // Редактируемые блоки карточки: кнопка переключается Сохранить ↔ Отменить.
