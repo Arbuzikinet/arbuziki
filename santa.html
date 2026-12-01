@@ -144,8 +144,8 @@
   .sa-vol {
     -webkit-appearance: none;
     appearance: none;
-    width: 58px; height: 6px;
-    border-radius: 3px;
+    width: 58px; height: 4px;
+    border-radius: 2px;
     background: linear-gradient(to right, var(--gold) 80%, rgba(255,255,255,.25) 80%);
     outline: none;
     cursor: pointer;
@@ -153,7 +153,7 @@
   .sa-vol::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 13px; height: 13px;
+    width: 11px; height: 11px;
     border-radius: 50%;
     background: var(--gold);
     border: 2px solid #4a0d0d;
@@ -161,7 +161,7 @@
     cursor: pointer;
   }
   .sa-vol::-moz-range-thumb {
-    width: 13px; height: 13px;
+    width: 11px; height: 11px;
     border-radius: 50%;
     background: var(--gold);
     border: 2px solid #4a0d0d;
@@ -864,10 +864,8 @@
     let tracks = [];
     let cur = 0;
     let shown = false;
-    const trackName = t => t.split('/').pop().replace(/\.(mp3|m4a|ogg|wav)$/i, '').replace(/[-_]+/g, ' ').trim();
     function updateTrack() {
-      const label = '📻 Радио Медовая' + (tracks.length > 1 ? ' — ' + trackName(tracks[cur]) : '');
-      q('.sa-trackname').forEach(el => el.textContent = label);
+      q('.sa-trackname').forEach(el => el.textContent = '📻 Радио Медовая');
     }
     function setPlay(paused) { q('.sa-play').forEach(b => b.textContent = paused ? '▶' : '⏸'); }
     function showPlayer() {
@@ -898,16 +896,19 @@
     }
     function nextTrack(auto) {
       if (!tracks.length) return;
+      // ВАЖНО: факт "играло или нет" фиксируем ДО смены src —
+      // присвоение src само ставит плеер на паузу, проверка после уже не сработает
+      const wasPlaying = !audio.paused || auto;
       cur = (cur + 1) % tracks.length;
       loadTrack();
-      // Главное: если играло — новая песня играет сама, без повторного нажатия ▶
-      if (auto || !audio.paused) audio.play().catch(() => {});
+      if (wasPlaying) audio.play().catch(() => {});
     }
     function prevTrack() {
       if (!tracks.length) return;
+      const wasPlaying = !audio.paused;
       cur = (cur - 1 + tracks.length) % tracks.length;
       loadTrack();
-      if (!audio.paused) audio.play().catch(() => {});
+      if (wasPlaying) audio.play().catch(() => {});
     }
     (async function buildPlaylist() {
       // track1.mp3, track2.mp3... без пропусков. Плеер появляется после первой песни,
