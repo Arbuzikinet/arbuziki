@@ -692,6 +692,7 @@
     <div id="playerLoginForm" class="hidden">
       <label>Выбери свободного персонажа (или свой, если уже выбран тобой)</label>
       <select id="loginName"><option value="">Загрузка…</option></select>
+      <div class="hint">🔒 Занятые персонажи отмечены замком — войти в них можно только с личным PIN-кодом. Свободные — просто выбирай.</div>
       <label>Пароль игрока</label>
       <input id="loginPass" type="password" placeholder="Пароль">
       <label>Личный PIN-код (нужен только при входе со своего персонажа с другого устройства)</label>
@@ -1250,17 +1251,19 @@
     $('adminLoginForm').classList.toggle('hidden', role !== 'admin');
   }
 
-  // список для входа: свободные карточки + моя собственная (если есть)
+  // список для входа: свободные, занятые с замком 🔒 (вход по PIN) и моя карточка
   function renderLoginSelect() {
     showLogin(null);
     const mine = myCard();
-    const opts = Object.keys(players).filter(n => {
-      const p = players[n];
-      if (mine) return n === mine;
-      return !p.ownerId || p.ownerId !== deviceId;
-    });
+    const opts = Object.keys(players).map(n => {
+      const p = players[n] || {};
+      if (mine) return n === mine ? { v: n, t: esc(n) + ' — это твой персонаж' } : null;
+      if (p.ownerId && p.ownerId !== deviceId)
+        return { v: n, t: '🔒 ' + esc(n) + ' — вход по PIN' };
+      return { v: n, t: esc(n) };
+    }).filter(Boolean);
     const sel = $('loginName');
-    sel.innerHTML = opts.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
+    sel.innerHTML = opts.map(o => `<option value="${o.v}">${o.t}</option>`).join('')
       || (mine ? '' : '<option value="">Все персонажи уже заняты</option>');
   }
 
