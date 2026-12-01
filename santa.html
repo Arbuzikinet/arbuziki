@@ -448,6 +448,32 @@
   }
   #msgToast.show { transform: translate(-50%, 0); }
   #msgToast .toast-text { opacity: .9; display: block; margin-top: 2px; word-break: break-word; }
+  /* Пасхалка шоумена */
+  .easter-link { cursor: pointer; }
+  .easter-link:hover { filter: brightness(1.1); }
+  #easterOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: radial-gradient(circle at 50% 0%, #c62828 0%, #8e0000 45%, #4a0d0d 100%);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 20px 16px 40px;
+    text-align: center;
+  }
+  #easterOverlay.hidden { display: none; }
+  #easterOverlay h2 { font-size: 1.6rem; margin-top: 6px; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  #easterOverlay p { opacity: .92; max-width: 520px; }
+  #easterOverlay video {
+    width: min(92vw, 560px);
+    max-height: 60vh;
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.5);
+    background: #000;
+  }
 </style>
 </head>
 <body>
@@ -746,13 +772,10 @@
     $('santaVideoSlot').innerHTML = santaHtml();
   })();
 
-  let shownView = null;
   function go(view) {
     ['authView','mainView','cardView','adminView'].forEach(v => $(v).classList.add('hidden'));
     $(view).classList.remove('hidden');
-    // скроллим наверх только при смене экрана, а не при перерисовке того же экрана
-    if (shownView !== view) window.scrollTo(0, 0);
-    shownView = view;
+    window.scrollTo(0, 0);
   }
 
   function route() {
@@ -791,8 +814,25 @@
     else if (a === 'excl-save') saveExclusions();
     else if (a === 'excl-clear') clearExclusions();
     else if (a === 'excl-edit') { localStorage.removeItem('santa-excl-view'); editState.excl = true; renderExcl(); }
+    else if (a === 'easter-egg') openEaster();
+    else if (a === 'easter-close') closeEaster();
   });
 
+  function openEaster() {
+    const ov = $('easterOverlay');
+    const v = $('easterVideo');
+    if (!ov || !v) return;
+    ov.classList.remove('hidden');
+    try { v.currentTime = 0; } catch (e) {}
+    const pr = v.play();
+    if (pr && pr.catch) pr.catch(() => {});
+  }
+  function closeEaster() {
+    const ov = $('easterOverlay');
+    const v = $('easterVideo');
+    if (v) { try { v.pause(); } catch (e) {} }
+    if (ov) ov.classList.add('hidden');
+  }
   function showLogin(role) {
     $('roleChoice').classList.toggle('hidden', !!role);
     $('playerLoginForm').classList.toggle('hidden', role !== 'player');
@@ -1088,20 +1128,10 @@
   // Редактируемые блоки карточки: кнопка переключается Сохранить ↔ Отменить.
   // «Отменить» возвращает к правке с последним сохранённым текстом — неотправленное стирается.
   let editState = {};
-  // какие поля карточки показывать в режиме просмотра («Отменить») — переживает перезагрузку страницы
-  function viewFields() { try { return JSON.parse(localStorage.getItem('santa-edit-view') || '{}') || {}; } catch (e) { return {}; } }
-  function setEditView(field, isView) {
-    try {
-      const s = viewFields();
-      if (isView) s[field] = 1; else delete s[field];
-      localStorage.setItem('santa-edit-view', JSON.stringify(s));
-    } catch (e) {}
-  }
-
   function editBox(icon, title, field, placeholder) {
     const p = players[me] || {};
     const val = p[field] || '';
-    if (!viewFields()[field]) {
+    if (editState[field] !== false) {
       // режим правки: по умолчанию и после нажатия «Отменить»
       return `
         <div class="box">
@@ -1132,6 +1162,7 @@
     const amHisSanta = draw && draw[me] === name;
     const canSee = isMe || isAdmin || amHisSanta;
     const hasPhoto = !!(playerAvatars[name] || (p && p.avatar));
+    const isShowman = name === 'Шоумен';
     $('bigCard').classList.toggle('has-photo', hasPhoto);
 
     const view = (val, empty) => (val || '').trim() ? linkify(val) : `<i>${empty}</i>`;
@@ -1185,25 +1216,27 @@
     $('bigCard').innerHTML = `
       ${iconHtml(p, name)}
       <div class="cbody">
-        <h2>${esc(name)} ${isMe ? '(это ты!)' : ''}${p.takenBy ? ` <span class="pres-dot" data-pres="${esc(name)}"></span>` : ''}</h2>
+        <h2>${isShowman ? `<span class="easter-link" data-action="easter-egg" title="Тут спрятана пасхалка…">${esc(name)}</span>` : esc(name)} ${isMe ? '(это ты!)' : ''}${p.takenBy ? ` <span class="pres-dot" data-pres="${esc(name)}"></span>` : ''}</h2>
         ${isMe && p.pin ? `<div class="pin-badge">🔑 Твой PIN-код: <b>${esc(String(p.pin))}</b> — виден только тебе</div>` : ''}
         ${boxes}
         ${adminControls}
       </div>`;
+    if (isShowman) {
+      const ph = $('bigCard').querySelector('.photo');
+      if (ph) { ph.classList.add('easter-link'); ph.setAttribute('data-action', 'easter-egg'); }
+    }
     refreshDots();
   }
 
   function saveField(field) {
     const el = $('edt-' + field);
     if (!el) return;
-    const y = window.scrollY;
     dbUpdate('santa/players/' + me, { [field]: el.value });
-    setEditView(field, true);
+    editState[field] = false;
     renderCard(me);
-    window.scrollTo(0, y);
   }
   function openEdit(field) {
-    setEditView(field, false);
+    editState[field] = true;
     renderCard(me);
   }
   function adminSaveCard(name) {
@@ -1580,6 +1613,14 @@
   })();
   route();
 </script>
+
+  <!-- ======== ПАСХАЛКА ШОУМЕНА ======== -->
+  <div id="easterOverlay" class="hidden">
+    <button class="btn" data-action="easter-close">← Назад к участникам</button>
+    <h2>🎁 Пасхалка открыта!</h2>
+    <p>Ты нашёл секретную дверь шоумена. Приятного просмотра! 🍯</p>
+    <video id="easterVideo" src="santa.mp4" controls playsinline loop preload="metadata"></video>
+  </div>
 
 </body>
 </html>
