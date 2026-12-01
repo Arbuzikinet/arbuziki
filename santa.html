@@ -1257,7 +1257,7 @@
     const mine = myCard();
     const names = Object.keys(players);
     const sel = $('loginName');
-    sel.innerHTML = names.map(n => {
+    const opts = names.map(n => {
       const p = players[n] || {};
       const takenByOther = p.ownerId && p.ownerId !== deviceId;
       const isMine = mine && n === mine;
@@ -1265,7 +1265,13 @@
       if (takenByOther) label = '\ud83d\udd12 ' + label + ' \u2014 Занят, вход по PIN';
       else if (isMine) label = label + ' \u2014 это твой персонаж';
       return `<option value="${esc(n)}">${label}</option>`;
-    }).join('') || '<option value="">Персонажи ещё загружаются…</option>';
+    }).join('');
+    // по умолчанию ничего не выбрано — пустая строка «— выбери персонажа —»
+    sel.innerHTML = opts
+      ? '<option value="">' + (mine ? 'Выбери свободного персонажа' : '\u2014 выбери персонажа \u2014') + '</option>' + opts
+      : '<option value="">Персонажи ещё загружаются…</option>';
+    // если персонаж уже закреплён за этим устройством — сразу подставляем его в список
+    if (mine) sel.value = mine;
     updateLoginNote();
   }
 
