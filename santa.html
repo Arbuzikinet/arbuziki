@@ -642,6 +642,74 @@
     box-shadow: 0 8px 30px rgba(0,0,0,.5);
     background: #000;
   }
+
+  /* === Мини-игра: Санта против Гринча === */
+  .game-btn { margin-top: 6px; font-size: .8rem; padding: 6px 10px; }
+  .game-btn + .game-btn { margin-left: 6px; }
+  #gamePanel { border: 2px solid var(--gold); margin-bottom: 14px; }
+  .prize-badge { font-size: 1.45em; display: inline-block; margin-left: 6px; vertical-align: middle; }
+  .prize-badge.diamond { animation: shine 1.6s ease-in-out infinite; }
+  .prize-badge.crown { animation: crownGlow 1.8s ease-in-out infinite; }
+  @keyframes shine {
+    0%, 100% { transform: scale(1); filter: drop-shadow(0 0 3px rgba(185,242,255,.9)); }
+    50%      { transform: scale(1.22); filter: drop-shadow(0 0 14px rgba(255,255,255,1)); }
+  }
+  @keyframes crownGlow {
+    0%, 100% { transform: scale(1); filter: drop-shadow(0 0 3px rgba(255,213,79,.8)); }
+    50%      { transform: scale(1.15); filter: drop-shadow(0 0 14px rgba(255,213,79,1)); }
+  }
+
+  /* === Реакции на линии имени: сердце / какашка === */
+  .nameline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .nameline h2 { flex: 1; margin: 0; }
+  .react-zone {
+    flex: none; display: inline-flex; align-items: center; gap: 4px;
+    cursor: pointer; user-select: none; padding: 2px 8px; border-radius: 12px;
+    background: rgba(0,0,0,.28); border: 1px dashed rgba(255,213,79,.6); font-size: 1.1rem;
+  }
+  .react-zone.empty { color: rgba(255,255,255,.8); }
+  .react-zone .react-count { color: var(--gold); font-size: .95rem; font-weight: bold; }
+  .react-zone .react-emoji { display: inline-block; }
+  .react-zone.heart .react-emoji { animation: heartBeat 1.4s ease-in-out infinite; }
+  .react-zone.poop .react-emoji { animation: poopWink 2.4s ease-in-out infinite; }
+  .react-zone.voted { opacity: .55; cursor: default; }
+  @keyframes heartBeat {
+    0%, 100% { transform: scale(1); }
+    15% { transform: scale(1.3); }
+    30% { transform: scale(1); }
+    45% { transform: scale(1.22); }
+    60% { transform: scale(1); }
+  }
+  @keyframes poopWink {
+    0%, 100% { transform: rotate(0); }
+    10% { transform: rotate(-14deg) scale(1.1); }
+    22% { transform: rotate(12deg) scale(1.05); }
+    34% { transform: rotate(0); }
+  }
+
+  /* === Окно выбора сердца/какашки === */
+  #reactOverlay {
+    position: fixed; inset: 0; z-index: 300;
+    background: rgba(0,0,0,.65);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  #reactOverlay.hidden { display: none; }
+  .react-modal {
+    background: #4a0d0d; border: 2px solid var(--gold); border-radius: 16px;
+    padding: 18px 22px; text-align: center; max-width: 340px; width: 100%;
+  }
+  .react-modal h3 { margin-bottom: 12px; color: var(--gold); }
+  .react-modal .row { justify-content: center; margin-bottom: 10px; }
+  .react-modal .btn { font-size: 1rem; }
+
+  /* Фото в списке — клик открывает карточку */
+  .photo-link { position: absolute; inset: 0; display: block; z-index: 1; cursor: pointer; }
+
+  /* Мобильная версия: в карточке игрока шапка скрыта — карточка по центру */
+  @media (max-width: 600px) {
+    body.card-mode header { display: none; }
+    body.card-mode .back { margin-top: 6px; }
+  }
 </style>
 </head>
 <body>
@@ -726,6 +794,7 @@
   <!-- ======== ГЛАВНАЯ ======== -->
   <section id="mainView" class="hidden">
     <div id="myAssignment" class="assignment hidden"></div>
+    <div id="gamePanel" class="panel hidden"></div>
     <div class="panel">
       <h2>Участники Деревни Медовой</h2>
       <div class="row" style="justify-content:space-between; flex-wrap:wrap">
@@ -751,7 +820,7 @@
       </div>
       <button class="btn btn-red btn-big" id="drawBtn">🎁 Запустить жеребьёвку</button>
       <div class="hint" id="drawHint">Загрузка…</div>
-      <div id="assignmentsBox" class="box hidden"><h4>Текущие пары</h4><div id="pairsList"></div></div>
+      <div id="assignmentsBox" class="box hidden"><h4>Текущие пары</h4><div id="pairsList"></div></div><div id="rolesBox" class="box hidden" style="margin-top:10px"><h4>🎭 Роли мини-игры</h4><div id="rolesList"></div></div>
       <div class="draw-reset-row">
         <label class="dr-switch">
           <input type="checkbox" id="resetArm">
@@ -1046,6 +1115,8 @@
 
   let players = {};
   let draw = null;
+  let reactions = {};  // реакции карточек: santa/react/<имя> = {type, count, voters}
+  let game = null;     // мини-игра Санта против Гринча: santa/game
   let excl = '';   // правила исключений жеребьёвки (текст с сервера)
   let me = null;
   let isAdmin = false;
@@ -1117,14 +1188,8 @@
 
   const registeredNames = () => Object.keys(players).filter(n => players[n] && players[n].takenBy);
 
-  // мою карточку ищем по идентификатору устройства ИЛИ по списку owners (вход по PIN с других устройств)
-  const isMyCard = n => {
-    const p = players[n];
-    if (!p) return false;
-    if (p.ownerId === deviceId) return true;
-    return !!(p.owners && p.owners[deviceId]);
-  };
-  const myCard = () => Object.keys(players).find(isMyCard) || null;
+  // мою карточку ищем по идентификатору устройства
+  const myCard = () => Object.keys(players).find(n => players[n] && (players[n].ownerId === deviceId || (players[n].owners && players[n].owners[deviceId]))) || null;
 
   // Слой фото: если есть файл из playerAvatars или URL от админа — фото на весь фон карточки.
   // Если фото нет — мёд 🍯. Если файл по пути не нашёлся (404) — фото-слой убирается,
@@ -1190,6 +1255,7 @@
   function go(view) {
     ['authView','mainView','cardView','adminView'].forEach(v => $(v).classList.add('hidden'));
     $(view).classList.remove('hidden');
+    document.body.classList.toggle('card-mode', view === 'cardView');
     // скроллим наверх только при смене экрана, а не при перерисовке того же экрана
     if (shownView !== view) window.scrollTo(0, 0);
     shownView = view;
@@ -1234,6 +1300,13 @@
     else if (a === 'tree-gift') treeGift();
     else if (a === 'easter-egg') openEaster();
     else if (a === 'easter-close') closeEaster();
+    else if (a === 'react-choose') reactChoose(t.dataset.react);
+    else if (a === 'react-vote') reactVote(t.dataset.react);
+    else if (a === 'react-pick-heart') reactPick('heart');
+    else if (a === 'react-pick-poop') reactPick('poop');
+    else if (a === 'react-close') reactClose();
+    else if (a === 'game-check') gameCheck(t.dataset.name);
+    else if (a === 'game-guess') gameGuess(t.dataset.name);
   });
 
   function openEaster() {
@@ -1257,29 +1330,21 @@
     $('adminLoginForm').classList.toggle('hidden', role !== 'admin');
   }
 
-  // список для входа: пустое окно по умолчанию, свободные карточки + моя собственная (если есть)
+  // список для входа: свободные карточки + моя собственная (если есть)
   function renderLoginSelect() {
     showLogin(null);
     const mine = myCard();
     const names = Object.keys(players);
     const sel = $('loginName');
-    // персонаж, закреплённый за этим устройством, — подставляем сам
-    const remembered = localStorage.getItem('santa-device-card') || '';
-    const rp = players[remembered] || null;
-    const rememberedOk = !!(rp && (rp.ownerId === deviceId || (rp.owners && rp.owners[deviceId])));
-    let html = '<option value="">&mdash; выбери персонажа &mdash;</option>';
-    if (!names.length) html = '<option value="">Персонажи ещё загружаются…</option>';
-    html += names.map(n => {
+    sel.innerHTML = names.map(n => {
       const p = players[n] || {};
-      const isMine = (mine && n === mine) || (rememberedOk && n === remembered);
-      const takenByOther = p.ownerId && p.ownerId !== deviceId && !(p.owners && p.owners[deviceId]);
+      const takenByOther = p.ownerId && p.ownerId !== deviceId;
+      const isMine = mine && n === mine;
       let label = esc(n);
       if (takenByOther) label = '\ud83d\udd12 ' + label + ' \u2014 Занят, вход по PIN';
       else if (isMine) label = label + ' \u2014 это твой персонаж';
       return `<option value="${esc(n)}">${label}</option>`;
-    }).join('');
-    sel.innerHTML = html;
-    sel.value = rememberedOk ? remembered : '';
+    }).join('') || '<option value="">Персонажи ещё загружаются…</option>';
     updateLoginNote();
   }
 
@@ -1289,7 +1354,7 @@
     const note = $('loginTakenNote');
     if (!sel || !note) return;
     const p = players[sel.value] || {};
-    const takenByOther = p.ownerId && p.ownerId !== deviceId && !(p.owners && p.owners[deviceId]);
+    const takenByOther = p.ownerId && p.ownerId !== deviceId;
     note.classList.toggle('hidden', !takenByOther);
   }
   document.getElementById('loginName').addEventListener('change', updateLoginNote);
@@ -1307,23 +1372,19 @@
     const p = players[name] || {};
     const pinInput = ($('loginPin').value || '').replace(/\D/g, '');
 
-    // персонаж занят с другого устройства (нашего в owners нет) — нужен личный PIN
+    // персонаж занят с другого устройства — нужен личный PIN (если это устройство ещё не подтверждено)
     if (p.ownerId && p.ownerId !== deviceId && !(p.owners && p.owners[deviceId])) {
       if (!p.pinHash) return alert('Этот персонаж уже занят другим игроком!');
       if (pinHash(pinInput) !== p.pinHash)
         return alert('Неверный PIN-код! Он выдаётся один раз при регистрации персонажа.');
       const owners = Object.assign({}, p.owners || {}); owners[deviceId] = true;
       dbUpdate('santa/players/' + name, { owners: owners });
-      me = name; saveMe(name);
-      localStorage.setItem('santa-device-card', name); // запоминаем на устройстве навсегда
-      route();
+      me = name; saveMe(name); route();
       return;
     }
 
     // свободная карточка или возврат на «своём» устройстве
-    const upd = { takenBy: name };
-    // ownerId не перезаписываем: карточка остаётся закреплённой за тем устройством, где её завели
-    if (!p.ownerId) upd.ownerId = deviceId;
+    const upd = { takenBy: name, ownerId: deviceId };
     let showPin = null;
     if (!p.pinHash) {
       showPin = genPin();
@@ -1339,7 +1400,6 @@
       alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. А ещё он всегда виден тебе в твоей карточке.'), 400);
     me = name;
     saveMe(name);
-    localStorage.setItem('santa-device-card', name); // запоминаем на устройстве навсегда
     route();
   });
 
@@ -1483,7 +1543,13 @@
         : 'Не получилось составить пары без взаимных — попробуй ещё раз.');
     }
     dbSet('santa/draw', obj);
-    alert('Готово! Пары составлены среди зарегистрированных игроков. ' + SANTA_EMOJI);
+    // мини-игра после жеребьёвки: роли случайные и не совпадают
+    const pool = names.slice();
+    const gSanta = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+    const gGrinch = pool[Math.floor(Math.random() * pool.length)];
+    dbSet('santa/game', { santa: gSanta, grinch: gGrinch, checks: {}, guesses: {}, done: false, winner: '', finder: '' });
+    alert('Готово! Пары составлены среди зарегистрированных игроков. ' + SANTA_EMOJI +
+      '\n\n🏁 Мини-игра началась: один из вас — Гринч, один — Санта! Смотри свою роль на главном экране.');
   });
 
   // Отмена жеребьёвки: двойная защита — сначала тумблер, потом подтверждение
@@ -1501,6 +1567,7 @@
     if (resetBtnEl.disabled || !draw) return;
     if (!confirm('Точно отменить жеребьёвку?\n\nВсе текущие пары будут удалены — игроки снова не будут знать, кому дарить. Действие необратимо.')) return;
     dbRemove('santa/draw');
+    dbRemove('santa/game');
     resetArmEl.checked = false;
     resetBtnEl.disabled = true;
     alert('Жеребьёвка отменена, пары сброшены.');
@@ -1518,6 +1585,12 @@
       box.classList.add('hidden');
     }
 
+    // панель мини-игры Санта против Гринча
+    const gp = $('gamePanel');
+    const gpHtml = gamePanelHtml();
+    if (gpHtml) { gp.classList.remove('hidden'); gp.innerHTML = gpHtml; }
+    else gp.classList.add('hidden');
+
     // если карточка уже выбрана — больше никаких кнопок выбора
     const alreadyHave = myCard();
     $('cardsGrid').innerHTML = Object.keys(players).map(n => {
@@ -1532,15 +1605,19 @@
           : alreadyHave
             ? `<button class="btn" disabled title="Можно выбрать только одну карточку">🔒 Одна карточка на игрока</button>`
             : `<button class="btn" data-action="select" data-name="${esc(n)}">Выбрать персонажа</button>`;
+      const photoBlock = hasPhoto
+        ? `<a class="photo-link" href="#/card/${encodeURIComponent(n)}" title="Открыть карточку">${iconHtml(p, n)}</a>`
+        : iconHtml(p, n);
       return `
         <div class="card${hasPhoto ? ' has-photo' : ''}">
-          ${iconHtml(p, n)}
+          ${photoBlock}
           <div class="cbody">
-            <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a>${p.takenBy ? `<span class="pres-dot" data-pres="${esc(n)}"></span>` : ''}</h3>
+            <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a>${p.takenBy ? `<span class="pres-dot" data-pres="${esc(n)}"></span>` : ''}${prizeHtml(n)}</h3>
             <div class="desc">${esc(p.desc || 'Описание скоро появится…')}</div>
             ${giftBadge(p)}
             ${taken ? `<div class="taken">Персонаж выбран ${mine ? '(тобой)' : ''}</div>` : ''}
             ${btn}
+            ${gameBtnsHtml(n, taken)}
           </div>
         </div>`;
     }).join('');
@@ -1570,7 +1647,6 @@
       alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. А ещё он всегда виден тебе в твоей карточке.'), 400);
     else
       alert(`Персонаж «${name}» теперь твой! 🍯`);
-    localStorage.setItem('santa-device-card', name); // запоминаем на устройстве навсегда
   }
 
   // Редактируемые блоки карточки: кнопка переключается Сохранить ↔ Отменить.
@@ -1674,7 +1750,11 @@
     $('bigCard').innerHTML = `
       ${iconHtml(p, name)}
       <div class="cbody">
-        <h2>${isShowman ? `<span class="easter-link" data-action="easter-egg" title="Тут спрятана пасхалка…">${esc(name)}</span>` : esc(name)} ${isMe ? '(это ты!)' : ''}${p.takenBy ? ` <span class="pres-dot" data-pres="${esc(name)}"></span>` : ''}</h2>
+        <div class="nameline">
+          <h2>${isShowman ? `<span class="easter-link" data-action="easter-egg" title="Тут спрятана пасхалка…">${esc(name)}</span>` : esc(name)} ${isMe ? '(это ты!)' : ''}${p.takenBy ? ` <span class="pres-dot" data-pres="${esc(name)}"></span>` : ''}</h2>
+          ${prizeHtml(name)}
+          ${reactionHtml(name)}
+        </div>
         ${isMe && p.pin ? `<div class="pin-badge">🔑 Твой PIN-код: <b>${esc(String(p.pin))}</b> — виден только тебе</div>` : ''}
         ${boxes}
         ${adminControls}
@@ -1738,6 +1818,24 @@
       pairsBox.classList.add('hidden');
     }
 
+    // Роли мини-игры видит только админ
+    const rolesBox = $('rolesBox');
+    if (rolesBox) {
+      if (game && game.santa && game.grinch) {
+        rolesBox.classList.remove('hidden');
+        let rh = '🎅 Санта: <b>' + esc(game.santa) + '</b><br>😈 Гринч: <b>' + esc(game.grinch) + '</b>';
+        if (game.done) {
+          if (game.winner === 'grinch') rh += '<br>🏁 Гринч нашёл Санту — победил ' + esc(game.grinch) + ' 💎';
+          else if (game.winner === 'villagers') rh += '<br>🏁 Гринч найден — победа за ' + esc(game.finder) + ' 👑';
+        } else {
+          rh += '<br><span style="opacity:.7">Пока никто не выиграл</span>';
+        }
+        rolesBox.innerHTML = rh;
+      } else {
+        rolesBox.classList.add('hidden');
+      }
+    }
+
     const exTa = $('exclText');
     if (exTa && document.activeElement !== exTa) exTa.value = excl || '';
   }
@@ -1762,6 +1860,124 @@
     const pin = genPin();
     dbUpdate('santa/players/' + name, { pinHash: pinHash(pin), pin: pin });
     alert('Новый PIN-код для «' + name + '»: ' + pin + '\n\nПередай его игроку лично — при следующем входе с нового устройства он введёт этот код.');
+  }
+
+  // ================== РЕАКЦИИ: сердце или какашка на линии имени ==================
+  // santa/react/<имя> = { type: 'heart'|'poop', count: N, voters: {имя: true} }
+  // Первый кликнувший выбирает тип, остальные плюсуют. Один голос на человека.
+
+  function reactionHtml(name) {
+    if (!me) return '';
+    const r = (reactions || {})[name];
+    if (!r || !r.type)
+      return `<span class="react-zone empty" data-action="react-choose" data-react="${esc(name)}" title="Поставить сердце или какашку">＋</span>`;
+    const voted = r.voters && (r.voters[me] || (isAdmin && r.voters['Админ']));
+    return `<span class="react-zone ${r.type === 'heart' ? 'heart' : 'poop'}${voted ? ' voted' : ''}" data-action="react-vote" data-react="${esc(name)}" title="${voted ? 'Ты уже проголосовал' : 'Плюсануть'}"><span class="react-emoji">${r.type === 'heart' ? '❤️' : '💩'}</span><span class="react-count">${r.count || 0}</span></span>`;
+  }
+  function reactVote(name) {
+    if (!me) return alert('Сначала войди в игру!');
+    const r = (reactions || {})[name];
+    if (!r || !r.type) return reactChoose(name);
+    if (r.voters && (r.voters[me] || (isAdmin && r.voters['Админ']))) return alert('Ты уже проголосовал 🙂');
+    const voters = Object.assign({}, r.voters || {});
+    voters[me] = true;
+    dbUpdate('santa/react/' + name, { type: r.type, count: (r.count || 0) + 1, voters: voters });
+  }
+  let reactTarget = null;
+  function reactChoose(name) {
+    if (!me) return alert('Сначала войди в игру!');
+    reactTarget = name;
+    $('reactOverlay').classList.remove('hidden');
+  }
+  function reactPick(type) {
+    if (!reactTarget) return;
+    const voters = {};
+    voters[me] = true;
+    dbSet('santa/react/' + reactTarget, { type: type, count: 1, voters: voters });
+    reactTarget = null;
+    $('reactOverlay').classList.add('hidden');
+  }
+  function reactClose() {
+    reactTarget = null;
+    $('reactOverlay').classList.add('hidden');
+  }
+
+  // ================== МИНИ-ИГРА: Санта против Гринча (после жеребьёвки) ==================
+  // santa/game = { santa, grinch, checks: {«игрок|цель»: true}, guesses: {игрок: цель}, done, winner, finder }
+  // Санта: 2 проверки (гринч или нет) + 1 догадка. Гринч: 1 проверка — нашёл Санту, победил (💎).
+  // Жители и Санта: 1 попытка угадать Гринча по карточкам — угадал, получает 👑.
+
+  function checksCount(who) {
+    if (!game || !game.checks) return 0;
+    return Object.keys(game.checks).filter(k => k.split('|')[0] === who).length;
+  }
+  function prizeHtml(name) {
+    if (!game || !game.done || !game.winner) return '';
+    if (game.winner === 'grinch' && name === game.grinch)
+      return '<span class="prize-badge diamond" title="Гринч нашёл Санту! Бриллиант!">💎</span>';
+    if (game.winner === 'villagers' && name === game.finder)
+      return '<span class="prize-badge crown" title="Гринч найден! Золотая корона!">👑</span>';
+    return '';
+  }
+  function gameBtnsHtml(name, taken) {
+    if (!draw || !game || game.done || !me || !taken || name === me) return '';
+    const isG = me === game.grinch, isS = me === game.santa;
+    let out = '';
+    if (isG && checksCount(me) < 1)
+      out += `<button class="btn btn-ghost game-btn" data-action="game-check" data-name="${esc(name)}">🔍 Проверить — Санта?</button>`;
+    if (isS && checksCount(me) < 2)
+      out += `<button class="btn btn-ghost game-btn" data-action="game-check" data-name="${esc(name)}">🔍 Проверить — Гринч?</button>`;
+    if ((isS || !isG) && !(game.guesses && game.guesses[me]))
+      out += `<button class="btn game-btn" data-action="game-guess" data-name="${esc(name)}">🎯 Подозреваю</button>`;
+    return out;
+  }
+  function gameCheck(name) {
+    if (!game || game.done || !me) return;
+    if (name === me) return alert('Себя проверять нельзя 🙂');
+    const isG = me === game.grinch, isS = me === game.santa;
+    if (!isG && !isS) return alert('Проверки доступны только Санте и Гринчу.');
+    const used = checksCount(me);
+    if (isG && used >= 1) return alert('Твоя проверка уже использована.');
+    if (isS && used >= 2) return alert('Обе проверки уже использованы.');
+    const upd = Object.assign({}, game.checks || {});
+    upd[me + '|' + name] = true;
+    if (isG && name === game.santa) {
+      dbUpdate('santa/game', { checks: upd, done: true, winner: 'grinch' });
+      return alert('💥 Это Санта! Гринч победил — тебе достаётся бриллиант 💎');
+    }
+    dbUpdate('santa/game', { checks: upd });
+    if (isG) alert('✅ Он не Санта. Поиски продолжаются!');
+    else alert(name === game.grinch ? '🚨 Это Гринч! Теперь догадайся карточкой — кнопка «Подозреваю»!' : '✅ Он не Гринч.');
+  }
+  function gameGuess(name) {
+    if (!game || game.done || !me) return;
+    if (name === me) return alert('Себя подозревать нельзя 🙂');
+    if (game.guesses && game.guesses[me]) return alert('Твоя попытка уже использована.');
+    const upd = Object.assign({}, game.guesses || {});
+    upd[me] = name;
+    if (name === game.grinch) {
+      dbUpdate('santa/game', { guesses: upd, done: true, winner: 'villagers', finder: me });
+      return alert('🎉 Ты нашёл Гринча! Тебе достаётся Золотая корона 👑');
+    }
+    dbUpdate('santa/game', { guesses: upd });
+    alert('❌ Мимо! «' + name + '» — не Гринч. Попытка потрачена.');
+  }
+  function gamePanelHtml() {
+    if (!draw || !game || !me) return '';
+    if (game.done) {
+      if (game.winner === 'grinch') return `🕵️ Гринч нашёл Санту! 💎 забирает <b>${esc(game.grinch)}</b> 🎉`;
+      return `👑 Гринч найден! Золотую корону получает <b>${esc(game.finder)}</b> 🎉`;
+    }
+    const guessed = game.guesses && game.guesses[me];
+    if (me === game.grinch) {
+      const used = checksCount(me);
+      return `🕵️ Ты — <b>Гринч</b>! Найди Санту: у тебя <b>1 проверка</b> — кнопка «Проверить» на карточке подозреваемого. Проверишь Санту — победил, получишь 💎.` + (used ? ' <br>✅ Проверка использована.' : '');
+    }
+    if (me === game.santa) {
+      const left = 2 - checksCount(me);
+      return `🎅 Ты — <b>Санта</b>! Найди Гринча: проверь до 2 игроков («Проверить») и сделай одну догадку («Подозреваю»). Проверок осталось: <b>${left}</b>.` + (guessed ? ' <br>🎯 Догадка использована.' : '');
+    }
+    return `🔎 Мини-игра! Среди вас прячется <b>Гринч</b> — у тебя <b>одна попытка</b>: нажми «Подозреваю» на карточке подозреваемого. Найдёшь Гринча — получишь 👑.` + (guessed ? ' <br>❌ Попытка использована.' : '');
   }
 
   (async function initFirebase() {
@@ -1824,6 +2040,16 @@
         if (exclViewMode()) { renderExcl(); return; }
         const ta = $('exclText');
         if (ta && document.activeElement !== ta) ta.value = excl;
+      });
+
+      dbMod.onValue(fb.ref('santa/react'), snap => {
+        reactions = snap.val() || {};
+        route();
+      });
+
+      dbMod.onValue(fb.ref('santa/game'), snap => {
+        game = snap.val();
+        route();
       });
 
     } catch (err) {
@@ -2074,6 +2300,18 @@
   })();
   route();
 </script>
+
+  <!-- ======== ВЫБОР РЕАКЦИИ: СЕРДЦЕ ИЛИ КАКАШКА ======== -->
+  <div id="reactOverlay" class="hidden">
+    <div class="react-modal">
+      <h3>Что поставить?</h3>
+      <div class="row">
+        <button class="btn btn-big" data-action="react-pick-heart">❤️ Сердце</button>
+        <button class="btn btn-big" data-action="react-pick-poop">💩 Какашка</button>
+      </div>
+      <button class="btn btn-ghost" data-action="react-close">Отмена</button>
+    </div>
+  </div>
 
   <!-- ======== ПАСХАЛКА ШОУМЕНА ======== -->
   <div id="easterOverlay" class="hidden">
