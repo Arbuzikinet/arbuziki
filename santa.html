@@ -228,7 +228,7 @@
 
   
   /* ===== Реакции: сердце и какашка на карточке ===== */
-  .rx-zone { display: inline-flex; gap: 10px; float: right; margin-left: 8px; vertical-align: middle; }
+  .rx-zone { display: inline-flex; gap: 10px; margin-left: 8px; vertical-align: middle; }
   .rx {
     background: transparent; border: none; cursor: pointer;
     font-size: 1.55rem; line-height: 1; padding: 2px 4px; border-radius: 10px;
@@ -304,6 +304,10 @@
     body.in-card #santaVideoSlot { display: none; }
     body.in-card #cardView { padding-top: 6px; }
     body.in-card .bigcard { margin: 10px auto 0; }
+    /* чуть шире полезная область строки имени: компактнее имя и кнопки реакций */
+    .bigcard h2 { font-size: 1.22rem; }
+    .rx { font-size: 1.35rem; padding: 2px; }
+    .rx .rx-n { font-size: .85rem; }
   }
 
   /* Панель подарка с ёлки внизу карточки */
@@ -523,6 +527,10 @@
   }
   .bigcard .cbody { position: relative; padding: 20px; }
   .bigcard h2 { font-size: 1.6rem; color: var(--red); margin-bottom: 8px; }
+  /* Имя и реакции в одной строке: реакции всегда у правого края, если места мало —
+     переносятся на свою строку и никогда не наезжают на PIN-код и другие блоки */
+  .cbody h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  .cbody h2 .rx-zone { margin-left: auto; }
   .bigcard p { line-height: 1.55; color: #5d4037; }
   .bigcard.has-photo { min-height: 440px; }
   .bigcard.has-photo .cbody {
@@ -1912,7 +1920,7 @@
     $('bigCard').innerHTML = `
       ${iconHtml(p, name)}
       <div class="cbody">
-        <h2>${isShowman ? `<span class="easter-link" data-action="easter-egg" title="Тут спрятана пасхалка…">${esc(name)}</span>` : esc(name)} ${isMe ? '(это ты!)' : ''}${p.takenBy ? ` <span class="pres-dot" data-pres="${esc(name)}"></span>` : ''}${mgBadgeHtml(name)}${reactionsHtml(name)}</h2>
+        <h2><span class="hd-l">${isShowman ? `<span class="easter-link" data-action="easter-egg" title="Тут спрятана пасхалка…">${esc(name)}</span>` : esc(name)}${isMe ? ' (это ты!)' : ''}</span>${p.takenBy ? ` <span class="pres-dot" data-pres="${esc(name)}"></span>` : ''}${mgBadgeHtml(name)}${reactionsHtml(name)}</h2>
         ${isMe && p.pin ? `<div class="pin-badge">🔑 Твой PIN-код: <b>${esc(String(p.pin))}</b> — виден только тебе</div>` : ''}
         ${boxes}
         ${adminControls}
