@@ -787,14 +787,23 @@
     dbUpdate('santa/players/' + me, { gift: g.n });
     toast('🎄 Из-под ёлки выпал подарок: ' + g.e + ' ' + g.n + '! Тапни по ёлке снова — перепутает подарки.');
   }
-  function giftPanel(p) {
+  function giftPanel(p, isMe) {
     const g = giftByName(p && p.gift);
+    if (!g) {
+      // Подарка ещё нет: панель с подсказкой видит только хозяин карточки
+      return isMe
+        ? `<div class="gift-panel">
+        <div class="gift-head">🎄 Подарок с ёлки</div>
+        <div class="gift-hint">Тапни по ёлке в шапке — она выкинет тебе подарок!</div>
+      </div>`
+        : '';
+    }
+    // Подарок и подпись видны всем, кто откроет карточку;
+    // подсказка про ёлку — только хозяину.
     return `
       <div class="gift-panel">
         <div class="gift-head">🎄 Подарок с ёлки</div>
-        ${g
-          ? `<div class="gift-item">${g.e}<b>${esc(g.n)}</b></div>${g.t ? '<div class="gift-note">' + g.t + '</div>' : ''}<div class="gift-hint">Твой подарок. Захочешь другой — тапни по ёлке в шапке: она перепутает подарки.</div>`
-          : `<div class="gift-hint">Тапни по ёлке в шапке — она выкинет тебе подарок!</div>`}
+        <div class="gift-item">${g.e}<b>${esc(g.n)}</b></div>${g.t ? '<div class="gift-note">' + g.t + '</div>' : ''}${isMe ? '<div class="gift-hint">Твой подарок. Захочешь другой — тапни по ёлке в шапке: она перепутает подарки.</div>' : ''}
       </div>`;
   }
 
@@ -1564,7 +1573,7 @@
         ${isMe && p.pin ? `<div class="pin-badge">🔑 Твой PIN-код: <b>${esc(String(p.pin))}</b> — виден только тебе</div>` : ''}
         ${boxes}
         ${adminControls}
-        ${isMe ? giftPanel(p) : ''}
+        ${giftPanel(p, isMe)}
       </div>`;
     if (isShowman) {
       const ph = $('bigCard').querySelector('.photo');
