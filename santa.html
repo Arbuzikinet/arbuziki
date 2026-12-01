@@ -177,6 +177,7 @@
   .gift-item { font-size: 1.7rem; line-height: 1.2; }
   .gift-item b { font-size: 1rem; margin-left: 6px; }
   .gift-hint { font-size: .8rem; opacity: .8; margin-top: 5px; }
+  .gift-note { font-size: .85rem; color: var(--gold); font-style: italic; margin-top: 4px; }
 
   /* Тост о подарке */
   #giftToast {
@@ -329,6 +330,22 @@
   .card h3 a { color: var(--red); text-decoration: none; }
   .card h3 a:hover { text-decoration: underline; }
   .card .desc { font-size: .85rem; color: #6d4c41; flex: 1; }
+  .gift-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 3px 10px;
+    border: 1px solid rgba(255,213,79,.45);
+    border-radius: 999px;
+    background: rgba(255,213,79,.12);
+    font-size: .8rem;
+    color: var(--gold);
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .card .taken { font-size: .75rem; color: var(--green); font-weight: 700; margin-top: 6px; }
   .card .btn { margin-top: 10px; padding: 8px; font-size: .9rem; }
   .card.has-photo { min-height: 300px; }
@@ -727,9 +744,14 @@
       <div class="gift-panel">
         <div class="gift-head">🎄 Подарок с ёлки</div>
         ${g
-          ? `<div class="gift-item">${g.e}<b>${esc(g.n)}</b></div><div class="gift-hint">Твой подарок. Захочешь другой — тапни по ёлке в шапке: она перепутает подарки.</div>`
+          ? `<div class="gift-item">${g.e}<b>${esc(g.n)}</b></div>${g.n === 'Гавно' ? '<div class="gift-note">Кто-то плохо себя вел в этом году…</div>' : ''}<div class="gift-hint">Твой подарок. Захочешь другой — тапни по ёлке в шапке: она перепутает подарки.</div>`
           : `<div class="gift-hint">Тапни по ёлке в шапке — она выкинет тебе подарок!</div>`}
       </div>`;
+  }
+
+  function giftBadge(p) {
+    const g = giftByName(p && p.gift);
+    return g ? `<div class="gift-badge">🎁 ${g.e} ${esc(g.n)}</div>` : '';
   }
 
   // Видео-санта вместо эмодзи 🎅 в заголовке и баннере назначения.
@@ -1273,6 +1295,7 @@
           <div class="cbody">
             <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a>${p.takenBy ? `<span class="pres-dot" data-pres="${esc(n)}"></span>` : ''}</h3>
             <div class="desc">${esc(p.desc || 'Описание скоро появится…')}</div>
+            ${giftBadge(p)}
             ${taken ? `<div class="taken">Персонаж выбран ${mine ? '(тобой)' : ''}</div>` : ''}
             ${btn}
           </div>
