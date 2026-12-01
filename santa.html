@@ -141,7 +141,34 @@
     line-height: 1;
     cursor: pointer;
   }
-  .sa-vol { width: 58px; height: 14px; accent-color: var(--gold); cursor: pointer; }
+  .sa-vol {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 58px; height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, var(--gold) 80%, rgba(255,255,255,.25) 80%);
+    outline: none;
+    cursor: pointer;
+  }
+  .sa-vol::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px; height: 13px;
+    border-radius: 50%;
+    background: var(--gold);
+    border: 2px solid #4a0d0d;
+    box-shadow: 0 0 6px rgba(255,213,79,.75);
+    cursor: pointer;
+  }
+  .sa-vol::-moz-range-thumb {
+    width: 13px; height: 13px;
+    border-radius: 50%;
+    background: var(--gold);
+    border: 2px solid #4a0d0d;
+    box-shadow: 0 0 6px rgba(255,213,79,.75);
+    cursor: pointer;
+  }
+  .sa-vol::-moz-range-track { background: transparent; }
   .sa-bar {
     flex: 1;
     min-width: 60px;
@@ -848,65 +875,71 @@
       shown = true;
       [slotRow, pill, mobRadio].forEach(el => { if (el) el.classList.remove('hidden'); });
     }
-    // Проверяем, существует ли файл, через временный Audio (404 вызывает error)
-    function probe(url) {
-      return new Promise(res => {
-        const a = new Audio();
-        let done = false;
-        const fin = ok => { if (!done) { done = true; res(ok); } };
-        a.preload = 'metadata';
-        a.addEventListener('loadedmetadata', () => fin(true));
-        a.addEventListener('error', () => fin(false));
-        setTimeout(() => fin(false), 4000);
-        a.src = url;
-      });
+    // Быстрая проверка файла: HEAD-запрос вместо загрузки песни — мгновенно
+    async function probe(url) {
+      try {
+        const r = await fetch(url, { method: 'HEAD' });
+        return r.ok;
+      } catch (e) { return false; }
     }
+    // Второй Audio: предзагружает следующую песню в кэш, чтобы переключение было мгновенным
+    const cacheAudio = new Audio();
+    cacheAudio.preload = 'auto';
+    try { audio.preload = 'auto'; } catch (e) {}
     function loadTrack() {
+      updateTrack(); // название показываем сразу, не ждём загрузку
       audio.src = tracks[cur];
-      updateTrack();
+      preloadNext();
+    }
+    function preloadNext() {
+      if (tracks.length < 2) return;
+      const next = tracks[(cur + 1) % tracks.length];
+      if (!cacheAudio.src || cacheAudio.src.indexOf(next) === -1) cacheAudio.src = next;
     }
     function nextTrack(auto) {
       if (!tracks.length) return;
       cur = (cur + 1) % tracks.length;
       loadTrack();
-      if (auto) audio.play().catch(() => {});
+      // Главное: если играло — новая песня играет сама, без повторного нажатия ▶
+      if (auto || !audio.paused) audio.play().catch(() => {});
     }
     function prevTrack() {
       if (!tracks.length) return;
       cur = (cur - 1 + tracks.length) % tracks.length;
       loadTrack();
+      if (!audio.paused) audio.play().catch(() => {});
     }
     (async function buildPlaylist() {
-      // Ищем track1.mp3, track2.mp3... без пропусков, до 50 песен
-      for (let i = 1; i <= 50; i++) {
-        const url = 'audio/track' + i + '.mp3';
-        if (await probe(url)) tracks.push(url);
-        else break;
-      }
-      if (!tracks.length && await probe(SANTA_MUSIC)) tracks.push(SANTA_MUSIC);
-      if (!tracks.length) return; // плеер не показывается
-      try { audio.volume = 0.8; } catch (e) {}
-      audio.src = tracks[0];
-      audio.addEventListener('loadedmetadata', () => {
+      // track1.mp3, track2.mp3... без пропусков. Плеер появляется после первой песни,
+      // остальные ищем в фоне — он уже работает.
+      if (await probe('audio/track1.mp3')) {
+        tracks.push('audio/track1.mp3');
         showPlayer();
-        updateTrack();
-      });
-      audio.addEventListener('error', () => {
-        // Файл пропал или не читается — переходим к следующему треку
-        if (tracks.length > 1) nextTrack(false);
-        else { [slotRow, pill, mobRadio].forEach(el => { if (el) el.classList.add('hidden'); }); }
-      });
-      // Плей / пауза — все кнопки play
+        loadTrack();
+        (async function rest() {
+          for (let i = 2; i <= 50; i++) {
+            const url = 'audio/track' + i + '.mp3';
+            if (await probe(url)) tracks.push(url);
+            else break;
+          }
+        })();
+      } else if (await probe(SANTA_MUSIC)) {
+        tracks.push(SANTA_MUSIC);
+        showPlayer();
+        loadTrack();
+      } else return; // плеер не показывается
+      try { audio.volume = 0.8; } catch (e) {}
+      audio.addEventListener('play',  () => setPlay(false));
+      audio.addEventListener('pause', () => setPlay(true));
+      // Плей / пауза — все кнопки play (телефон и компьютер)
       q('.sa-play').forEach(b => b.addEventListener('click', () => {
         if (audio.paused) audio.play().catch(() => {});
         else audio.pause();
       }));
-      audio.addEventListener('play',  () => setPlay(false));
-      audio.addEventListener('pause', () => setPlay(true));
-      // Вперёд / назад
+      // Вперёд / назад — музыка продолжает играть
       q('.sa-next').forEach(b => b.addEventListener('click', () => nextTrack(false)));
       q('.sa-prev').forEach(b => b.addEventListener('click', prevTrack));
-      // Перемотка кликом по полоске (все полоски)
+      // Перемотка кликом по полоске
       q('.sa-bar').forEach(bar => bar.addEventListener('click', e => {
         if (!audio.duration) return;
         const r = bar.getBoundingClientRect();
@@ -919,14 +952,27 @@
       });
       // Песня кончилась — сразу следующая, по кругу
       audio.addEventListener('ended', () => nextTrack(true));
-      // Громкость
+      // Битый файл — молча перескакиваем; сломались все — прячем плеер
+      audio.addEventListener('error', () => {
+        if (tracks.length > 1) nextTrack(false);
+        else { [slotRow, pill, mobRadio].forEach(el => { if (el) el.classList.add('hidden'); }); }
+      });
+      // Громкость: жёлтая заливка и синхронизация ползунков (телефон + пилюля)
+      function paintVol(v) {
+        const p = Number(v.value) || 0;
+        v.style.background = 'linear-gradient(to right, var(--gold) ' + p + '%, rgba(255,255,255,.25) ' + p + '%)';
+      }
+      function setAllVol(val) {
+        q('.sa-vol').forEach(v => { v.value = val; paintVol(v); });
+      }
       q('.sa-vol').forEach(v => {
+        paintVol(v);
         v.addEventListener('input', () => {
           try { audio.volume = v.value / 100; } catch (e) {}
-          if (audio.volume === 0) setMuteIcon(true); else setMuteIcon(false);
+          setAllVol(v.value);
+          setMuteIcon(audio.volume === 0);
         });
       });
-      // Кнопка звука: вкл/выкл
       q('.sa-mute').forEach(b => b.addEventListener('click', () => {
         audio.muted = !audio.muted;
         setMuteIcon(audio.muted);
