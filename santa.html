@@ -129,7 +129,7 @@
     -webkit-backdrop-filter: blur(4px);
   }
   #santaAudioSlot.hidden { display: none; }
-  .santa-audio-name { font-size: 11px; color: var(--gold); letter-spacing: .4px; text-align: center; margin-bottom: 5px; }
+  .santa-audio-name { font-size: 11px; color: var(--gold); letter-spacing: .4px; text-align: center; margin: 0 auto 5px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .santa-audio-row { display: flex; align-items: center; gap: 8px; }
   #santaAudioBtn {
     flex: none;
@@ -593,7 +593,7 @@
   <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
   <div id="santaVideoSlot"></div>
   <div id="santaAudioSlot" class="hidden">
-    <div class="santa-audio-name">📻 Радио Медовая</div>
+    <div class="santa-audio-name" id="santaAudioTrack">📻 Радио Медовая</div>
     <div class="santa-audio-row">
       <button id="santaAudioBtn" type="button" aria-label="Включить радио">▶</button>
       <div id="santaAudioBar"><div id="santaAudioFill"></div></div>
@@ -759,7 +759,10 @@
   // Если файла нет — покажется эмодзи из SANTA_EMOJI.
   const SANTA_VIDEO = 'santa.webm';
 
-  // === Мини-плеер под Сантой ===
+  // === Радио Медовая: мини-плеер под Сантой ===
+  // Играет песни из папки audio репозитория: track1.mp3, track2.mp3, track3.mp3...
+  // по очереди и по кругу. Если папки нет — играет старый santa_music.mp3 из корня.
+  // Если нет ни того, ни другого — плеер не показывается.
   const SANTA_MUSIC = 'santa_music.mp3';
   (function () {
     const slot = document.getElementById('santaAudioSlot');
@@ -768,34 +771,78 @@
     const bar  = document.getElementById('santaAudioBar');
     const fill = document.getElementById('santaAudioFill');
     const time = document.getElementById('santaAudioTime');
+    const nameEl = document.getElementById('santaAudioTrack');
     if (!slot || !audio || !btn || !bar || !fill || !time) return;
     const fmt = s => {
       s = Math.max(0, Math.floor(s || 0));
       return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     };
-    audio.src = SANTA_MUSIC;
-    audio.addEventListener('loadedmetadata', () => {
-      slot.classList.remove('hidden');
-      time.textContent = '0:00 / ' + fmt(audio.duration);
-    });
-    audio.addEventListener('error', () => slot.classList.add('hidden'));
-    btn.addEventListener('click', () => {
-      if (audio.paused) audio.play().catch(() => {});
-      else audio.pause();
-    });
-    audio.addEventListener('play',  () => btn.textContent = '⏸');
-    audio.addEventListener('pause', () => btn.textContent = '▶');
-    audio.addEventListener('timeupdate', () => {
-      const p = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
-      fill.style.width = p + '%';
-      time.textContent = fmt(audio.currentTime) + ' / ' + fmt(audio.duration);
-    });
-    audio.addEventListener('ended', () => { fill.style.width = '0%'; });
-    bar.addEventListener('click', e => {
-      if (!audio.duration) return;
-      const r = bar.getBoundingClientRect();
-      audio.currentTime = ((e.clientX - r.left) / r.width) * audio.duration;
-    });
+    let tracks = [];
+    let cur = 0;
+    const trackName = t => t.split('/').pop().replace(/\.(mp3|m4a|ogg|wav)$/i, '').replace(/[-_]+/g, ' ').trim();
+    function updateTrack() {
+      if (!nameEl) return;
+      const n = tracks.length;
+      nameEl.textContent = n > 1
+        ? '📻 Радио Медовая — ' + trackName(tracks[cur]) + ' (' + (cur + 1) + '/' + n + ')'
+        : '📻 Радио Медовая';
+    }
+    // Проверяем, существует ли файл, через временный Audio (404 вызывает error)
+    function probe(url) {
+      return new Promise(res => {
+        const a = new Audio();
+        let done = false;
+        const fin = ok => { if (!done) { done = true; res(ok); } };
+        a.preload = 'metadata';
+        a.addEventListener('loadedmetadata', () => fin(true));
+        a.addEventListener('error', () => fin(false));
+        setTimeout(() => fin(false), 4000);
+        a.src = url;
+      });
+    }
+    (async function buildPlaylist() {
+      // Ищем track1.mp3, track2.mp3... без пропусков, до 50 песен
+      for (let i = 1; i <= 50; i++) {
+        const url = 'audio/track' + i + '.mp3';
+        if (await probe(url)) tracks.push(url);
+        else break;
+      }
+      if (!tracks.length && await probe(SANTA_MUSIC)) tracks.push(SANTA_MUSIC);
+      if (!tracks.length) { slot.classList.add('hidden'); return; }
+      audio.src = tracks[0];
+      audio.addEventListener('loadedmetadata', () => {
+        slot.classList.remove('hidden');
+        updateTrack();
+        time.textContent = '0:00 / ' + fmt(audio.duration);
+      });
+      audio.addEventListener('error', () => {
+        // Файл пропал или не читается — переходим к следующему треку
+        if (tracks.length > 1) { cur = (cur + 1) % tracks.length; audio.src = tracks[cur]; updateTrack(); }
+        else slot.classList.add('hidden');
+      });
+      btn.addEventListener('click', () => {
+        if (audio.paused) audio.play().catch(() => {});
+        else audio.pause();
+      });
+      audio.addEventListener('play',  () => btn.textContent = '⏸');
+      audio.addEventListener('pause', () => btn.textContent = '▶');
+      audio.addEventListener('timeupdate', () => {
+        const p = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
+        fill.style.width = p + '%';
+        time.textContent = fmt(audio.currentTime) + ' / ' + fmt(audio.duration);
+      });
+      audio.addEventListener('ended', () => { // Песня кончилась — сразу следующая, по кругу
+        cur = (cur + 1) % tracks.length;
+        audio.src = tracks[cur];
+        updateTrack();
+        audio.play().catch(() => {});
+      });
+      bar.addEventListener('click', e => {
+        if (!audio.duration) return;
+        const r = bar.getBoundingClientRect();
+        audio.currentTime = ((e.clientX - r.left) / r.width) * audio.duration;
+      });
+    })();
   })();
   const SANTA_EMOJI = '🎅';
 
@@ -1509,7 +1556,7 @@
   // снять регистрацию: карточка остаётся, но игрок освобождается и может выбрать заново
   function adminUnregister(name) {
     if (!confirm(`Снять регистрацию с «${name}»? Игрок сможет выбрать персонажа заново.`)) return;
-    dbUpdate('santa/players/' + name, { takenBy: null, ownerId: null, pinHash: null, pin: null, owners: null });
+    dbUpdate('santa/players/' + name, { takenBy: null, ownerId: null, pinHash: null, pin: null, owners: null, gift: null });
   }
 
   // выдать игроку новый PIN-код (если он его потерял)
