@@ -237,6 +237,7 @@
     transition: filter .18s, transform .18s;
   }
   .rx:hover { filter: grayscale(.2) opacity(.9); transform: scale(1.08); }
+  .rx:active { transform: scale(1.28); filter: grayscale(0) opacity(1); }
   .rx.rx-on { transform: scale(1.12); filter: drop-shadow(0 0 5px currentColor); }
   .rx.rx-on:hover { filter: drop-shadow(0 0 8px currentColor); transform: scale(1.18); }
   .rx .rx-n { font-size: .95rem; font-weight: bold; color: #4a0d0d; }
@@ -1705,7 +1706,7 @@
   // Клик по выбранному снимает голос («отжать лайк»), клик по другому — переключает.
   // После снятия можно поставить любой вариант — выбор всегда открыт.
   function reactionsHtml(name) {
-    if (!me) return '';
+    if (!me && !isAdmin) return '';
     const rs = (reactions && reactions[name]) || {};
     let hearts = 0, poops = 0;
     Object.values(rs).forEach(v => { if (v === 'heart') hearts++; else if (v === 'poop') poops++; });
@@ -1718,11 +1719,17 @@
     </span>`;
   }
   function rxClick(name, type) {
-    if (!me) return;
+    if (!me && !isAdmin) return;
     const path = 'santa/reactions/' + encodeURIComponent(name) + '/' + deviceId;
-    const mine = (reactions && reactions[name] && reactions[name][deviceId]) || '';
-    if (mine === type) dbRemove(path);            // отжал свой голос — можно поставить другой
-    else dbSet(path, type);                        // поставил или переключил
+    if (!reactions) reactions = {};
+    if (!reactions[name]) reactions[name] = {};
+    const rs = reactions[name];
+    const mine = rs[deviceId] || '';
+    if (mine === type) delete rs[deviceId];       // отжал свой голос — можно поставить другой
+    else rs[deviceId] = type;                     // поставил или переключил
+    route();                                      // мгновенный отклик: свечение и счётчик сразу
+    if (mine === type) dbRemove(path);            // Firebase подтверждает в фоне
+    else dbSet(path, type);
   }
 
   // ======== МИНИ-ИГРА «НАЙДИ ГРИНЧА» ========
