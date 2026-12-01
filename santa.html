@@ -746,10 +746,13 @@
     $('santaVideoSlot').innerHTML = santaHtml();
   })();
 
+  let shownView = null;
   function go(view) {
     ['authView','mainView','cardView','adminView'].forEach(v => $(v).classList.add('hidden'));
     $(view).classList.remove('hidden');
-    window.scrollTo(0, 0);
+    // скроллим наверх только при смене экрана, а не при перерисовке того же экрана
+    if (shownView !== view) window.scrollTo(0, 0);
+    shownView = view;
   }
 
   function route() {
@@ -1085,10 +1088,20 @@
   // Редактируемые блоки карточки: кнопка переключается Сохранить ↔ Отменить.
   // «Отменить» возвращает к правке с последним сохранённым текстом — неотправленное стирается.
   let editState = {};
+  // какие поля карточки показывать в режиме просмотра («Отменить») — переживает перезагрузку страницы
+  function viewFields() { try { return JSON.parse(localStorage.getItem('santa-edit-view') || '{}') || {}; } catch (e) { return {}; } }
+  function setEditView(field, isView) {
+    try {
+      const s = viewFields();
+      if (isView) s[field] = 1; else delete s[field];
+      localStorage.setItem('santa-edit-view', JSON.stringify(s));
+    } catch (e) {}
+  }
+
   function editBox(icon, title, field, placeholder) {
     const p = players[me] || {};
     const val = p[field] || '';
-    if (editState[field] !== false) {
+    if (!viewFields()[field]) {
       // режим правки: по умолчанию и после нажатия «Отменить»
       return `
         <div class="box">
@@ -1183,12 +1196,14 @@
   function saveField(field) {
     const el = $('edt-' + field);
     if (!el) return;
+    const y = window.scrollY;
     dbUpdate('santa/players/' + me, { [field]: el.value });
-    editState[field] = false;
+    setEditView(field, true);
     renderCard(me);
+    window.scrollTo(0, y);
   }
   function openEdit(field) {
-    editState[field] = true;
+    setEditView(field, false);
     renderCard(me);
   }
   function adminSaveCard(name) {
