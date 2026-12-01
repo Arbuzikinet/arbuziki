@@ -113,55 +113,80 @@
     pointer-events: none;
     -webkit-transform: translateZ(0);
   }
-  /* Мини-плеер под Сантой */
-  #santaAudioSlot {
-    position: absolute;
-    right: 16px;
-    top: clamp(136px, calc(17vw + 18px), 318px);
+  /* === Радио Медовая: стилизованный плеер === */
+  #santaMediaRow {
+    display: none; /* по умолчанию скрыт (компьютер) */
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
     z-index: 5;
-    display: block;
-    width: 214px;
-    padding: 7px 10px;
-    background: rgba(0,0,0,.3);
-    border: 1px solid rgba(255,213,79,.55);
-    border-radius: 24px;
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
   }
-  #santaAudioSlot.hidden { display: none; }
-  .santa-audio-name { font-size: 11px; color: var(--gold); letter-spacing: .4px; text-align: center; margin: 0 auto 5px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .santa-audio-row { display: flex; align-items: center; gap: 8px; }
-  #santaAudioBtn {
+  .radio-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 44vw;
+  }
+  .sa-play, .sa-prev, .sa-next, .sa-mute {
     flex: none;
     width: 30px; height: 30px;
     border-radius: 50%;
     border: none;
     background: var(--gold);
     color: #4a0d0d;
-    font-size: 13px;
+    font-size: 12px;
     line-height: 1;
     cursor: pointer;
   }
-  #santaAudioBar {
+  .sa-vol { width: 58px; height: 14px; accent-color: var(--gold); cursor: pointer; }
+  .sa-bar {
     flex: 1;
+    min-width: 60px;
     height: 6px;
     border-radius: 3px;
     background: rgba(255,255,255,.25);
     cursor: pointer;
     overflow: hidden;
   }
-  #santaAudioFill {
-    width: 0%;
-    height: 100%;
-    background: var(--gold);
-    border-radius: 3px;
-  }
-  #santaAudioTime {
-    flex: none;
-    min-width: 60px;
+  .sa-fill { width: 0%; height: 100%; background: var(--gold); border-radius: 3px; }
+  .sa-trackname {
     font-size: 11px;
-    text-align: right;
-    opacity: .85;
+    color: var(--gold);
+    letter-spacing: .4px;
+    text-align: center;
+    max-width: 320px;
+    margin: 0 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #santaMobileRadio { margin: 6px auto 0; width: min(320px, 90vw); text-align: center; }
+  #santaAudioPill {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: min(320px, 90vw);
+    margin: 12px auto 0;
+    padding: 10px 14px;
+    background: rgba(0,0,0,.3);
+    border: 1px solid rgba(255,213,79,.55);
+    border-radius: 24px;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+  .santa-audio-row { display: flex; align-items: center; gap: 8px; }
+  #santaMediaRow.hidden, #santaMobileRadio.hidden, #santaAudioPill.hidden { display: none; }
+  @media (max-width: 600px) {
+    #santaMediaRow { display: flex; }
+    #santaAudioPill { display: none !important; }
+    #santaMediaRow #santaVideoSlot { margin: 0; }
+    #santaMediaRow .sa-vol { width: 52px; }
+  }
+  @media (min-width: 601px) {
+    #santaMediaRow, #santaMobileRadio { display: none !important; }
   }
 
   /* Панель подарка с ёлки внизу карточки */
@@ -212,7 +237,6 @@
     #santaVideoSlot { position: static; display: block; margin: 8px auto 0; text-align: center; }
     #santaVideoSlot video { width: 118px; height: 118px; object-fit: cover; }
     #santaVideoSlot img.santa-webp { width: 118px; height: 118px; object-fit: contain; }
-    #santaAudioSlot { position: static; margin: 10px auto 0; width: min(280px, 88vw); }
   }
 
   main {
@@ -592,15 +616,32 @@
   <h1>🍯 Тайный Санта Деревни Медовой</h1>
   <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
   <div id="santaVideoSlot"></div>
-  <div id="santaAudioSlot" class="hidden">
-    <div class="santa-audio-name" id="santaAudioTrack">📻 Радио Медовая</div>
-    <div class="santa-audio-row">
-      <button id="santaAudioBtn" type="button" aria-label="Включить радио">▶</button>
-      <div id="santaAudioBar"><div id="santaAudioFill"></div></div>
-      <span id="santaAudioTime"></span>
+  <div id="santaMediaRow" class="hidden">
+    <button class="sa-play" type="button" aria-label="Включить радио">▶</button>
+    <div id="santaVideoSlot"></div>
+    <div class="radio-right">
+      <button class="sa-prev" type="button" aria-label="Предыдущая песня">⏮</button>
+      <button class="sa-next" type="button" aria-label="Следующая песня">⏭</button>
+      <button class="sa-mute" type="button" aria-label="Звук">🔊</button>
+      <input class="sa-vol" type="range" min="0" max="100" value="80" aria-label="Громкость">
     </div>
-    <audio id="santaAudio" preload="metadata"></audio>
   </div>
+  <div id="santaMobileRadio" class="hidden">
+    <div class="sa-bar"><div class="sa-fill"></div></div>
+    <div class="sa-trackname">📻 Радио Медовая</div>
+  </div>
+  <div id="santaAudioPill" class="hidden">
+    <div class="sa-trackname">📻 Радио Медовая</div>
+    <div class="santa-audio-row">
+      <button class="sa-play" type="button" aria-label="Включить радио">▶</button>
+      <button class="sa-prev" type="button" aria-label="Предыдущая песня">⏮</button>
+      <div class="sa-bar"><div class="sa-fill"></div></div>
+      <button class="sa-next" type="button" aria-label="Следующая песня">⏭</button>
+      <button class="sa-mute" type="button" aria-label="Звук">🔊</button>
+      <input class="sa-vol" type="range" min="0" max="100" value="80" aria-label="Громкость">
+    </div>
+  </div>
+  <audio id="santaAudio" preload="metadata"></audio>
 </header>
 
 <main>
@@ -725,13 +766,21 @@
 
   // === Подарки с ёлки ===
   const GIFTS = [
-    { e: '🎤', n: 'Золотой микрофон' },
-    { e: '🏆', n: 'Оскар' },
-    { e: '💩', n: 'Гавно' },
-    { e: '🚗', n: 'Машинка' },
-    { e: '🎎', n: 'Кукла' },
+    { e: '🎤', n: 'Золотой микрофон', t: 'Твой голос как бархат' },
+    { e: '🏆', n: 'Оскар', t: 'Ты звезда — сияй' },
+    { e: '💩', n: 'Гавно', t: 'Кто-то плохо себя вел в этом году…' },
+    { e: '🚗', n: 'Машинка', t: 'Сел — поехал' },
+    { e: '🎎', n: 'Надувная кукла', t: 'Ты знаешь, кому нужнее 😉' },
+    { e: '🎸', n: 'Гитара', t: 'Лабаешь как Летов' },
+    { e: '🎺', n: 'Труба', t: 'Мы все знаем, кому нужно её передарить' },
+    { e: '🍾', n: 'Бутылка рома', t: 'Йо-хо-хо' },
+    { e: '🍬', n: 'Фантики', t: 'Подарок для плохих детей' },
   ];
-  function giftByName(n) { return n ? GIFTS.find(g => g.n === n) || null : null; }
+  function giftByName(n) {
+    if (!n) return null;
+    return GIFTS.find(g => g.n === n)
+      || (n === 'Кукла' ? GIFTS.find(g => g.n === 'Надувная кукла') : null);
+  }
   function treeGift() {
     if (!me) return;
     const g = GIFTS[Math.floor(Math.random() * GIFTS.length)];
@@ -744,7 +793,7 @@
       <div class="gift-panel">
         <div class="gift-head">🎄 Подарок с ёлки</div>
         ${g
-          ? `<div class="gift-item">${g.e}<b>${esc(g.n)}</b></div>${g.n === 'Гавно' ? '<div class="gift-note">Кто-то плохо себя вел в этом году…</div>' : ''}<div class="gift-hint">Твой подарок. Захочешь другой — тапни по ёлке в шапке: она перепутает подарки.</div>`
+          ? `<div class="gift-item">${g.e}<b>${esc(g.n)}</b></div>${g.t ? '<div class="gift-note">' + g.t + '</div>' : ''}<div class="gift-hint">Твой подарок. Захочешь другой — тапни по ёлке в шапке: она перепутает подарки.</div>`
           : `<div class="gift-hint">Тапни по ёлке в шапке — она выкинет тебе подарок!</div>`}
       </div>`;
   }
@@ -759,33 +808,36 @@
   // Если файла нет — покажется эмодзи из SANTA_EMOJI.
   const SANTA_VIDEO = 'santa.webm';
 
-  // === Радио Медовая: мини-плеер под Сантой ===
-  // Играет песни из папки audio репозитория: track1.mp3, track2.mp3, track3.mp3...
-  // по очереди и по кругу. Если папки нет — играет старый santa_music.mp3 из корня.
-  // Если нет ни того, ни другого — плеер не показывается.
+  // === Радио Медовая: стилизованный плеер ===
+  // Телефон: плей слева от Санты, вперёд/назад/громкость справа, полоска и название под Сантой.
+  // Компьютер: пилюля внизу шапки, под надписью «Выбери своего персонажа».
+  // Песни берутся из папки audio репозитория: track1.mp3, track2.mp3... по очереди и по кругу.
+  // Если папки нет — играет santa_music.mp3 из корня. Нет ничего — плеер не показывается.
   const SANTA_MUSIC = 'santa_music.mp3';
   (function () {
-    const slot = document.getElementById('santaAudioSlot');
-    const audio = document.getElementById('santaAudio');
-    const btn  = document.getElementById('santaAudioBtn');
-    const bar  = document.getElementById('santaAudioBar');
-    const fill = document.getElementById('santaAudioFill');
-    const time = document.getElementById('santaAudioTime');
-    const nameEl = document.getElementById('santaAudioTrack');
-    if (!slot || !audio || !btn || !bar || !fill || !time) return;
+    const audio    = document.getElementById('santaAudio');
+    const slotRow  = document.getElementById('santaMediaRow');
+    const pill     = document.getElementById('santaAudioPill');
+    const mobRadio = document.getElementById('santaMobileRadio');
+    if (!audio) return;
+    const q   = s => Array.from(document.querySelectorAll(s));
     const fmt = s => {
       s = Math.max(0, Math.floor(s || 0));
       return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     };
     let tracks = [];
     let cur = 0;
+    let shown = false;
     const trackName = t => t.split('/').pop().replace(/\.(mp3|m4a|ogg|wav)$/i, '').replace(/[-_]+/g, ' ').trim();
     function updateTrack() {
-      if (!nameEl) return;
-      const n = tracks.length;
-      nameEl.textContent = n > 1
-        ? '📻 Радио Медовая — ' + trackName(tracks[cur]) + ' (' + (cur + 1) + '/' + n + ')'
-        : '📻 Радио Медовая';
+      const label = '📻 Радио Медовая' + (tracks.length > 1 ? ' — ' + trackName(tracks[cur]) : '');
+      q('.sa-trackname').forEach(el => el.textContent = label);
+    }
+    function setPlay(paused) { q('.sa-play').forEach(b => b.textContent = paused ? '▶' : '⏸'); }
+    function showPlayer() {
+      if (shown) return;
+      shown = true;
+      [slotRow, pill, mobRadio].forEach(el => { if (el) el.classList.remove('hidden'); });
     }
     // Проверяем, существует ли файл, через временный Audio (404 вызывает error)
     function probe(url) {
@@ -800,6 +852,21 @@
         a.src = url;
       });
     }
+    function loadTrack() {
+      audio.src = tracks[cur];
+      updateTrack();
+    }
+    function nextTrack(auto) {
+      if (!tracks.length) return;
+      cur = (cur + 1) % tracks.length;
+      loadTrack();
+      if (auto) audio.play().catch(() => {});
+    }
+    function prevTrack() {
+      if (!tracks.length) return;
+      cur = (cur - 1 + tracks.length) % tracks.length;
+      loadTrack();
+    }
     (async function buildPlaylist() {
       // Ищем track1.mp3, track2.mp3... без пропусков, до 50 песен
       for (let i = 1; i <= 50; i++) {
@@ -808,40 +875,56 @@
         else break;
       }
       if (!tracks.length && await probe(SANTA_MUSIC)) tracks.push(SANTA_MUSIC);
-      if (!tracks.length) { slot.classList.add('hidden'); return; }
+      if (!tracks.length) return; // плеер не показывается
+      try { audio.volume = 0.8; } catch (e) {}
       audio.src = tracks[0];
       audio.addEventListener('loadedmetadata', () => {
-        slot.classList.remove('hidden');
+        showPlayer();
         updateTrack();
-        time.textContent = '0:00 / ' + fmt(audio.duration);
       });
       audio.addEventListener('error', () => {
         // Файл пропал или не читается — переходим к следующему треку
-        if (tracks.length > 1) { cur = (cur + 1) % tracks.length; audio.src = tracks[cur]; updateTrack(); }
-        else slot.classList.add('hidden');
+        if (tracks.length > 1) nextTrack(false);
+        else { [slotRow, pill, mobRadio].forEach(el => { if (el) el.classList.add('hidden'); }); }
       });
-      btn.addEventListener('click', () => {
+      // Плей / пауза — все кнопки play
+      q('.sa-play').forEach(b => b.addEventListener('click', () => {
         if (audio.paused) audio.play().catch(() => {});
         else audio.pause();
-      });
-      audio.addEventListener('play',  () => btn.textContent = '⏸');
-      audio.addEventListener('pause', () => btn.textContent = '▶');
-      audio.addEventListener('timeupdate', () => {
-        const p = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
-        fill.style.width = p + '%';
-        time.textContent = fmt(audio.currentTime) + ' / ' + fmt(audio.duration);
-      });
-      audio.addEventListener('ended', () => { // Песня кончилась — сразу следующая, по кругу
-        cur = (cur + 1) % tracks.length;
-        audio.src = tracks[cur];
-        updateTrack();
-        audio.play().catch(() => {});
-      });
-      bar.addEventListener('click', e => {
+      }));
+      audio.addEventListener('play',  () => setPlay(false));
+      audio.addEventListener('pause', () => setPlay(true));
+      // Вперёд / назад
+      q('.sa-next').forEach(b => b.addEventListener('click', () => nextTrack(false)));
+      q('.sa-prev').forEach(b => b.addEventListener('click', prevTrack));
+      // Перемотка кликом по полоске (все полоски)
+      q('.sa-bar').forEach(bar => bar.addEventListener('click', e => {
         if (!audio.duration) return;
         const r = bar.getBoundingClientRect();
         audio.currentTime = ((e.clientX - r.left) / r.width) * audio.duration;
+      }));
+      // Прогресс — во все полоски сразу
+      audio.addEventListener('timeupdate', () => {
+        const p = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
+        q('.sa-fill').forEach(f => f.style.width = p + '%');
       });
+      // Песня кончилась — сразу следующая, по кругу
+      audio.addEventListener('ended', () => nextTrack(true));
+      // Громкость
+      q('.sa-vol').forEach(v => {
+        v.addEventListener('input', () => {
+          try { audio.volume = v.value / 100; } catch (e) {}
+          if (audio.volume === 0) setMuteIcon(true); else setMuteIcon(false);
+        });
+      });
+      // Кнопка звука: вкл/выкл
+      q('.sa-mute').forEach(b => b.addEventListener('click', () => {
+        audio.muted = !audio.muted;
+        setMuteIcon(audio.muted);
+      }));
+      function setMuteIcon(muted) {
+        q('.sa-mute').forEach(b => b.textContent = muted ? '🔇' : '🔊');
+      }
     })();
   })();
   const SANTA_EMOJI = '🎅';
