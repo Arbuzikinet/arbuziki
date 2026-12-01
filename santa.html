@@ -692,7 +692,7 @@
     <div id="playerLoginForm" class="hidden">
       <label>Выбери свободного персонажа (или свой, если уже выбран тобой)</label>
       <select id="loginName"><option value="">Загрузка…</option></select>
-      <div class="hint">🔒 Занятые персонажи отмечены замком — войти в них можно только с личным PIN-кодом. Свободные — просто выбирай.</div>
+      <div id="loginTakenNote" class="hint hidden">🔒 Занят — вход по PIN</div>
       <label>Пароль игрока</label>
       <input id="loginPass" type="password" placeholder="Пароль">
       <label>Личный PIN-код (нужен только при входе со своего персонажа с другого устройства)</label>
@@ -1251,21 +1251,34 @@
     $('adminLoginForm').classList.toggle('hidden', role !== 'admin');
   }
 
-  // список для входа: свободные, занятые с замком 🔒 (вход по PIN) и моя карточка
+  // список для входа: свободные карточки + моя собственная (если есть)
   function renderLoginSelect() {
     showLogin(null);
     const mine = myCard();
-    const opts = Object.keys(players).map(n => {
-      const p = players[n] || {};
-      if (mine) return n === mine ? { v: n, t: esc(n) + ' — это твой персонаж' } : null;
-      if (p.ownerId && p.ownerId !== deviceId)
-        return { v: n, t: '🔒 ' + esc(n) + ' — вход по PIN' };
-      return { v: n, t: esc(n) };
-    }).filter(Boolean);
+    const names = Object.keys(players);
     const sel = $('loginName');
-    sel.innerHTML = opts.map(o => `<option value="${o.v}">${o.t}</option>`).join('')
-      || (mine ? '' : '<option value="">Все персонажи уже заняты</option>');
+    sel.innerHTML = names.map(n => {
+      const p = players[n] || {};
+      const takenByOther = p.ownerId && p.ownerId !== deviceId;
+      const isMine = mine && n === mine;
+      let label = esc(n);
+      if (takenByOther) label = '\ud83d\udd12 ' + label + ' \u2014 Занят, вход по PIN';
+      else if (isMine) label = label + ' \u2014 это твой персонаж';
+      return `<option value="${esc(n)}">${label}</option>`;
+    }).join('') || '<option value="">Персонажи ещё загружаются…</option>';
+    updateLoginNote();
   }
+
+  // пометка при выборе занятого персонажа: «Занят — вход по PIN»
+  function updateLoginNote() {
+    const sel = $('loginName');
+    const note = $('loginTakenNote');
+    if (!sel || !note) return;
+    const p = players[sel.value] || {};
+    const takenByOther = p.ownerId && p.ownerId !== deviceId;
+    note.classList.toggle('hidden', !takenByOther);
+  }
+  document.getElementById('loginName').addEventListener('change', updateLoginNote);
 
   $('playerGoBtn').addEventListener('click', () => {
     const name = $('loginName').value;
