@@ -1118,7 +1118,7 @@
   const registeredNames = () => Object.keys(players).filter(n => players[n] && players[n].takenBy);
 
   // мою карточку ищем по идентификатору устройства
-  const myCard = () => Object.keys(players).find(n => players[n] && players[n].ownerId === deviceId) || null;
+  const myCard = () => Object.keys(players).find(n => players[n] && (players[n].ownerId === deviceId || (players[n].owners && players[n].owners[deviceId]))) || null;
 
   // Слой фото: если есть файл из playerAvatars или URL от админа — фото на весь фон карточки.
   // Если фото нет — мёд 🍯. Если файл по пути не нашёлся (404) — фото-слой убирается,
@@ -1257,7 +1257,7 @@
     const mine = myCard();
     const names = Object.keys(players);
     const sel = $('loginName');
-    const opts = names.map(n => {
+    sel.innerHTML = names.map(n => {
       const p = players[n] || {};
       const takenByOther = p.ownerId && p.ownerId !== deviceId;
       const isMine = mine && n === mine;
@@ -1265,13 +1265,7 @@
       if (takenByOther) label = '\ud83d\udd12 ' + label + ' \u2014 Занят, вход по PIN';
       else if (isMine) label = label + ' \u2014 это твой персонаж';
       return `<option value="${esc(n)}">${label}</option>`;
-    }).join('');
-    // по умолчанию ничего не выбрано — пустая строка «— выбери персонажа —»
-    sel.innerHTML = opts
-      ? '<option value="">' + (mine ? 'Выбери свободного персонажа' : '\u2014 выбери персонажа \u2014') + '</option>' + opts
-      : '<option value="">Персонажи ещё загружаются…</option>';
-    // если персонаж уже закреплён за этим устройством — сразу подставляем его в список
-    if (mine) sel.value = mine;
+    }).join('') || '<option value="">Персонажи ещё загружаются…</option>';
     updateLoginNote();
   }
 
@@ -1299,8 +1293,8 @@
     const p = players[name] || {};
     const pinInput = ($('loginPin').value || '').replace(/\D/g, '');
 
-    // персонаж занят с другого устройства — нужен личный PIN
-    if (p.ownerId && p.ownerId !== deviceId) {
+    // персонаж занят с другого устройства — нужен личный PIN (если это устройство ещё не подтверждено)
+    if (p.ownerId && p.ownerId !== deviceId && !(p.owners && p.owners[deviceId])) {
       if (!p.pinHash) return alert('Этот персонаж уже занят другим игроком!');
       if (pinHash(pinInput) !== p.pinHash)
         return alert('Неверный PIN-код! Он выдаётся один раз при регистрации персонажа.');
