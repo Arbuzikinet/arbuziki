@@ -108,7 +108,7 @@
     line-height: 1;
     pointer-events: auto;
     cursor: pointer;
-    filter: drop-shadow(0 0 10px rgba(76,175,80,.9));
+    filter: drop-shadow(0 0 22px rgba(76,175,80,1)) brightness(1.12);
     animation: grinchPop .7s cubic-bezier(.2,1.4,.4,1) both;
   }
   #grinchBox:hover { filter: drop-shadow(0 0 16px rgba(76,175,80,1)); }
@@ -271,14 +271,14 @@
     background: transparent; border: none; cursor: pointer;
     font-size: 1.55rem; line-height: 1; padding: 2px 4px; border-radius: 10px;
     display: inline-flex; align-items: center; gap: 4px;
-    filter: grayscale(.85) opacity(.55);
+    filter: none;
     transition: filter .18s, transform .18s;
   }
-  .rx:hover { filter: grayscale(.2) opacity(.9); transform: scale(1.08); }
-  .rx:active { transform: scale(1.28); filter: grayscale(0) opacity(1); }
+  .rx:hover { transform: scale(1.08); }
+  .rx:active { transform: scale(1.28); }
   .rx.rx-on { transform: scale(1.12); filter: drop-shadow(0 0 5px currentColor); }
   .rx.rx-on:hover { filter: drop-shadow(0 0 8px currentColor); transform: scale(1.18); }
-  .rx .rx-n { font-size: .95rem; font-weight: bold; color: #4a0d0d; }
+  .rx .rx-n { font-size: .95rem; font-weight: bold; color: #4a0d0d; background: #fff; border-radius: 8px; padding: 0 5px; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
   .rx.heart-on { animation: rxBeat 1.1s ease-in-out infinite, rxGlowH 1.1s ease-in-out infinite; }
   .rx.poop-on  { animation: rxWink 1.7s ease-in-out infinite, rxGlowP 1.7s ease-in-out infinite; }
   @keyframes rxBeat {
@@ -332,6 +332,20 @@
   .mg-result { font-size: .92rem; margin: 4px 0; }
   .mg-result b.hit { color: #ffd54f; }
   .mg-result b.miss { opacity: .85; }
+  .mg-steal-banner {
+    background: rgba(0,0,0,.35);
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-weight: bold;
+    margin-bottom: 10px;
+    text-align: center;
+    animation: stealPulse 2.2s ease-in-out infinite;
+  }
+  @keyframes stealPulse {
+    0%, 100% { box-shadow: 0 0 6px rgba(255,213,79,.35); }
+    50%      { box-shadow: 0 0 18px rgba(255,213,79,.8); }
+  }
 
   /* Клик по фото открывает карточку */
   .card .photo, .card .no-photo { cursor: pointer; }
@@ -514,6 +528,8 @@
   .card h3 { font-size: 1.05rem; margin-bottom: 6px; }
   .card h3 a { color: var(--red); text-decoration: none; }
   .card h3 a:hover { text-decoration: underline; }
+  .card h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .card h3 .rx-zone { margin-left: auto; }
   .card .desc { font-size: .85rem; color: #6d4c41; flex: 1; }
   .gift-badge {
     display: inline-flex;
@@ -547,7 +563,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
+    justify-content: flex-start;
     background: linear-gradient(160deg, #fff, #ffe9e0);
     border-radius: 18px;
     box-shadow: 0 6px 24px rgba(0,0,0,.4);
@@ -555,7 +571,7 @@
     max-width: 640px;
     margin: 0 auto;
   }
-  .bigcard .photo { position: absolute; inset: 0; }
+  .bigcard .photo { position: relative; height: clamp(210px, 38vw, 340px); }
   .bigcard .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .bigcard .no-photo {
     flex: 1;
@@ -572,13 +588,7 @@
   .cbody h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
   .cbody h2 .rx-zone { margin-left: auto; }
   .bigcard p { line-height: 1.55; color: #5d4037; }
-  .bigcard.has-photo { min-height: 440px; }
-  .bigcard.has-photo .cbody {
-    background: rgba(25,8,8,.62);
-    color: #fff;
-  }
-  .bigcard.has-photo .cbody h2 { color: var(--gold); }
-  .bigcard.has-photo .cbody p { color: rgba(255,255,255,.9); }
+  .bigcard.has-photo { min-height: 0; }
 
   .box {
     background: #fffde7;
@@ -770,6 +780,50 @@
     box-shadow: 0 8px 30px rgba(0,0,0,.5);
     background: #000;
   }
+
+  /* === v5: ачивки, попап подарка, эпик-сцены === */
+  .ach-plaque {
+    margin-top: 12px; padding: 8px 12px; border-radius: 12px;
+    background: rgba(255,213,79,.16); border: 1px dashed rgba(255,213,79,.65);
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .ach-title { font-size: .8rem; letter-spacing: .5px; color: #8a6d00; font-weight: 700; }
+  .ach-items .mg-badge { margin-left: 0; }
+  .ach-empty { font-size: .85rem; opacity: .6; }
+  .gift-pop {
+    position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%);
+    max-width: min(88vw, 420px); z-index: 95; margin-top: 0;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5);
+  }
+  #boomCloud {
+    position: fixed; left: 50%; top: 34%; transform: translate(-50%,-50%) scale(.4);
+    z-index: 300; background: linear-gradient(160deg,#fff3c4,#ffd54f);
+    color: #b03030; font-weight: 800; font-size: 1.15rem; text-align: center;
+    padding: 22px 26px; border-radius: 50px; max-width: min(88vw, 560px);
+    box-shadow: 0 14px 50px rgba(0,0,0,.55), 0 0 40px rgba(255,213,79,.9);
+    pointer-events: none; opacity: 0;
+  }
+  #boomCloud.show { animation: boomIn 2.6s ease-in-out both; }
+  @keyframes boomIn {
+    0% { opacity: 0; transform: translate(-50%,-50%) scale(.3) rotate(-6deg); }
+    12% { opacity: 1; transform: translate(-50%,-50%) scale(1.12) rotate(2deg); }
+    22% { transform: translate(-50%,-50%) scale(1) rotate(0); }
+    80% { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%,-58%) scale(1.06); }
+  }
+  #santaHaul {
+    position: fixed; left: -140px; top: 16%; z-index: 300; font-size: 3rem;
+    display: flex; align-items: center; gap: 4px; pointer-events: none; opacity: 0;
+  }
+  #santaHaul .haul-tree { font-size: 2.2rem; }
+  #santaHaul.show { animation: santaHaulIn 4.6s ease-in-out both; }
+  @keyframes santaHaulIn {
+    0% { opacity: 0; transform: translateX(0) rotate(-8deg); }
+    10% { opacity: 1; }
+    50% { transform: translateX(58vw) rotate(6deg); }
+    85% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(112vw) rotate(0); }
+  }
 </style>
 </head>
 <body>
@@ -779,6 +833,8 @@
 <header>
   <div id="treeBox" class="tree-box" data-action="tree-gift" title="Нажми — ёлка выкинет подарок!">🎄<span class="ball" style="left:1px;top:9px;background:#ff4d4d"></span><span class="ball" style="right:2px;top:15px;background:#4caf50"></span><span class="ball" style="left:7px;top:19px;background:#2196f3"></span><span class="ball" style="right:6px;top:24px;background:#ffd54f"></span><span class="ball" style="left:4px;top:28px;background:#ff8a80"></span></div>
   <div id="grinchBox" class="hidden" data-action="grinch-gift" title="Нажми — Гринч насыплет всем какашек!">👺</div>
+  <div id="boomCloud">💥 Бах!</div>
+  <div id="santaHaul">🎅<span class="haul-tree">🎄</span></div>
   <h1>🍯 Тайный Санта Деревни Медовой</h1>
   <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
   <div id="santaVideoSlot"></div>
@@ -821,7 +877,7 @@
     <div id="playerLoginForm" class="hidden">
       <label>Выбери свободного персонажа (или свой, если уже выбран тобой)</label>
       <select id="loginName"><option value="">Загрузка…</option></select>
-      <div id="loginTakenNote" class="hint hidden">🔒 Занят — вход по PIN</div>
+      <div id="loginTakenNote" class="hint hidden">🔒 Заняты — вход по PIN и паролю</div>
       <label>Пароль игрока</label>
       <input id="loginPass" type="password" placeholder="Пароль">
       <label>Личный PIN-код (нужен только при входе со своего персонажа с другого устройства)</label>
@@ -876,7 +932,7 @@
   <section id="adminView" class="hidden">
     <div class="panel">
       <div class="row" style="justify-content:space-between">
-        <h2>🔧 Панель админа</h2>
+        <h2>🔧 Панель админа <span id="appVersion" style="font-size:.72rem;color:#ffd54f;opacity:.75;font-weight:400;vertical-align:middle"></span></h2>
         <button class="btn btn-ghost" data-action="logout">Выйти</button>
       </div>
       <button class="btn btn-red btn-big" id="drawBtn">🎁 Запустить жеребьёвку</button>
@@ -921,7 +977,9 @@
     </section>
   </main>
 
-  <div id="msgToast" title="Открыть личные сообщения"></div>
+  <div id="giftPop" class="gift-panel gift-pop hidden"></div>
+
+<div id="msgToast" title="Открыть личные сообщения"></div>
 
 <footer>© Тайный Санта Деревни Медовой 🍯 С Новым годом!</footer>
   <div style="text-align:center;padding:0 18px 14px;opacity:.75;font-size:.78rem;position:relative;z-index:2">Разработчик: Артюха</div>
@@ -932,6 +990,7 @@
   const ADMIN_PASS  = 'admin';
 
   const DEFAULT_ICON = '🍯';
+  const APP_VERSION = 'v5 · эпик+реакции+ачивки';
 
   // === Подарки с ёлки ===
   const GIFTS = [
@@ -987,6 +1046,16 @@
   // Клик по Гринчу: всем участникам — какашки вместо подарков
   function grinchGift() {
     if (!me) return;
+    // снимок подарков до какашек — чтобы откат жеребьёвки вернул всё как было
+    if (!preGifts) {
+      const snap = {};
+      Object.keys(players || {}).forEach(n => {
+        const g = (players[n] || {}).gift;
+        snap[n] = (g === undefined || g === null || g === '') ? '' : String(g);
+      });
+      dbSet('santa/preGifts', snap);
+      preGifts = snap;
+    }
     Object.keys(players || {}).forEach(n => {
       try { dbUpdate('santa/players/' + n, { gift: 'Гавно' }); } catch (e) {}
     });
@@ -1012,9 +1081,41 @@
       </div>`;
   }
 
-  function giftBadge(p) {
+  function giftBadge(p, name) {
     const g = giftByName(p && p.gift);
-    return g ? `<div class="gift-badge">🎁 ${g.e} ${esc(g.n)}</div>` : '';
+    return g ? `<button class="gift-badge" data-action="gift-pop" data-name="${esc(name || '')}">🎁 ${g.e} ${esc(g.n)}</button>` : '';
+  }
+
+  // === v5: ачивки, попап подарка, кнопка отмены ачивок, эпик-сцены ===
+  function achItems(name) {
+    const badges = mgBadgeHtml(name);
+    return badges || '<span class="ach-empty">Пока пусто…</span>';
+  }
+  function giftPop(name) {
+    const el = $('giftPop');
+    if (!el) return;
+    const g = giftByName(players[name] && players[name].gift);
+    if (!g) return;
+    const isOpen = el.dataset.for === name && !el.classList.contains('hidden');
+    if (isOpen) { el.classList.add('hidden'); return; }
+    el.innerHTML = `<div class="gift-head">🎄 Подарок с ёлки — ${esc(name)}</div><div class="gift-item">${g.e}<b>${esc(g.n)}</b></div>` + (g.t ? `<div class="gift-note">${g.t}</div>` : '') + '<div class="hint">Тапни по бейджу ещё раз — закрыть</div>';
+    el.dataset.for = name;
+    el.classList.remove('hidden');
+  }
+  function adminAchOff(name, off) {
+    dbUpdate('santa/players/' + name, { achOff: off ? true : null });
+    toast(off ? `🚫 Ачивки «${name}» отменены — корона и бриллиант скрыты.` : `↩ Ачивки «${name}» снова видны.`);
+  }
+  function sceneSeen(k) { try { return !!sessionStorage.getItem('santaScene:' + k); } catch (e) { return false; } }
+  function markScene(k) { try { sessionStorage.setItem('santaScene:' + k, '1'); } catch (e) {} }
+  function showBoom(cl) { cl.classList.remove('show'); void cl.offsetWidth; cl.classList.add('show'); setTimeout(() => cl.classList.remove('show'), 2700); }
+  function epicScene(kind) {
+    const cl = $('boomCloud'), sh = $('santaHaul');
+    if (kind === 'steal' && cl) { cl.textContent = '💥 Бах! Гринч украл ёлку с подарками!'; showBoom(cl); }
+    else if (kind === 'catch') {
+      if (cl) { cl.textContent = '🎄 Санта вернул ёлку в деревню! Подарки на месте!'; showBoom(cl); }
+      if (sh) { sh.classList.remove('show'); void sh.offsetWidth; sh.classList.add('show'); setTimeout(() => sh.classList.remove('show'), 4700); }
+    } else if (kind === 'grinchwin' && cl) { cl.textContent = '😈 Гринч победил! Ёлка остаётся у него!'; showBoom(cl); }
   }
 
   // Видео-санта вместо эмодзи 🎅 в заголовке и баннере назначения.
@@ -1215,6 +1316,8 @@
   let draw = null;
   let reactions = {};
   let mg = null;
+  let preGifts = null;   // снимок подарков до какашек Гринча (для отката)
+  let mgAnnounced = false; // объявление о краже ёлки — один раз на игру
   let excl = '';   // правила исключений жеребьёвки (текст с сервера)
   let me = null;
   let isAdmin = false;
@@ -1240,6 +1343,7 @@
   }
 
   const $ = id => document.getElementById(id);
+  console.log('🍯 Деревня Медовая — сборка', APP_VERSION);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (
     {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -1366,8 +1470,10 @@
     if (isAdmin) { renderAdmin(); return go('adminView'); }
     if (!me) { renderLoginSelect(); return go('authView'); }
     if (h.startsWith('#/card/')) {
-      renderCard(decodeURIComponent(h.slice(7)));
-      return go('cardView');
+      renderCard(decodeURIComponent(h.slice(7).split('?')[0]));
+      const rr = go('cardView');
+      if (h.indexOf('?santa') !== -1) setTimeout(() => { const blk = document.getElementById('wishBlock'); if (blk) blk.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+      return rr;
     }
     renderMain();
     go('mainView');
@@ -1386,6 +1492,8 @@
     else if (a === 'select') selectCharacter(t.dataset.name);
     else if (a === 'adm-save') adminSave(t.dataset.name);
     else if (a === 'adm-unreg') adminUnregister(t.dataset.name);
+    else if (a === 'adm-gift') adminGift(t.dataset.name);
+    else if (a === 'adm-gift-clear') adminGiftClear(t.dataset.name);
     else if (a === 'save-desc') saveField('desc');
     else if (a === 'save-checklist') saveField('checklist');
     else if (a === 'save-wishes') saveField('wishes');
@@ -1402,6 +1510,8 @@
     else if (a === 'mg-check') mgCheck(t.dataset.name);
     else if (a === 'tree-gift') treeGift();
     else if (a === 'grinch-gift') grinchGift();
+    else if (a === 'gift-pop') giftPop(t.dataset.name);
+    else if (a === 'adm-ach-off') adminAchOff(t.dataset.name, t.dataset.off === '1');
     else if (a === 'easter-egg') openEaster();
     else if (a === 'easter-close') closeEaster();
   });
@@ -1442,7 +1552,7 @@
       const takenByOther = p.ownerId && p.ownerId !== deviceId;
       const isMine = mine && n === mine;
       let label = esc(n);
-      if (takenByOther) label = '\ud83d\udd12 ' + label + ' \u2014 Занят, вход по PIN';
+      if (takenByOther) label = '\ud83d\udd12 ' + label + ' \u2014 Заняты, вход по PIN и паролю';
       else if (isMine) label = label + ' \u2014 это твой персонаж';
       return `<option value="${esc(n)}">${label}</option>`;
     }).join('');
@@ -1453,7 +1563,7 @@
     updateLoginNote();
   }
 
-  // пометка при выборе занятого персонажа: «Занят — вход по PIN»
+  // пометка при выборе занятого персонажа: «Заняты — вход по PIN и паролю»
   function updateLoginNote() {
     const sel = $('loginName');
     const note = $('loginTakenNote');
@@ -1676,9 +1786,22 @@
     if (!confirm('Точно отменить жеребьёвку?\n\nВсе текущие пары будут удалены — игроки снова не будут знать, кому дарить. Действие необратимо.')) return;
     dbRemove('santa/draw');
     dbRemove('santa/minigame');
+    // откат подарков: какашки Гринча убираем, прежние подарки возвращаем;
+    // у кого подарка не было — его и не будет
+    if (preGifts) {
+      Object.keys(preGifts).forEach(n => {
+        const cur = (players[n] || {}).gift;
+        if (cur !== 'Гавно') return; // подарок уже сменился честно (с ёлки) — не трогаем
+        const g = preGifts[n];
+        if (g === '') dbRemove('santa/players/' + n + '/gift');
+        else dbUpdate('santa/players/' + n, { gift: g });
+      });
+      dbRemove('santa/preGifts');
+      preGifts = null;
+    }
     resetArmEl.checked = false;
     resetBtnEl.disabled = true;
-    alert('Жеребьёвка отменена, пары сброшены.');
+    alert('Жеребьёвка отменена, пары сброшены. Подарки вернулись как были до Гринча.');
   });
 
   function renderMain() {
@@ -1688,7 +1811,7 @@
     if (myRecipient) {
       box.classList.remove('hidden');
       box.innerHTML = `${santaHtml('height:5.2em;border-radius:16px;')} Ты — Тайный Санта для <b>${esc(myRecipient)}</b>!
-        <br><a href="#/card/${encodeURIComponent(myRecipient)}">Открыть его карточку →</a>`;
+        <br><a href="#/card/${encodeURIComponent(myRecipient)}?santa">Открыть его карточку →</a>`;
     } else {
       box.classList.add('hidden');
     }
@@ -1711,9 +1834,9 @@
         <div class="card${hasPhoto ? ' has-photo' : ''}">
           ${iconHtml(p, n, n)}
           <div class="cbody">
-            <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a>${p.takenBy ? `<span class="pres-dot" data-pres="${esc(n)}"></span>` : ''}${mgBadgeHtml(n)}</h3>
+            <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a>${p.takenBy ? `<span class="pres-dot" data-pres="${esc(n)}"></span>` : ''}${mgBadgeHtml(n)}${reactionsHtml(n)}</h3>
             <div class="desc">${esc(p.desc || 'Описание скоро появится…')}</div>
-            ${giftBadge(p)}
+            ${giftBadge(p, n)}
             ${taken ? `<div class="taken">Персонаж выбран ${mine ? '(тобой)' : ''}</div>` : ''}
             ${btn}
           </div>
@@ -1833,7 +1956,7 @@
     const santaP = regs[hashStr(seed + '::santa') % regs.length];
     let grinchP = regs[hashStr(seed + '::grinch') % regs.length];
     if (grinchP === santaP) grinchP = regs[(hashStr(seed + '::grinch') + 1) % regs.length];
-    dbSet('santa/minigame', { santa: santaP, grinch: grinchP, checks: {}, winner: null, caughtBy: null });
+    dbSet('santa/minigame', { santa: santaP, grinch: grinchP, checks: {}, winner: null, caughtBy: null, stoleAt: Date.now() });
   }
   function mgMyActions() {
     return Object.values((mg && mg.checks && mg.checks[deviceId]) || {});
@@ -1848,7 +1971,7 @@
     if (target === me) return alert('Себя проверять нельзя!');
     const result = role === 'grinch'
       ? (target === mg.santa ? 'santa' : 'clean')
-      : (target === mg.grinch ? 'grinch' : 'clean');
+      : (target === mg.grinch ? (role === 'santa' ? 'grinch' : 'trick') : 'clean');
     const idx = role === 'santa' ? String(used.length) : '0';
     dbSet('santa/minigame/checks/' + deviceId + '/' + idx, { target, result, role, by: me });
   }
@@ -1859,17 +1982,19 @@
     Object.keys(mg.checks || {}).forEach(k => Object.values(mg.checks[k] || {}).forEach(v => flat.push(v)));
     const hitSanta = flat.find(v => v.result === 'santa');
     const hitGrinch = flat.find(v => v.result === 'grinch');
-    if (hitSanta) { dbUpdate('santa/minigame', { winner: 'grinch' }); return; }
-    if (hitGrinch) { dbUpdate('santa/minigame', { winner: 'catch', caughtBy: hitGrinch.by }); return; }
+    if (hitSanta) { dbUpdate('santa/minigame', { winner: 'grinch', wonAt: Date.now() }); return; }
+    if (hitGrinch) { dbUpdate('santa/minigame', { winner: 'catch', caughtBy: hitGrinch.by, wonAt: Date.now() }); return; }
     const regs = draw ? Object.keys(draw) : [];
     const used = n => Object.keys((mg.checks && mg.checks[n]) || {}).length;
     const residents = regs.filter(n => n !== mg.santa && n !== mg.grinch);
     if (used(mg.santa) >= 2 && used(mg.grinch) >= 1 && residents.every(n => used(n) >= 1))
-      dbUpdate('santa/minigame', { winner: 'grinch' });
+      dbUpdate('santa/minigame', { winner: 'grinch', wonAt: Date.now() });
   }
   // Бейдж-приз: 💎 бриллиант — Гринчу, 👑 корона — тому, кто поймал Гринча
   function mgBadgeHtml(name) {
     if (!mg || !mg.winner) return '';
+    const pp = players && players[name];
+    if (pp && pp.achOff) return '';
     if (mg.winner === 'grinch' && name === mg.grinch) return '<span class="mg-badge mg-diamond">💎</span>';
     if (mg.winner === 'catch' && name === mg.caughtBy) return '<span class="mg-badge mg-crown">👑</span>';
     return '';
@@ -1887,7 +2012,8 @@
     const my = mgMyActions();
     const role = me === mg.santa ? 'santa' : me === mg.grinch ? 'grinch' : 'resident';
     const resLine = r => r.result === 'grinch' ? `<b class="hit">Гринч!</b>`
-      : r.result === 'santa' ? `<b class="hit">Это Санта!</b>` : `<b class="miss">чист</b>`;
+      : r.result === 'santa' ? `<b class="hit">🎅 Это Санта!</b>`
+      : r.result === 'trick' ? `<b class="hit">👺 Обхитрил и ушёл!</b>` : `<b class="miss">чист</b>`;
     let body = '';
     if (mg.winner) {
       if (mg.winner === 'catch')
@@ -1912,22 +2038,33 @@
     if (my.length) body += `<div style="margin-top:8px"><b>Твои результаты:</b></div>` +
       my.map(r => `<div class="mg-result">${esc(r.target)} — ${resLine(r)}</div>`).join('');
     if (!mg.winner) body += `<div class="hint" style="margin-top:6px">Результаты проверок видит только тот, кто проверял. ${role === 'grinch' ? 'Найди Санту раньше, чем найдут тебя!' : 'Найди Гринча!'}</div>`;
+    if (mg.tricked && !mg.winner) body = `<div class="mg-steal-banner">👺 Гринч: «Обхитрил и ушёл!» — подарок украден у <b>${esc(mg.tricked.by)}</b> 💩</div>` + body;
+    if (!mg.winner) body = `<div class="mg-steal-banner">😈 Гринч похитил ёлку с подарками! Она вернётся в деревню, только если его поймать 🎄</div>` + body;
     $('mgBody').innerHTML = body;
   }
   function renderMgAdmin() {
     const box = $('mgAdminBox'); const info = $('mgAdminInfo');
     if (!box || !info) return;
-    if (!mg) { box.classList.add('hidden'); return; }
+    const av = $('appVersion'); if (av) av.textContent = APP_VERSION;
+    if (!mg) {
+      if (draw) {
+        box.classList.remove('hidden');
+        info.innerHTML = '<div class="mg-steal-banner">ℹ️ Жеребьёвка проведена, но роли ещё не разыграны (её делала старая версия сайта). Отмени её тумблером ниже и запусти заново — появятся Санта, Гринч и статусы.</div>';
+      } else {
+        box.classList.add('hidden');
+      }
+      return;
+    }
     box.classList.remove('hidden');
     const roleOf = n => n === mg.santa ? '🎅 Санта' : n === mg.grinch ? '😈 Гринч' : '🧑‍🌾 житель';
     const rows = Object.keys(players || {}).map(n => {
       const acts = Object.values((mg.checks && mg.checks[n]) || {});
       const quota = n === mg.santa ? '2' : '1';
-      const det = acts.map(a => `${esc(a.target)}: ${a.result === 'grinch' ? 'Гринч' : a.result === 'santa' ? 'Санта' : 'чист'}`).join('; ') || '—';
+      const det = acts.map(a => `${esc(a.target)}: ${a.result === 'grinch' ? 'Гринч' : a.result === 'santa' ? '🎅 Санта' : a.result === 'trick' ? '👺 обманут' : 'чист'}`).join('; ') || '—';
       return `<tr><td>${esc(n)}<br><span style="font-size:.8rem">${roleOf(n)}</span></td>
         <td>${acts.length}/${quota}</td><td>${det}</td></tr>`;
     }).join('');
-    info.innerHTML = `
+    info.innerHTML = `${!mg.winner ? '<div class="mg-steal-banner">😈 Гринч украл ёлку с подарками! Она вернётся в деревню, только если его поймать 🎄</div>' : ''}
       <div>🎅 Санта: <b>${esc(mg.santa)}</b> &nbsp; 😈 Гринч: <b>${esc(mg.grinch)}</b></div>
       <div style="margin:6px 0">Статус: ${mg.winner
         ? (mg.winner === 'catch' ? `Гринч пойман — победа <b>${esc(mg.caughtBy)}</b> (корона 👑)` : `Гринч ушёл незамеченным — <b>${esc(mg.grinch)}</b> (бриллиант 💎)`)
@@ -1953,7 +2090,7 @@
     let boxes = '';
     if (canSee) {
       boxes = `
-        <div class="boxes-grid">
+        <div class="boxes-grid" id="wishBlock">
           ${isMe
             ? editBox('✨', 'О себе', 'desc', 'Пара слов о себе — это увидят все.')
             : aboutBox}
@@ -1966,13 +2103,13 @@
         </div>`;
     } else if (!draw) {
       boxes = `
-        <div class="boxes-grid">
+        <div class="boxes-grid" id="wishBlock">
           ${aboutBox}
           <div class="box"><h4>🔒 Тайна</h4>Чек-лист и пожелания увидит только твой Тайный Санта после жеребьёвки.</div>
         </div>`;
     } else {
       boxes = `
-        <div class="boxes-grid">
+        <div class="boxes-grid" id="wishBlock">
           ${aboutBox}
           <div class="box"><h4>🔒 Тайна</h4>Чек-лист и пожелания видит только Тайный Санта этого игрока.</div>
         </div>`;
@@ -1983,8 +2120,7 @@
       adminControls = `
         <div class="box" style="border-color:#b71c1c">
           <h4>🔧 Админ: редактирование</h4>
-          <label>Ссылка на аватар (URL фото)</label>
-          <input id="admAva" value="${esc(p.avatar || '')}" placeholder="https://.../photo.jpg">
+          <button class="btn btn-red" data-action="adm-ach-off" data-name="${esc(name)}" data-off="${p.achOff ? '0' : '1'}">${p.achOff ? '↩ Вернуть ачивки' : '🚫 Отменить ачивки'}</button>
           <label>Описание игрока</label>
           <textarea id="admDesc">${esc(p.desc || '')}</textarea>
           <div class="row" style="margin-top:10px">
@@ -1999,11 +2135,12 @@
     $('bigCard').innerHTML = `
       ${iconHtml(p, name)}
       <div class="cbody">
-        <h2><span class="hd-l">${isShowman ? `<span class="easter-link" data-action="easter-egg" title="Тут спрятана пасхалка…">${esc(name)}</span>` : esc(name)}${isMe ? ' (это ты!)' : ''}</span>${p.takenBy ? ` <span class="pres-dot" data-pres="${esc(name)}"></span>` : ''}${mgBadgeHtml(name)}${reactionsHtml(name)}</h2>
+        <h2><span class="hd-l">${isShowman ? `<span class="easter-link" data-action="easter-egg" title="Тут спрятана пасхалка…">${esc(name)}</span>` : esc(name)}${isMe ? ' (это ты!)' : ''}</span>${p.takenBy ? ` <span class="pres-dot" data-pres="${esc(name)}"></span>` : ''}${reactionsHtml(name)}</h2>
         ${isMe && p.pin ? `<div class="pin-badge">🔑 Твой PIN-код: <b>${esc(String(p.pin))}</b> — виден только тебе</div>` : ''}
+        <div class="ach-plaque"><div class="ach-title">🏆 Ачивки</div><div class="ach-items">${achItems(name)}</div></div>
+        ${giftPanel(p, isMe)}
         ${boxes}
         ${adminControls}
-        ${giftPanel(p, isMe)}
       </div>`;
     if (isShowman) {
       const ph = $('bigCard').querySelector('.photo');
@@ -2026,7 +2163,7 @@
     renderCard(me);
   }
   function adminSaveCard(name) {
-    dbUpdate('santa/players/' + name, { avatar: $('admAva').value.trim(), desc: $('admDesc').value.trim() });
+    dbUpdate('santa/players/' + name, { desc: $('admDesc').value.trim() });
     alert('Сохранено!');
   }
 
@@ -2040,14 +2177,22 @@
         `Жеребьёвка идёт только между зарегистрированными карточками.` +
         (exGroups ? ` Исключений: ${exGroups}.` : '');
     $('drawBtn').disabled = !!draw;
+    renderMgAdmin();
 
     $('adminList').innerHTML = Object.keys(players).map(n => {
       const p = players[n];
       return `
         <div class="admrow">
           <div><b>${esc(n)}</b><br><span style="font-size:.8rem">${p.takenBy ? 'зарегистрирован' : 'не зарегистрирован'}</span></div>
-          <div><input placeholder="URL аватара" data-ava="${esc(n)}" value="${esc(p.avatar || '')}"></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><button class="btn btn-red" style="padding:8px" data-action="adm-ach-off" data-name="${esc(n)}" data-off="${p.achOff ? '0' : '1'}">${p.achOff ? '↩ Вернуть ачивки' : '🚫 Отменить ачивки'}</button></div>
           <div><input placeholder="Описание" data-desc="${esc(n)}" value="${esc(p.desc || '')}"></div>
+          <div><span style="font-size:.8rem;opacity:.85">Подарок: <b>${p.gift ? esc(p.gift) : '—'}</b></span><br>
+            <select data-giftsel="${esc(n)}" style="width:100%;max-width:220px;background:#5d1010;color:#fff;border:1px solid #ffb74d;border-radius:6px;padding:3px">
+              <option value="">— выбрать —</option>
+              ${GIFTS.map(g => `<option value="${esc(g.n)}">${g.e} ${esc(g.n)}</option>`).join('')}
+            </select></div>
+          <div><button class="btn" data-action="adm-gift" data-name="${esc(n)}">🎁 Выдать</button>
+            <button class="btn btn-red" data-action="adm-gift-clear" data-name="${esc(n)}">🗑 Обнулить</button></div>
           <button class="btn" data-action="adm-save" data-name="${esc(n)}">Сохранить</button>
           ${p.takenBy
             ? `<button class="btn" data-action="adm-reset-pin" data-name="${esc(n)}">🔑 Сбросить PIN</button>
@@ -2071,7 +2216,6 @@
 
   function adminSave(name) {
     dbUpdate('santa/players/' + name, {
-      avatar: document.querySelector(`[data-ava="${CSS.escape(name)}"]`).value.trim(),
       desc:   document.querySelector(`[data-desc="${CSS.escape(name)}"]`).value.trim()
     });
     alert('Сохранено!');
@@ -2081,6 +2225,20 @@
   function adminUnregister(name) {
     if (!confirm(`Снять регистрацию с «${name}»? Игрок сможет выбрать персонажа заново.`)) return;
     dbUpdate('santa/players/' + name, { takenBy: null, ownerId: null, pinHash: null, pin: null, owners: null, gift: null });
+  }
+
+  // выдать игроку подарок по выбору админа
+  function adminGift(name) {
+    const sel = document.querySelector(`[data-giftsel="${CSS.escape(name)}"]`);
+    const val = sel ? sel.value : '';
+    if (!val) return alert('Сначала выбери подарок из списка.');
+    dbUpdate('santa/players/' + name, { gift: val });
+    toast('🎁 Подарок «' + val + '» выдан игроку «' + name + '»');
+  }
+  // обнулить подарок: игрок снова может тапнуть по ёлке
+  function adminGiftClear(name) {
+    dbRemove('santa/players/' + name + '/gift');
+    toast('🗑 Подарок убран у «' + name + '» — он снова может тапнуть по ёлке.');
   }
 
   // выдать игроку новый PIN-код (если он его потерял)
@@ -2146,9 +2304,71 @@
         route();
       });
 
+      // === Звуки победы: смех Гринча / голос Санты ===
+      const SOUND_FILES = {
+        grinch: ['гринч.mp3','Гринч.mp3','grinch.mp3','Grinch.mp3','гринч.wav','grinch.wav','гринч.m4a','grinch.m4a'],
+        santa:  ['санта.mp3','Санта.mp3','santa.mp3','Santa.mp3','санта.wav','santa.wav','санта.m4a','santa.m4a']
+      };
+      function playMgSound(kind, i) {
+        const list = SOUND_FILES[kind] || [];
+        if (i >= list.length) return;
+        try {
+          const a = new Audio(list[i]);
+          a.volume = 0.9;
+          const p = a.play();
+          if (p && p.catch) p.catch(() => playMgSound(kind, i + 1));
+        } catch (e) { playMgSound(kind, i + 1); }
+      }
+      let prevMgWinner = null;
+      let trickHandled = null;
       dbMod.onValue(fb.ref('santa/minigame'), snap => {
         mg = snap.val();
+        // v5: эпичные сцены — каждый видит один раз за сессию (включая опоздавших)
+        if (mg && !mg.winner && mg.stoleAt && !sceneSeen('steal' + mg.stoleAt)) {
+          markScene('steal' + mg.stoleAt);
+          epicScene('steal');
+          playMgSound('grinch', 0);
+        }
+        if (mg && mg.winner === 'catch' && mg.wonAt && !sceneSeen('catch' + mg.wonAt)) {
+          markScene('catch' + mg.wonAt);
+          epicScene('catch');
+        }
+        if (mg && mg.winner === 'grinch' && mg.wonAt && !sceneSeen('grinchwin' + mg.wonAt)) {
+          markScene('grinchwin' + mg.wonAt);
+          epicScene('grinchwin');
+        }
+        // v5: фича Гринча — житель попал в него: «Обхитрил и ушёл», подарок украден (Санту не касается)
+        if (mg && mg.tricked && trickHandled !== mg.tricked.at) {
+          trickHandled = mg.tricked.at;
+          playMgSound('grinch', 0);
+          const victim = mg.tricked.by;
+          if (victim && players && players[victim] && players[victim].gift) {
+            if (!preGifts) {
+              const psnap = {};
+              Object.keys(players || {}).forEach(n => { const g2 = (players[n] || {}).gift; psnap[n] = (g2 === undefined || g2 === null || g2 === '') ? '' : String(g2); });
+              dbSet('santa/preGifts', psnap);
+              preGifts = psnap;
+            }
+            dbUpdate('santa/players/' + victim, { gift: null });
+            toast('👺 Гринч: «Обхитрил и ушёл!» — подарок украден у ' + victim + ' 💩');
+          }
+        }
+        if (mg && mg.winner && !prevMgWinner) {
+          // победа только что определилась — играем звук всем: 'catch' — голос Санты, 'grinch' — смех Гринча
+          playMgSound(mg.winner === 'catch' ? 'santa' : 'grinch', 0);
+        }
+        prevMgWinner = (mg && mg.winner) ? mg.winner : null;
+        if (mg && !mg.winner && !mgAnnounced) {
+          mgAnnounced = true;
+          toast('😈 Гринч похитил ёлку с подарками! Она вернётся в деревню, только если его поймать 🎄');
+        }
+        if (!mg) mgAnnounced = false;
         route();
+      });
+
+      // снимок подарков до какашек Гринча (нужен админу для отката с любого устройства)
+      dbMod.onValue(fb.ref('santa/preGifts'), snap => {
+        preGifts = snap.val();
       });
 
       dbMod.onValue(fb.ref('santa/reactions'), snap => {
