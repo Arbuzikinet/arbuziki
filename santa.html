@@ -1889,6 +1889,7 @@
     const resLine = r => r.result === 'grinch' ? `<b class="hit">Гринч!</b>`
       : r.result === 'santa' ? `<b class="hit">Это Санта!</b>` : `<b class="miss">чист</b>`;
     let body = '';
+    if (!mg.winner) body += `<div style="background:rgba(0,0,0,.35); border:2px dashed var(--gold); border-radius:10px; padding:8px 10px; margin-bottom:8px; font-size:1.05rem">😈 Гринч украл ёлку с подарками! Она вернётся в деревню, только если его поймать 🎄</div>`;
     if (mg.winner) {
       if (mg.winner === 'catch')
         body = `<div style="font-size:1.15rem">${mg.caughtBy === me
@@ -1917,7 +1918,13 @@
   function renderMgAdmin() {
     const box = $('mgAdminBox'); const info = $('mgAdminInfo');
     if (!box || !info) return;
-    if (!mg) { box.classList.add('hidden'); return; }
+    if (!mg) {
+      if (draw) {
+        box.classList.remove('hidden');
+        info.innerHTML = '<div>🎭 Роли ещё не разыграны — жеребьёвка была проведена старой версией сайта. Отмени её тумблером и запусти заново, чтобы Санта и Гринч определились.</div>';
+      } else box.classList.add('hidden');
+      return;
+    }
     box.classList.remove('hidden');
     const roleOf = n => n === mg.santa ? '🎅 Санта' : n === mg.grinch ? '😈 Гринч' : '🧑‍🌾 житель';
     const rows = Object.keys(players || {}).map(n => {
@@ -2032,6 +2039,7 @@
 
   function renderAdmin() {
     renderExcl();
+    renderMgAdmin();
     const regCount = registeredNames().length;
     const exGroups = parseExcl().length;
     $('drawHint').textContent = draw
