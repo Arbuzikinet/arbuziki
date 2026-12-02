@@ -118,12 +118,46 @@
     60%  { transform: scale(1.25) rotate(8deg); opacity: 1; }
     100% { transform: scale(1) rotate(0); opacity: 1; }
   }
-  /* Кража ёлки: качается, валится набок и исчезает */
-  .tree-box.gone { animation: treeSteal .9s ease-in both; pointer-events: none; }
-  @keyframes treeSteal {
-    0%   { transform: rotate(0) translateY(0); opacity: 1; }
-    55%  { transform: rotate(-12deg) translateY(8px); opacity: .95; }
-    100% { transform: rotate(-42deg) translateY(90px) scale(.35); opacity: 0; }
+  /* Кража ёлки: дерево вырывают из рук — подпрыгивает и уходит к Гринчу */
+  .tree-box.gone { animation: treeLift .55s ease-in both; pointer-events: none; }
+  @keyframes treeLift {
+    0%   { transform: rotate(0) translateY(0) scale(1); opacity: 1; }
+    45%  { transform: rotate(-10deg) translateY(-8px) scale(1.06); opacity: 1; }
+    100% { transform: rotate(-20deg) translateY(-20px) scale(.35); opacity: 0; }
+  }
+  /* Гринч с ёлкой в руках: выдёргивает, озирается, убегает вправо */
+  #grinchSteal {
+    position: fixed; left: 10px; top: 46px; z-index: 2147483647;
+    display: flex; align-items: center; gap: 2px; font-size: 2.6rem; line-height: 1;
+    pointer-events: none; opacity: 0;
+    filter: drop-shadow(0 0 14px rgba(76,175,80,.9));
+  }
+  #grinchSteal .st-tree { font-size: 2.4rem; }
+  #grinchSteal.show { animation: grinchRun 3.2s ease-in-out both; }
+  @keyframes grinchRun {
+    0%   { opacity: 0; transform: translateX(0) scale(.6); }
+    10%  { opacity: 1; transform: translateX(14px) scale(1); }
+    16%  { transform: translateX(4px) scale(1); }
+    22%  { transform: translateX(20px) scale(1); }
+    28%  { transform: translateX(8px) scale(1); }
+    34%  { transform: translateX(22px) scale(1); }
+    44%  { transform: translateX(9vw) rotate(-5deg); }
+    72%  { opacity: 1; transform: translateX(74vw) rotate(6deg); }
+    84%  { opacity: 1; transform: translateX(96vw) rotate(-4deg); }
+    100% { opacity: 1; transform: translateX(120vw) rotate(0); }
+  }
+  /* Белое облако: «бац» — Гринч исчезает за краем экрана */
+  #whitePuff {
+    position: fixed; right: -50px; top: 24px; width: 160px; height: 160px;
+    border-radius: 50%; z-index: 2147483647; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle, #fff 0%, rgba(255,255,255,.95) 55%, rgba(255,255,255,0) 78%);
+  }
+  #whitePuff.show { animation: whitePuffPop 1.4s ease-out both; }
+  @keyframes whitePuffPop {
+    0%   { opacity: 0; transform: scale(.15); }
+    18%  { opacity: 1; transform: scale(1); }
+    70%  { opacity: .9; transform: scale(1.6); }
+    100% { opacity: 0; transform: scale(2.3); }
   }
   /* Возвращение ёлки после победы жителей */
   .tree-box.returning { animation: treeReturn .8s cubic-bezier(.2,1.4,.4,1) both; }
@@ -271,14 +305,14 @@
     background: transparent; border: none; cursor: pointer;
     font-size: 1.55rem; line-height: 1; padding: 2px 4px; border-radius: 10px;
     display: inline-flex; align-items: center; gap: 4px;
-    filter: grayscale(.85) opacity(.55);
+    filter: none;
     transition: filter .18s, transform .18s;
   }
-  .rx:hover { transform: scale(1.08); filter: grayscale(.4) opacity(.8); }
+  .rx:hover { transform: scale(1.08); }
   .rx:active { transform: scale(1.28); }
-  /* есть хоть один голос (или свой) — реакция оживает */
-  .rx.rx-live, .rx.rx-on { filter: none; }
-  .rx.rx-live:hover, .rx.rx-on:hover { filter: drop-shadow(0 0 6px currentColor); }
+  /* Нет ни одного голоса — тускло; наведение или голос оживляет */
+  .rx.rx-off { filter: grayscale(1) opacity(.42); }
+  .rx.rx-off:hover { filter: none; opacity: .8; }
   .rx.rx-on { transform: scale(1.12); filter: drop-shadow(0 0 5px currentColor); }
   .rx.rx-on:hover { filter: drop-shadow(0 0 8px currentColor); transform: scale(1.18); }
   .rx .rx-n { font-size: .95rem; font-weight: bold; color: #4a0d0d; background: #fff; border-radius: 8px; padding: 0 5px; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
@@ -371,9 +405,8 @@
   .gift-panel {
     margin-top: 14px;
     padding: 12px 14px;
-    background: rgba(22,12,6,.72);
-    border: 1px solid rgba(255,213,79,.55);
-    box-shadow: inset 0 0 0 1px rgba(0,0,0,.4), 0 0 18px rgba(212,160,23,.25);
+    background: rgba(0,0,0,.45);
+    border: 2px solid rgba(255,213,79,.7);
     border-radius: 14px;
     text-align: center;
   }
@@ -563,44 +596,41 @@
   .card.has-photo .cbody .taken { color: #a5d6a7; }
 
   /* Большая карточка: тот же принцип */
-  /* v9: игровая рамка — тёмный градиент с двойной золотой окантовкой и свечением */
   .bigcard {
     position: relative;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    background: linear-gradient(165deg,#3a2214,#553018 55%,#3a2214);
-    border-radius: 20px;
-    border: 2px solid #d4a017;
-    box-shadow: inset 0 0 0 2px rgba(255,213,79,.4), inset 0 0 0 7px rgba(0,0,0,.25), 0 0 30px rgba(212,160,23,.25), 0 12px 34px rgba(0,0,0,.55);
+    background: linear-gradient(165deg, #2b0d0d 0%, #3e1414 55%, #4a0d0d 100%);
+    border: 3px solid #c79a3b;
+    border-radius: 18px;
+    box-shadow: inset 0 0 0 2px rgba(255,213,79,.22), inset 0 0 26px rgba(255,213,79,.10), 0 10px 30px rgba(0,0,0,.5);
     overflow: hidden;
     max-width: 640px;
     margin: 0 auto;
   }
-  .bigcard .photo { position: absolute; inset: 0; z-index: 0; }
-  .bigcard .photo img { width: 100%; height: 100%; object-fit: contain; object-position: top center; display: block; }
-  /* v9: фото тает в тёмную игровую рамку снизу, читаемость плашек поверх снимка */
-  .bigcard .photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,10,4,.28) 0%, rgba(20,10,4,0) 20%, rgba(20,10,4,0) 42%, rgba(24,13,6,.72) 78%, #2b180d 100%); }
-  .bigcard .no-photo {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 110px;
-    min-height: 260px;
-    position: relative; z-index: 1;
-  }
-  .bigcard .cbody { position: relative; z-index: 1; padding: 20px; background: transparent; }
-  .bigcard h2 { font-size: 1.6rem; color: #fff; margin-bottom: 10px; }
+  /* Фото — обычный блок в потоке, самый низ зоны «имя → подарки»: целиком, без обрезки */
+  .bigcard .photo { position: relative; width: 100%; margin-top: 12px; border-radius: 12px; overflow: hidden; background: rgba(0,0,0,.25); border: 2px solid rgba(255,213,79,.55); box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+  .bigcard .photo img { width: 100%; height: auto; object-fit: contain; display: block; }
+  .bigcard .cbody { position: relative; z-index: 1; padding: 20px; color: rgba(255,236,200,.92); }
+  .cbody-flow { margin: 6px 0 0; position: relative; }
+  .bigcard h2 { font-size: 1.6rem; margin-bottom: 8px; }
   /* Имя и реакции в одной строке: реакции всегда у правого края, если места мало —
      переносятся на свою строку и никогда не наезжают на PIN-код и другие блоки */
   .cbody h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
   .cbody h2 .rx-zone { margin-left: auto; }
-  /* Имя — тёмная плашка поверх фото, как было */
-  .bigcard .cbody h2 .hd-l { background: linear-gradient(180deg,#ffe082,#d4a017); color: #3a2214; padding: 10px 18px; border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.35); text-shadow: 0 1px 0 rgba(255,255,255,.35); }
-  .bigcard .cbody h2 .hd-l .easter-link, .bigcard .cbody h2 .hd-l a { color: #3a2214; text-decoration: none; font-weight: 700; }
-  .bigcard p { line-height: 1.55; color: #5d4037; }
-  .bigcard.has-photo { min-height: 600px; }
+  /* Имя — золотая лента с тёмным текстом (игровой стиль) */
+  .bigcard .cbody h2 .hd-l {
+    display: inline-block;
+    background: linear-gradient(180deg, #ffd54f, #e0a92f);
+    color: #3a1008;
+    padding: 6px 16px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  .below-photo { position: relative; margin-top: 14px; padding: 4px; background: linear-gradient(160deg, #fff, #ffe9e0); border-radius: 14px; }
+  .bigcard p { line-height: 1.55; color: rgba(255,236,200,.92); }
+  .bigcard.has-photo { min-height: 0; }
 
   .box {
     background: #fffde7;
@@ -613,9 +643,6 @@
     overflow-wrap: anywhere;
     word-break: break-word;
   }
-  /* v9: пергаментные свитки внутри игровой карточки */
-  .bigcard .box { background: linear-gradient(180deg,#fffde7,#fff3c4); border: 1.5px solid #d4a017; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.4), inset 0 0 0 2px rgba(255,255,255,.55); }
-  .gift-panel .gift-item b, .gift-panel .gift-hint { color: #fff3e0; }
   .box h4 { color: #b71c1c; margin-bottom: 8px; }
   .box textarea { margin-top: 6px; }
 
@@ -796,16 +823,17 @@
     background: #000;
   }
 
-  /* === v5: ачивки, попап подарка, эпик-сцены === */
+  /* === v6: ачивки, попап подарка, эпик-сцены === */
   .ach-plaque {
     margin-top: 12px; padding: 10px 14px; border-radius: 12px;
-    background: rgba(26,15,8,.78); border: 1px solid rgba(255,213,79,.55);
-    box-shadow: inset 0 0 0 1px rgba(0,0,0,.45), 0 0 16px rgba(212,160,23,.22);
+    background: linear-gradient(160deg, rgba(0,0,0,.35), rgba(0,0,0,.55));
+    border: 2px solid rgba(255,213,79,.65);
+    box-shadow: inset 0 0 12px rgba(255,213,79,.15), 0 3px 14px rgba(0,0,0,.35);
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   }
-  .ach-title { font-size: .8rem; letter-spacing: .5px; color: #ffd54f; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+  .ach-title { font-size: .8rem; letter-spacing: .5px; color: #ffd54f; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
   .ach-items .mg-badge { margin-left: 0; }
-  .ach-empty { font-size: .85rem; opacity: 1; color: rgba(255,243,224,.8); }
+  .ach-empty { font-size: .85rem; opacity: .6; }
   .gift-pop {
     position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%);
     max-width: min(88vw, 420px); z-index: 95; margin-top: 0;
@@ -822,9 +850,9 @@
   #boomCloud.show { animation: boomIn 5.4s ease-in-out both; }
   @keyframes boomIn {
     0% { opacity: 0; transform: translate(-50%,-50%) scale(.3) rotate(-6deg); }
-    12% { opacity: 1; transform: translate(-50%,-50%) scale(1.12) rotate(2deg); }
-    22% { transform: translate(-50%,-50%) scale(1) rotate(0); }
-    80% { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+    7% { opacity: 1; transform: translate(-50%,-50%) scale(1.12) rotate(2deg); }
+    14% { transform: translate(-50%,-50%) scale(1) rotate(0); }
+    90% { opacity: 1; transform: translate(-50%,-50%) scale(1); }
     100% { opacity: 0; transform: translate(-50%,-58%) scale(1.06); }
   }
   #santaHaul {
@@ -833,42 +861,6 @@
   }
   #santaHaul .haul-tree { font-size: 2.2rem; }
   #santaHaul.show { animation: santaHaulIn 4.6s ease-in-out both; }
-  /* Гринч крадёт ёлку: хватает, несёт через экран и исчезает в белом облаке */
-  #grinchHaul {
-    position: fixed; left: -120px; top: 13%; z-index: 2147483647; font-size: 2.7rem;
-    display: flex; align-items: center; gap: 2px; pointer-events: none; opacity: 0;
-  }
-  #grinchHaul .haul-tree { font-size: 2.1rem; }
-  #grinchHaul.show { animation: grinchCarry 3.4s ease-in-out both; }
-  @keyframes grinchCarry {
-    0%   { opacity: 0; transform: translateX(0) scale(.6) rotate(0); }
-    8%   { opacity: 1; transform: translateX(3vw) scale(1) rotate(-5deg); }
-    20%  { transform: translateX(10vw) rotate(4deg); }
-    34%  { transform: translateX(22vw) rotate(-4deg); }
-    50%  { transform: translateX(36vw) rotate(4deg); }
-    66%  { transform: translateX(50vw) rotate(-4deg); }
-    80%  { transform: translateX(62vw) rotate(3deg); opacity: 1; }
-    90%  { transform: translateX(70vw) scale(.8); opacity: .9; }
-    100% { transform: translateX(78vw) scale(.4); opacity: 0; }
-  }
-  /* Белое облако: «бац» — и Гринч с ёлкой исчез */
-  #stealCloud {
-    position: fixed; right: -40px; top: 10%; width: 200px; height: 140px;
-    border-radius: 50%; pointer-events: none; opacity: 0; z-index: 2147483647;
-    background: radial-gradient(ellipse at center, #ffffff 0%, rgba(255,255,255,.9) 50%, rgba(255,255,255,0) 74%);
-    filter: blur(2px);
-  }
-  #stealCloud.show { animation: cloudPuff 1.4s ease-out both; }
-  @keyframes cloudPuff {
-    0%   { opacity: 0; transform: scale(.3) translateY(0); }
-    30%  { opacity: 1; transform: scale(1.35) translateY(-6px); }
-    100% { opacity: 0; transform: scale(2.3) translateY(-36px); }
-  }
-  @media (max-width: 600px) {
-    #grinchHaul { font-size: 2.1rem; top: 10%; }
-    #grinchHaul .haul-tree { font-size: 1.7rem; }
-    #stealCloud { width: 140px; height: 100px; right: -30px; }
-  }
   @keyframes santaHaulIn {
     0% { opacity: 0; transform: translateX(0) rotate(-8deg); }
     10% { opacity: 1; }
@@ -1040,7 +1032,7 @@
   const ADMIN_PASS  = 'admin';
 
   const DEFAULT_ICON = '🍯';
-  const APP_VERSION = 'v9 · трюк+игровые карточки';
+  const APP_VERSION = 'v10 · фото-внизу+надписи-поверх';
 
   // === Подарки с ёлки ===
   const GIFTS = [
@@ -1067,26 +1059,14 @@
   }
 
   // Ёлка и Гринч: состояние зависит от мини-игры
-  // Гринч хватает ёлку, проносит через весь экран и исчезает в белом облаке
-  function runGrinchCarry() {
-    const gh = $('grinchHaul'), cl = $('stealCloud');
-    if (!gh || gh._running) return;
-    gh._running = true;
-    gh.classList.remove('hidden', 'show'); void gh.offsetWidth; gh.classList.add('show');
-    setTimeout(() => { if (cl) { cl.classList.remove('hidden', 'show'); void cl.offsetWidth; cl.classList.add('show'); } }, 2900);
-    setTimeout(() => {
-      gh.classList.remove('show'); gh.classList.add('hidden'); gh._running = false;
-      if (cl) cl.classList.add('hidden');
-    }, 3600);
-  }
   function updateTreeState() {
     const tb = $('treeBox'), gb = $('grinchBox');
     if (!tb || !gb) return;
     if (mg && !mg.winner) {
       // игра идёт — Гринч стащил ёлку
       if (!tb.classList.contains('hidden')) {
-        runGrinchCarry();
-        setTimeout(() => { if (mg && !mg.winner) tb.classList.add('hidden'); }, 550);
+        tb.classList.add('gone');
+        setTimeout(() => { if (mg && !mg.winner) tb.classList.add('hidden'); }, 950);
       }
       gb.classList.add('hidden');
     } else if (mg && mg.winner === 'grinch') {
@@ -1171,9 +1151,14 @@
   function sceneSeen(k) { try { return !!sessionStorage.getItem('santaScene:' + k); } catch (e) { return false; } }
   function markScene(k) { try { sessionStorage.setItem('santaScene:' + k, '1'); } catch (e) {} }
   function showBoom(cl) { cl.classList.remove('show'); void cl.offsetWidth; cl.classList.add('show'); setTimeout(() => cl.classList.remove('show'), 5600); }
+  function grinchStealScene() {
+    const gs = $('grinchSteal'), wp = $('whitePuff');
+    if (gs) { gs.classList.remove('show'); void gs.offsetWidth; gs.classList.add('show'); setTimeout(() => gs.classList.remove('show'), 3400); }
+    if (wp) setTimeout(() => { wp.classList.remove('show'); void wp.offsetWidth; wp.classList.add('show'); setTimeout(() => wp.classList.remove('show'), 1500); }, 2700);
+  }
   function epicScene(kind) {
     const cl = $('boomCloud'), sh = $('santaHaul');
-    if (kind === 'steal' && cl) { cl.textContent = '💥 Бах! Гринч украл ёлку с подарками!'; showBoom(cl); }
+    if (kind === 'steal' && cl) { cl.textContent = '💥 Бах! Гринч украл ёлку с подарками!'; grinchStealScene(); showBoom(cl); }
     else if (kind === 'catch') {
       if (cl) { cl.textContent = '🎄 Санта вернул ёлку в деревню! Подарки на месте!'; showBoom(cl); }
       if (sh) { sh.classList.remove('show'); void sh.offsetWidth; sh.classList.add('show'); setTimeout(() => sh.classList.remove('show'), 4700); }
@@ -1983,8 +1968,8 @@
     let hearts = 0, poops = 0;
     Object.values(rs).forEach(v => { if (v === 'heart') hearts++; else if (v === 'poop') poops++; });
     const mine = rs[deviceId] || '';
-    const hCls = 'rx' + (hearts ? ' heart-on rx-live' : '') + (mine === 'heart' ? ' rx-on rx-mine' : '');
-    const pCls = 'rx' + (poops ? ' poop-on rx-live' : '') + (mine === 'poop' ? ' rx-on rx-mine' : '');
+    const hCls = 'rx' + (hearts ? ' heart-on' : ' rx-off') + (mine === 'heart' ? ' rx-on rx-mine' : '');
+    const pCls = 'rx' + (poops ? ' poop-on' : ' rx-off') + (mine === 'poop' ? ' rx-on rx-mine' : '');
     return `<span class="rx-zone" title="Поставить реакцию — у каждого один голос: сердце или какашка">
       <button class="${hCls}" data-action="rx-set" data-type="heart" data-name="${esc(name)}">❤️${hearts ? `<span class="rx-n">${hearts}</span>` : ''}</button>
       <button class="${pCls}" data-action="rx-set" data-type="poop" data-name="${esc(name)}">💩${poops ? `<span class="rx-n">${poops}</span>` : ''}</button>
@@ -2196,14 +2181,18 @@
     }
 
     $('bigCard').innerHTML = `
-      ${iconHtml(p, name)}
       <div class="cbody">
         <h2><span class="hd-l">${isShowman ? `<span class="easter-link" data-action="easter-egg" title="Тут спрятана пасхалка…">${esc(name)}</span>` : esc(name)}${isMe ? ' (это ты!)' : ''}</span>${p.takenBy ? ` <span class="pres-dot" data-pres="${esc(name)}"></span>` : ''}${reactionsHtml(name)}</h2>
+        <div class="cbody-flow">
         ${isMe && p.pin ? `<div class="pin-badge">🔑 Твой PIN-код: <b>${esc(String(p.pin))}</b> — виден только тебе</div>` : ''}
         <div class="ach-plaque"><div class="ach-title">🏆 Ачивки</div><div class="ach-items">${achItems(name)}</div></div>
+        </div>
+        ${hasPhoto ? iconHtml(p, name) : ''}
         ${giftPanel(p, isMe)}
+        <div class="below-photo">
         ${boxes}
         ${adminControls}
+        </div>
       </div>`;
     if (isShowman) {
       const ph = $('bigCard').querySelector('.photo');
@@ -2708,11 +2697,9 @@
     <video id="easterVideo" src="santa.mp4" controls playsinline loop preload="metadata"></video>
   </div>
 
-<!-- v9: эпик-надписи вынесены из шапки в конец body — поверх всего, включая админку -->
 <div id="boomCloud">💥 Бах!</div>
 <div id="santaHaul">🎅<span class="haul-tree">🎄</span></div>
-<div id="grinchHaul" class="hidden">👺<span class="haul-tree">🎄</span></div>
-<div id="stealCloud" class="hidden"></div>
-
+<div id="grinchSteal">👺<span class="st-tree">🎄</span></div>
+<div id="whitePuff"></div>
 </body>
 </html>
