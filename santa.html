@@ -620,6 +620,7 @@
   .photozone .photo img { width: 100%; height: auto; display: block; }
   .photozone .pz-stack { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
   .photozone.no-photo .pz-stack { position: static; }
+  .photozone.zone-tall .photo img { max-height: none !important; }
   .photozone .pz-stack h2 { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; margin: 0; min-width: 0; }
   .photozone .pz-stack h2 .hd-l { white-space: nowrap; min-width: 0; }
   .photozone .pz-stack h2.name-squeeze .hd-l { overflow: hidden; text-overflow: ellipsis; }
@@ -899,6 +900,14 @@
     85% { opacity: 1; }
     100% { opacity: 0; transform: translateX(112vw) rotate(0); }
   }
+  /* ======== Подсказка первого входа ======== */
+  #entryHint { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2147483647; display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: min(92vw, 420px); padding: 22px 26px 20px; background: linear-gradient(160deg, rgba(255,224,102,.97) 0%, rgba(255,196,40,.94) 60%, rgba(240,170,20,.94) 100%); border: 3px solid #b8860b; border-radius: 18px; box-shadow: 0 12px 40px rgba(0,0,0,.55), inset 0 0 0 2px rgba(255,255,255,.35); animation: ehPop .4s cubic-bezier(.2,1.4,.4,1) both; }
+  #entryHint.hidden { display: none; }
+  #entryHint .eh-tree { font-size: 3.4rem; line-height: 1; animation: sway 3.5s ease-in-out infinite; filter: drop-shadow(0 4px 10px rgba(0,0,0,.35)); user-select: none; }
+  #entryHint .eh-text { font-size: clamp(1.05rem, 3.8vw, 1.35rem); font-weight: 700; color: #4a0d0d; text-align: center; line-height: 1.35; }
+  #entryHint .eh-ok { font-size: 1.15rem; font-weight: 700; color: #fff; background: var(--red2); border: 2px solid var(--red); border-radius: 12px; padding: 10px 38px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.35); font-family: inherit; }
+  #entryHint .eh-ok:active { transform: scale(.96); }
+  @keyframes ehPop { 0% { transform: translate(-50%,-50%) scale(.6); opacity: 0; } 100% { transform: translate(-50%,-50%) scale(1); opacity: 1; } }
 </style>
 </head>
 <body>
@@ -1063,7 +1072,7 @@
   const ADMIN_PASS  = 'admin';
 
   const DEFAULT_ICON = '🍯';
-  const APP_VERSION = 'v16 · ничего-не-вылезает';
+  const APP_VERSION = 'v19 · золотая-плашка';
 
   // === Подарки с ёлки ===
   const GIFTS = [
@@ -1664,6 +1673,35 @@
     updateLoginNote();
   });
 
+  // золотая плашка-подсказка про ёлку: один раз на устройство, сама исчезает через 5 секунд, затем выполняем вход
+  function enterWithHint(next) {
+    let seen = false;
+    try { seen = localStorage.getItem('santa-hint-shown') === '1'; } catch (e) {}
+    if (seen) return next();
+    const ov = document.getElementById('entryHint');
+    if (!ov) return next();
+    ov.classList.remove('hidden');
+    try { localStorage.setItem('santa-hint-shown', '1'); } catch (e) {}
+    const btn = document.getElementById('entryHintOk');
+    let left = 5, done = false;
+    const close = () => {
+      if (done) return;
+      done = true;
+      ov.classList.add('hidden');
+      next();
+    };
+    btn.onclick = close;
+    btn.textContent = 'Ок (5)';
+    const tick = () => {
+      if (done) return;
+      left--;
+      if (left <= 0) return close();
+      btn.textContent = 'Ок (' + left + ')';
+      setTimeout(tick, 1000);
+    };
+    setTimeout(tick, 1000);
+  }
+
   $('playerGoBtn').addEventListener('click', () => {
     const name = $('loginName').value;
     if (!name) return alert('Персонаж не выбран — возможно, все заняты или данные ещё не загрузились.');
@@ -1684,7 +1722,7 @@
         return alert('Неверный PIN-код! Он выдаётся один раз при регистрации персонажа.');
       const owners = Object.assign({}, p.owners || {}); owners[deviceId] = true;
       dbUpdate('santa/players/' + name, { owners: owners });
-      me = name; saveMe(name); route();
+      enterWithHint(() => { me = name; saveMe(name); route(); });
       return;
     }
 
@@ -1703,9 +1741,7 @@
     dbUpdate('santa/players/' + name, upd);
     if (showPin) setTimeout(() =>
       alert('✨ Твой личный PIN-код: ' + showPin + '\n\nЗапиши его! Он нужен, чтобы войти в свой профиль с телефона или другого устройства. А ещё он всегда виден тебе в твоей карточке.'), 400);
-    me = name;
-    saveMe(name);
-    route();
+    enterWithHint(() => { me = name; saveMe(name); route(); });
   });
 
   $('adminGoBtn').addEventListener('click', () => {
@@ -2179,7 +2215,8 @@
   // зона сверху фото (px), чтобы панели не накрывали лицо; при нехватке места имя
   // и реакции автоматически уменьшаются (ступени fit-s1/fit-s2).
   const CARD_FIT = {
-    'Илья Лекарь': { freeTop: 150 }
+    'Илья Лекарь': { freeTop: 150 },
+    'Екатерина': { freeTop: 140, minZone: 560 }
   };
   function applyCardFit(name) {
     const card = document.getElementById('bigCard');
@@ -2193,7 +2230,9 @@
     stack.style.bottom = (cfg.bottom != null ? cfg.bottom : 10) + 'px';
     let run = () => {
       zone.classList.remove('fit-s1', 'fit-s2', 'fit-s3');
-      img.style.minHeight = '';
+      zone.classList.toggle('zone-tall', cfg.minZone != null);
+      img.style.minHeight = cfg.minZone != null ? cfg.minZone + 'px' : '';
+      img.style.maxHeight = cfg.minZone != null ? 'none' : '';
       const wantFree = cfg.freeTop != null ? cfg.freeTop : Math.round(img.getBoundingClientRect().height * 0.42);
       const ladder = ['fit-s1', 'fit-s2', 'fit-s3'];
       for (let step = 0; step <= ladder.length; step++) {
@@ -2204,8 +2243,8 @@
           // крайний случай: панелям всё ещё тесно — опускаем их ниже, аккуратно растянув зону фото;
           // фото показывается целиком (contain, прижато к верху), панели остаются внутри рамки
           const need = stack.getBoundingClientRect().height + 20 + Math.min(wantFree, 120);
-          img.style.minHeight = Math.round(need) + 'px';
-          img.style.maxHeight = Math.round(need) + 'px';
+          img.style.minHeight = Math.max(cfg.minZone || 0, Math.round(need)) + 'px';
+          img.style.maxHeight = 'none';
           return;
         }
       }
@@ -2303,7 +2342,7 @@
         <div class="photozone${hasPhoto ? '' : ' no-photo'}" data-fitname="${esc(name)}">
         ${hasPhoto ? iconHtml(p, name) : ''}
         <div class="pz-stack">
-        <h2><span class="hd-l">${isShowman ? `<span class="easter-link" data-action="easter-egg" title="Тут спрятана пасхалка…">${esc(name)}</span>` : esc(name)}${isMe ? ' (это ты!)' : ''}</span>${p.takenBy ? ` <span class="pres-dot" data-pres="${esc(name)}"></span>` : ''}${reactionsHtml(name)}</h2>
+        <h2><span class="hd-l">${isShowman ? `<span class="easter-link" data-action="easter-egg" title="Тут спрятана пасхалка…">${isMe ? '(это ты)' : esc(name)}</span>` : (isMe ? '(это ты)' : esc(name))}</span>${p.takenBy ? ` <span class="pres-dot" data-pres="${esc(name)}"></span>` : ''}${reactionsHtml(name)}</h2>
         <div class="cbody-flow">
         ${isMe && p.pin ? `<div class="pin-badge">🔑 Твой PIN-код: <b>${esc(String(p.pin))}</b> — виден только тебе</div>` : ''}
         <div class="ach-plaque"><div class="ach-title">🏆 Ачивки</div><div class="ach-items">${achItems(name)}</div></div>
@@ -2819,6 +2858,13 @@
     <p>Ты нашёл секретную дверь шоумена. Приятного просмотра! 🍯</p>
     <video id="easterVideo" src="santa.mp4" controls playsinline loop preload="metadata"></video>
   </div>
+
+<!-- ======== ПОДСКАЗКА ПЕРВОГО ВХОДА ======== -->
+<div id="entryHint" class="hidden">
+  <div class="eh-tree">🎄</div>
+  <div class="eh-text">Не забудь тапнуть ёлку слева вверху!</div>
+  <button class="eh-ok" id="entryHintOk">Ок</button>
+</div>
 
 <div id="boomCloud">💥 Бах!</div>
 <div id="santaHaul">🎅<span class="haul-tree">🎄</span></div>
