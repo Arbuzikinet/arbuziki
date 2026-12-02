@@ -332,20 +332,6 @@
   .mg-result { font-size: .92rem; margin: 4px 0; }
   .mg-result b.hit { color: #ffd54f; }
   .mg-result b.miss { opacity: .85; }
-  .mg-steal-banner {
-    background: rgba(0,0,0,.35);
-    border: 2px solid var(--gold);
-    border-radius: 12px;
-    padding: 10px 12px;
-    font-weight: bold;
-    margin-bottom: 10px;
-    text-align: center;
-    animation: stealPulse 2.2s ease-in-out infinite;
-  }
-  @keyframes stealPulse {
-    0%, 100% { box-shadow: 0 0 6px rgba(255,213,79,.35); }
-    50%      { box-shadow: 0 0 18px rgba(255,213,79,.8); }
-  }
 
   /* Клик по фото открывает карточку */
   .card .photo, .card .no-photo { cursor: pointer; }
@@ -890,7 +876,7 @@
   <section id="adminView" class="hidden">
     <div class="panel">
       <div class="row" style="justify-content:space-between">
-        <h2>🔧 Панель админа <span id="appVersion" style="font-size:.72rem;color:#ffd54f;opacity:.75;font-weight:400;vertical-align:middle"></span></h2>
+        <h2>🔧 Панель админа</h2>
         <button class="btn btn-ghost" data-action="logout">Выйти</button>
       </div>
       <button class="btn btn-red btn-big" id="drawBtn">🎁 Запустить жеребьёвку</button>
@@ -946,7 +932,6 @@
   const ADMIN_PASS  = 'admin';
 
   const DEFAULT_ICON = '🍯';
-  const APP_VERSION = 'v4 · подарки+звуки';
 
   // === Подарки с ёлки ===
   const GIFTS = [
@@ -1002,16 +987,6 @@
   // Клик по Гринчу: всем участникам — какашки вместо подарков
   function grinchGift() {
     if (!me) return;
-    // снимок подарков до какашек — чтобы откат жеребьёвки вернул всё как было
-    if (!preGifts) {
-      const snap = {};
-      Object.keys(players || {}).forEach(n => {
-        const g = (players[n] || {}).gift;
-        snap[n] = (g === undefined || g === null || g === '') ? '' : String(g);
-      });
-      dbSet('santa/preGifts', snap);
-      preGifts = snap;
-    }
     Object.keys(players || {}).forEach(n => {
       try { dbUpdate('santa/players/' + n, { gift: 'Гавно' }); } catch (e) {}
     });
@@ -1240,8 +1215,6 @@
   let draw = null;
   let reactions = {};
   let mg = null;
-  let preGifts = null;   // снимок подарков до какашек Гринча (для отката)
-  let mgAnnounced = false; // объявление о краже ёлки — один раз на игру
   let excl = '';   // правила исключений жеребьёвки (текст с сервера)
   let me = null;
   let isAdmin = false;
@@ -1267,7 +1240,6 @@
   }
 
   const $ = id => document.getElementById(id);
-  console.log('🍯 Деревня Медовая — сборка', APP_VERSION);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => (
     {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -1414,8 +1386,6 @@
     else if (a === 'select') selectCharacter(t.dataset.name);
     else if (a === 'adm-save') adminSave(t.dataset.name);
     else if (a === 'adm-unreg') adminUnregister(t.dataset.name);
-    else if (a === 'adm-gift') adminGift(t.dataset.name);
-    else if (a === 'adm-gift-clear') adminGiftClear(t.dataset.name);
     else if (a === 'save-desc') saveField('desc');
     else if (a === 'save-checklist') saveField('checklist');
     else if (a === 'save-wishes') saveField('wishes');
@@ -1706,22 +1676,9 @@
     if (!confirm('Точно отменить жеребьёвку?\n\nВсе текущие пары будут удалены — игроки снова не будут знать, кому дарить. Действие необратимо.')) return;
     dbRemove('santa/draw');
     dbRemove('santa/minigame');
-    // откат подарков: какашки Гринча убираем, прежние подарки возвращаем;
-    // у кого подарка не было — его и не будет
-    if (preGifts) {
-      Object.keys(preGifts).forEach(n => {
-        const cur = (players[n] || {}).gift;
-        if (cur !== 'Гавно') return; // подарок уже сменился честно (с ёлки) — не трогаем
-        const g = preGifts[n];
-        if (g === '') dbRemove('santa/players/' + n + '/gift');
-        else dbUpdate('santa/players/' + n, { gift: g });
-      });
-      dbRemove('santa/preGifts');
-      preGifts = null;
-    }
     resetArmEl.checked = false;
     resetBtnEl.disabled = true;
-    alert('Жеребьёвка отменена, пары сброшены. Подарки вернулись как были до Гринча.');
+    alert('Жеребьёвка отменена, пары сброшены.');
   });
 
   function renderMain() {
@@ -1955,22 +1912,12 @@
     if (my.length) body += `<div style="margin-top:8px"><b>Твои результаты:</b></div>` +
       my.map(r => `<div class="mg-result">${esc(r.target)} — ${resLine(r)}</div>`).join('');
     if (!mg.winner) body += `<div class="hint" style="margin-top:6px">Результаты проверок видит только тот, кто проверял. ${role === 'grinch' ? 'Найди Санту раньше, чем найдут тебя!' : 'Найди Гринча!'}</div>`;
-    if (!mg.winner) body = `<div class="mg-steal-banner">😈 Гринч похитил ёлку с подарками! Она вернётся в деревню, только если его поймать 🎄</div>` + body;
     $('mgBody').innerHTML = body;
   }
   function renderMgAdmin() {
     const box = $('mgAdminBox'); const info = $('mgAdminInfo');
     if (!box || !info) return;
-    const av = $('appVersion'); if (av) av.textContent = APP_VERSION;
-    if (!mg) {
-      if (draw) {
-        box.classList.remove('hidden');
-        info.innerHTML = '<div class="mg-steal-banner">ℹ️ Жеребьёвка проведена, но роли ещё не разыграны (её делала старая версия сайта). Отмени её тумблером ниже и запусти заново — появятся Санта, Гринч и статусы.</div>';
-      } else {
-        box.classList.add('hidden');
-      }
-      return;
-    }
+    if (!mg) { box.classList.add('hidden'); return; }
     box.classList.remove('hidden');
     const roleOf = n => n === mg.santa ? '🎅 Санта' : n === mg.grinch ? '😈 Гринч' : '🧑‍🌾 житель';
     const rows = Object.keys(players || {}).map(n => {
@@ -1980,7 +1927,7 @@
       return `<tr><td>${esc(n)}<br><span style="font-size:.8rem">${roleOf(n)}</span></td>
         <td>${acts.length}/${quota}</td><td>${det}</td></tr>`;
     }).join('');
-    info.innerHTML = `${!mg.winner ? '<div class="mg-steal-banner">😈 Гринч украл ёлку с подарками! Она вернётся в деревню, только если его поймать 🎄</div>' : ''}
+    info.innerHTML = `
       <div>🎅 Санта: <b>${esc(mg.santa)}</b> &nbsp; 😈 Гринч: <b>${esc(mg.grinch)}</b></div>
       <div style="margin:6px 0">Статус: ${mg.winner
         ? (mg.winner === 'catch' ? `Гринч пойман — победа <b>${esc(mg.caughtBy)}</b> (корона 👑)` : `Гринч ушёл незамеченным — <b>${esc(mg.grinch)}</b> (бриллиант 💎)`)
@@ -2093,7 +2040,6 @@
         `Жеребьёвка идёт только между зарегистрированными карточками.` +
         (exGroups ? ` Исключений: ${exGroups}.` : '');
     $('drawBtn').disabled = !!draw;
-    renderMgAdmin();
 
     $('adminList').innerHTML = Object.keys(players).map(n => {
       const p = players[n];
@@ -2102,13 +2048,6 @@
           <div><b>${esc(n)}</b><br><span style="font-size:.8rem">${p.takenBy ? 'зарегистрирован' : 'не зарегистрирован'}</span></div>
           <div><input placeholder="URL аватара" data-ava="${esc(n)}" value="${esc(p.avatar || '')}"></div>
           <div><input placeholder="Описание" data-desc="${esc(n)}" value="${esc(p.desc || '')}"></div>
-          <div><span style="font-size:.8rem;opacity:.85">Подарок: <b>${p.gift ? esc(p.gift) : '—'}</b></span><br>
-            <select data-giftsel="${esc(n)}" style="width:100%;max-width:220px;background:#5d1010;color:#fff;border:1px solid #ffb74d;border-radius:6px;padding:3px">
-              <option value="">— выбрать —</option>
-              ${GIFTS.map(g => `<option value="${esc(g.n)}">${g.e} ${esc(g.n)}</option>`).join('')}
-            </select></div>
-          <div><button class="btn" data-action="adm-gift" data-name="${esc(n)}">🎁 Выдать</button>
-            <button class="btn btn-red" data-action="adm-gift-clear" data-name="${esc(n)}">🗑 Обнулить</button></div>
           <button class="btn" data-action="adm-save" data-name="${esc(n)}">Сохранить</button>
           ${p.takenBy
             ? `<button class="btn" data-action="adm-reset-pin" data-name="${esc(n)}">🔑 Сбросить PIN</button>
@@ -2142,20 +2081,6 @@
   function adminUnregister(name) {
     if (!confirm(`Снять регистрацию с «${name}»? Игрок сможет выбрать персонажа заново.`)) return;
     dbUpdate('santa/players/' + name, { takenBy: null, ownerId: null, pinHash: null, pin: null, owners: null, gift: null });
-  }
-
-  // выдать игроку подарок по выбору админа
-  function adminGift(name) {
-    const sel = document.querySelector(`[data-giftsel="${CSS.escape(name)}"]`);
-    const val = sel ? sel.value : '';
-    if (!val) return alert('Сначала выбери подарок из списка.');
-    dbUpdate('santa/players/' + name, { gift: val });
-    toast('🎁 Подарок «' + val + '» выдан игроку «' + name + '»');
-  }
-  // обнулить подарок: игрок снова может тапнуть по ёлке
-  function adminGiftClear(name) {
-    dbRemove('santa/players/' + name + '/gift');
-    toast('🗑 Подарок убран у «' + name + '» — он снова может тапнуть по ёлке.');
   }
 
   // выдать игроку новый PIN-код (если он его потерял)
@@ -2221,40 +2146,9 @@
         route();
       });
 
-      // === Звуки победы: смех Гринча / голос Санты ===
-      const SOUND_FILES = {
-        grinch: ['гринч.mp3','Гринч.mp3','grinch.mp3','Grinch.mp3','гринч.wav','grinch.wav','гринч.m4a','grinch.m4a'],
-        santa:  ['санта.mp3','Санта.mp3','santa.mp3','Santa.mp3','санта.wav','santa.wav','санта.m4a','santa.m4a']
-      };
-      function playMgSound(kind, i) {
-        const list = SOUND_FILES[kind] || [];
-        if (i >= list.length) return;
-        try {
-          const a = new Audio(list[i]);
-          a.volume = 0.9;
-          const p = a.play();
-          if (p && p.catch) p.catch(() => playMgSound(kind, i + 1));
-        } catch (e) { playMgSound(kind, i + 1); }
-      }
-      let prevMgWinner = null;
       dbMod.onValue(fb.ref('santa/minigame'), snap => {
         mg = snap.val();
-        if (mg && mg.winner && !prevMgWinner) {
-          // победа только что определилась — играем звук всем: 'catch' — голос Санты, 'grinch' — смех Гринча
-          playMgSound(mg.winner === 'catch' ? 'santa' : 'grinch', 0);
-        }
-        prevMgWinner = (mg && mg.winner) ? mg.winner : null;
-        if (mg && !mg.winner && !mgAnnounced) {
-          mgAnnounced = true;
-          toast('😈 Гринч похитил ёлку с подарками! Она вернётся в деревню, только если его поймать 🎄');
-        }
-        if (!mg) mgAnnounced = false;
         route();
-      });
-
-      // снимок подарков до какашек Гринча (нужен админу для отката с любого устройства)
-      dbMod.onValue(fb.ref('santa/preGifts'), snap => {
-        preGifts = snap.val();
       });
 
       dbMod.onValue(fb.ref('santa/reactions'), snap => {
