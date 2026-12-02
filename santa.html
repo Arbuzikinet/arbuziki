@@ -98,6 +98,44 @@
     .tree-box .ball { width: 7px; height: 7px; }
   }
 
+  /* Гринч появляется на месте ёлки при его победе */
+  #grinchBox {
+    position: absolute;
+    left: 16px;
+    top: 12px;
+    z-index: 5;
+    font-size: 2.6rem;
+    line-height: 1;
+    pointer-events: auto;
+    cursor: pointer;
+    filter: drop-shadow(0 0 10px rgba(76,175,80,.9));
+    animation: grinchPop .7s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  #grinchBox:hover { filter: drop-shadow(0 0 16px rgba(76,175,80,1)); }
+  #grinchBox:active { transform: scale(1.18) rotate(-4deg); }
+  @keyframes grinchPop {
+    0%   { transform: scale(0) rotate(-25deg); opacity: 0; }
+    60%  { transform: scale(1.25) rotate(8deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+  }
+  /* Кража ёлки: качается, валится набок и исчезает */
+  .tree-box.gone { animation: treeSteal .9s ease-in both; pointer-events: none; }
+  @keyframes treeSteal {
+    0%   { transform: rotate(0) translateY(0); opacity: 1; }
+    55%  { transform: rotate(-12deg) translateY(8px); opacity: .95; }
+    100% { transform: rotate(-42deg) translateY(90px) scale(.35); opacity: 0; }
+  }
+  /* Возвращение ёлки после победы жителей */
+  .tree-box.returning { animation: treeReturn .8s cubic-bezier(.2,1.4,.4,1) both; }
+  @keyframes treeReturn {
+    0%   { transform: scale(.2) rotate(35deg); opacity: 0; }
+    70%  { transform: scale(1.15) rotate(-6deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+  }
+  @media (max-width: 600px) {
+    #grinchBox { font-size: 2rem; left: 10px; top: 8px; }
+  }
+
   /* Видео-санта справа, прижат к верхней кромке, компактный */
   #santaVideoSlot {
     position: absolute;
@@ -269,6 +307,7 @@
     16%      { filter: drop-shadow(0 0 6px rgba(178,255,89,.85)); }
   }
   .rx-hint { font-size: .78rem; opacity: .75; display: block; margin-top: 2px; }
+  .rx.rx-mine { font-size: 1.75rem; box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
 
   /* ===== Бейджи мини-игры: бриллиант и корона ===== */
   .mg-badge { display: inline-block; font-size: 1.45rem; margin-left: 8px; vertical-align: middle; }
@@ -308,6 +347,7 @@
     .bigcard h2 { font-size: 1.22rem; }
     .rx { font-size: 1.35rem; padding: 2px; }
     .rx .rx-n { font-size: .85rem; }
+    .rx.rx-mine { font-size: 1.5rem; }
   }
 
   /* Панель подарка с ёлки внизу карточки */
@@ -737,7 +777,8 @@
 <div class="garland" id="garland"></div>
 
 <header>
-  <div class="tree-box" data-action="tree-gift" title="Нажми — ёлка выкинет подарок!">🎄<span class="ball" style="left:1px;top:9px;background:#ff4d4d"></span><span class="ball" style="right:2px;top:15px;background:#4caf50"></span><span class="ball" style="left:7px;top:19px;background:#2196f3"></span><span class="ball" style="right:6px;top:24px;background:#ffd54f"></span><span class="ball" style="left:4px;top:28px;background:#ff8a80"></span></div>
+  <div id="treeBox" class="tree-box" data-action="tree-gift" title="Нажми — ёлка выкинет подарок!">🎄<span class="ball" style="left:1px;top:9px;background:#ff4d4d"></span><span class="ball" style="right:2px;top:15px;background:#4caf50"></span><span class="ball" style="left:7px;top:19px;background:#2196f3"></span><span class="ball" style="right:6px;top:24px;background:#ffd54f"></span><span class="ball" style="left:4px;top:28px;background:#ff8a80"></span></div>
+  <div id="grinchBox" class="hidden" data-action="grinch-gift" title="Нажми — Гринч насыплет всем какашек!">👺</div>
   <h1>🍯 Тайный Санта Деревни Медовой</h1>
   <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
   <div id="santaVideoSlot"></div>
@@ -914,6 +955,42 @@
     const g = GIFTS[Math.floor(Math.random() * GIFTS.length)];
     dbUpdate('santa/players/' + me, { gift: g.n });
     toast('🎄 Из-под ёлки выпал подарок: ' + g.e + ' ' + g.n + '! Тапни по ёлке снова — перепутает подарки.');
+  }
+
+  // Ёлка и Гринч: состояние зависит от мини-игры
+  function updateTreeState() {
+    const tb = $('treeBox'), gb = $('grinchBox');
+    if (!tb || !gb) return;
+    if (mg && !mg.winner) {
+      // игра идёт — Гринч стащил ёлку
+      if (!tb.classList.contains('hidden')) {
+        tb.classList.add('gone');
+        setTimeout(() => { if (mg && !mg.winner) tb.classList.add('hidden'); }, 950);
+      }
+      gb.classList.add('hidden');
+    } else if (mg && mg.winner === 'grinch') {
+      // победа Гринча — он занимает место ёлки
+      tb.classList.remove('gone');
+      tb.classList.add('hidden');
+      gb.classList.remove('hidden');
+    } else {
+      // игры нет или жители поймали Гринча — ёлка возвращается
+      gb.classList.add('hidden');
+      if (tb.classList.contains('hidden')) {
+        tb.classList.remove('gone');
+        tb.classList.remove('hidden');
+        tb.classList.add('returning');
+        setTimeout(() => tb.classList.remove('returning'), 850);
+      }
+    }
+  }
+  // Клик по Гринчу: всем участникам — какашки вместо подарков
+  function grinchGift() {
+    if (!me) return;
+    Object.keys(players || {}).forEach(n => {
+      try { dbUpdate('santa/players/' + n, { gift: 'Гавно' }); } catch (e) {}
+    });
+    toast('👺 Гринч: «Ёлка — моя! Подарков не будет — ловите какашки!» 💩');
   }
   function giftPanel(p, isMe) {
     const g = giftByName(p && p.gift);
@@ -1284,6 +1361,7 @@
 
   function route() {
     const h = location.hash;
+    updateTreeState();
     document.body.classList.toggle('in-card', !isAdmin && !!me && h.startsWith('#/card/'));
     if (isAdmin) { renderAdmin(); return go('adminView'); }
     if (!me) { renderLoginSelect(); return go('authView'); }
@@ -1323,6 +1401,7 @@
     else if (a === 'rx-set') rxClick(t.dataset.name, t.dataset.type);
     else if (a === 'mg-check') mgCheck(t.dataset.name);
     else if (a === 'tree-gift') treeGift();
+    else if (a === 'grinch-gift') grinchGift();
     else if (a === 'easter-egg') openEaster();
     else if (a === 'easter-close') closeEaster();
   });
@@ -1719,8 +1798,8 @@
     let hearts = 0, poops = 0;
     Object.values(rs).forEach(v => { if (v === 'heart') hearts++; else if (v === 'poop') poops++; });
     const mine = rs[deviceId] || '';
-    const hCls = mine === 'heart' ? 'rx rx-on heart-on' : 'rx';
-    const pCls = mine === 'poop' ? 'rx rx-on poop-on' : 'rx';
+    const hCls = 'rx' + (hearts ? ' heart-on' : '') + (mine === 'heart' ? ' rx-on rx-mine' : '');
+    const pCls = 'rx' + (poops ? ' poop-on' : '') + (mine === 'poop' ? ' rx-on rx-mine' : '');
     return `<span class="rx-zone" title="Поставить реакцию — у каждого один голос: сердце или какашка">
       <button class="${hCls}" data-action="rx-set" data-type="heart" data-name="${esc(name)}">❤️${hearts ? `<span class="rx-n">${hearts}</span>` : ''}</button>
       <button class="${pCls}" data-action="rx-set" data-type="poop" data-name="${esc(name)}">💩${poops ? `<span class="rx-n">${poops}</span>` : ''}</button>
@@ -1838,15 +1917,7 @@
   function renderMgAdmin() {
     const box = $('mgAdminBox'); const info = $('mgAdminInfo');
     if (!box || !info) return;
-    if (!mg) {
-      if (draw) {
-        box.classList.remove('hidden');
-        info.innerHTML = '<div>🎭 Роли ещё не разыграны — эта жеребьёвка прошла без мини-игры (старая версия сайта или меньше трёх зарегистрированных игроков). Отмени жеребьёвку тумблером ниже и запусти заново — Санта и Гринч определятся.</div>';
-      } else {
-        box.classList.add('hidden');
-      }
-      return;
-    }
+    if (!mg) { box.classList.add('hidden'); return; }
     box.classList.remove('hidden');
     const roleOf = n => n === mg.santa ? '🎅 Санта' : n === mg.grinch ? '😈 Гринч' : '🧑‍🌾 житель';
     const rows = Object.keys(players || {}).map(n => {
@@ -1961,7 +2032,6 @@
 
   function renderAdmin() {
     renderExcl();
-    renderMgAdmin();
     const regCount = registeredNames().length;
     const exGroups = parseExcl().length;
     $('drawHint').textContent = draw
@@ -2083,15 +2153,11 @@
 
       dbMod.onValue(fb.ref('santa/reactions'), snap => {
         const raw = snap.val() || {};
-        // Нормализация ключей: Firebase хранит кириллические имена закодированными (%D0%90...),
-        // а чтение идёт по сырому имени — приводим всё к одному виду, чтобы голоса не терялись
-        const fixed = {};
-        Object.keys(raw).forEach(k => {
-          let name = k;
-          try { name = decodeURIComponent(k); } catch (e) {}
-          fixed[name] = raw[k];
-        });
-        reactions = fixed;
+        // ключи в базе закодированы (кириллица) — декодируем в нормальные имена
+        const dec = k => { try { return decodeURIComponent(k); } catch (e) { return k; } };
+        const norm = {};
+        Object.keys(raw).forEach(k => { norm[dec(k)] = raw[k]; });
+        reactions = norm;
         if (!document.getElementById('cardView').classList.contains('hidden')) route();
       });
 
