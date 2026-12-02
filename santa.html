@@ -2073,7 +2073,16 @@
       });
 
       dbMod.onValue(fb.ref('santa/reactions'), snap => {
-        reactions = snap.val() || {};
+        const raw = snap.val() || {};
+        // Нормализация ключей: Firebase хранит кириллические имена закодированными (%D0%90...),
+        // а чтение идёт по сырому имени — приводим всё к одному виду, чтобы голоса не терялись
+        const fixed = {};
+        Object.keys(raw).forEach(k => {
+          let name = k;
+          try { name = decodeURIComponent(k); } catch (e) {}
+          fixed[name] = raw[k];
+        });
+        reactions = fixed;
         if (!document.getElementById('cardView').classList.contains('hidden')) route();
       });
 
