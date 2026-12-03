@@ -1034,6 +1034,7 @@
 <main>
 
   <div id="offlineBanner">⚠️ Нет соединения с Firebase. Сайт открыт, но данные не загружаются и не сохраняются. Проверь интернет и обнови страницу.</div>
+  <div id="finaleBanner" style="display:none;background:#0d2a12;border:2px solid var(--gold);border-radius:12px;padding:14px;margin-bottom:16px;text-align:center;font-weight:700;color:#b9f6ca;font-size:1.05rem">🏁 Игра завершена — С Новым годом! 🍯</div>
 
   <!-- ======== ВХОД ======== -->
   <section id="authView" class="panel">
@@ -1129,6 +1130,18 @@
     <div class="panel">
       <h2>Игроки — редактирование</h2>
       <div id="adminList"></div>
+    </div>
+    <div class="panel">
+      <h2>🏁 Финал игры</h2>
+      <div class="draw-reset-row">
+        <label class="dr-switch">
+          <input type="checkbox" id="finaleArm">
+          <span class="dr-slider"></span>
+          <span class="dr-label">Разблокировать финал</span>
+        </label>
+        <button class="btn btn-red btn-big" id="finaleBtn" disabled>🏁 Завершить игру</button>
+      </div>
+      <div class="hint" id="finaleHint">Игра идёт. Завершение покажет всем игрокам баннер «Игра завершена — С Новым годом!»</div>
     </div>
   </section>
 
@@ -1313,7 +1326,7 @@
     alka:    { icon: '🍾', name: 'Алкашка',          desc: 'Алкаш года' },
     skoraya: { icon: '🚑', name: 'Скорая',           desc: 'За вклад в медицину' },
     fire:    { icon: '🔥', name: 'Огонёк',           desc: 'За тушение пожара' },
-    mic:     { icon: '🎤', name: 'Микрофон Сергея', desc: 'Золотой микрофон — мастер церемонии' }
+    mic:     { icon: '🎤', name: 'Микрофон Сергея', desc: 'Мастер церемонии' }
   };
   const ACH_CLS = { honey: 'ach-honey', alka: 'ach-alka', skoraya: 'ach-skoraya', fire: 'ach-fire', mic: 'ach-mic', diamond: 'mg-diamond', crown: 'mg-crown' };
   let achStore = {};
@@ -1441,8 +1454,8 @@
   let finaleEpoch = 0;
   function finSub() { if (fb) { fb.onValue(fb.ref('santa/meta/finaleEpoch'), sn => { finaleEpoch = Number(sn.val()) || 0; }); } else setTimeout(finSub, 300); }
   setTimeout(finSub, 0);
-  function sceneSeen(k) { try { const v = localStorage.getItem('santaScene:' + k); return v !== null && Number(v) >= finaleEpoch; } catch (e) { return false; } }
-  function markScene(k) { try { localStorage.setItem('santaScene:' + k, String(finaleEpoch)); } catch (e) {} }
+  function sceneSeen(k) { try { const pre = isAdmin ? 'santaSceneAdm:' : 'santaScene:'; const v = localStorage.getItem(pre + k); return v !== null && Number(v) >= finaleEpoch; } catch (e) { return false; } }
+  function markScene(k) { try { const pre = isAdmin ? 'santaSceneAdm:' : 'santaScene:'; localStorage.setItem(pre + k, String(finaleEpoch)); } catch (e) {} }
   function desktopInCard() { return document.body.classList.contains('in-card') && window.innerWidth > 600; }
   function showBoom(cl) { cl.classList.remove('show'); void cl.offsetWidth; cl.classList.add('show'); setTimeout(() => cl.classList.remove('show'), 5600); }
   function checkMgScenes() {
@@ -2779,9 +2792,37 @@
 
       // === Звуки победы: смех Гринча / голос Санты ===
       const SOUND_FILES = {
-        grinch: ['гринч.mp3','Гринч.mp3','grinch.mp3','Grinch.mp3','гринч.wav','grinch.wav','гринч.m4a','grinch.m4a'],
-        santa:  ['санта.mp3','Санта.mp3','santa.mp3','Santa.mp3','санта.wav','santa.wav','санта.m4a','santa.m4a']
+        grinch: ['audio/гринч.mp3','audio/Гринч.mp3','audio/grinch.mp3','audio/Grinch.mp3','audio/гринч.wav','audio/grinch.wav','audio/гринч.m4a','audio/grinch.m4a','гринч.mp3','Гринч.mp3','grinch.mp3','Grinch.mp3','гринч.wav','grinch.wav','гринч.m4a','grinch.m4a'],
+        santa:  ['audio/санта.mp3','audio/Санта.mp3','audio/santa.mp3','audio/Santa.mp3','audio/санта.wav','audio/santa.wav','audio/санта.m4a','audio/santa.m4a','санта.mp3','Санта.mp3','santa.mp3','Santa.mp3','санта.wav','santa.wav','санта.m4a','santa.m4a']
       };
+      // v33: запасная мелодия, если mp3-файлы не найдены в репозитории
+      function playMgFallback(kind) {
+        try {
+          const C = window.AudioContext || window.webkitAudioContext;
+          if (!C) return;
+          const ctx = new C();
+          if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+          const t0 = ctx.currentTime;
+          let notes;
+          if (kind === 'grinch') {
+            notes = [[660,0,.14],[594,.16,.14],[494,.34,.16],[392,.52,.22],[330,.78,.3]];
+          } else {
+            notes = [[523,0,.16],[659,.17,.16],[784,.34,.16],[1047,.51,.26],[880,.8,.2],[1047,1.0,.4]];
+          }
+          notes.forEach(it => {
+            const f = it[0], st = it[1], d = it[2];
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = kind === 'grinch' ? 'sawtooth' : 'triangle';
+            o.frequency.setValueAtTime(f, t0 + st);
+            g.gain.setValueAtTime(0.0001, t0 + st);
+            g.gain.exponentialRampToValueAtTime(0.22, t0 + st + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + st + d);
+            o.connect(g); g.connect(ctx.destination);
+            o.start(t0 + st); o.stop(t0 + st + d + 0.05);
+          });
+          setTimeout(() => { try { ctx.close(); } catch (e) {} }, 2400);
+        } catch (e) {}
+      }
       // v32: разблокировка звука — браузер блокирует autoplay; queued звуки играют на первом тапе
       const pendingSounds = [];
       function armAudioUnlock() {
@@ -2793,7 +2834,11 @@
       }
       function playMgSound(kind, i) {
         const list = SOUND_FILES[kind] || [];
-        if (i >= list.length) return;
+        if (i >= list.length) {
+          try { console.warn('🍯 Звук «' + kind + '»: mp3 не найден — залей audio/гринч.mp3 и audio/санта.mp3. Играет запасная мелодия.'); } catch (e) {}
+          playMgFallback(kind);
+          return;
+        }
         try {
           const a = new Audio(list[i]);
           a.volume = 0.9;
@@ -3121,6 +3166,37 @@
         alert('Ачивки сброшены ✅ Теперь каждую можно получить заново.');
       });
     }
+    // v33: финал игры — тумблер + кнопка с ОК/Отменой, баннер у игроков
+    try {
+      const fBtn = $('finaleBtn'), fArm = $('finaleArm'), fHint = $('finaleHint'), fBan = $('finaleBanner');
+      function finaleRender(done) {
+        if (fBtn) fBtn.textContent = done ? '▶ Возобновить игру' : '🏁 Завершить игру';
+        if (fHint) fHint.textContent = done
+          ? 'Игра завершена — у игроков баннер «С Новым годом!». Возобнови, чтобы убрать баннер.'
+          : 'Игра идёт. Завершение покажет всем игрокам баннер «Игра завершена — С Новым годом!»';
+        if (fBan) fBan.style.display = (done && !isAdmin) ? 'block' : 'none';
+      }
+      (function finaleSub() {
+        if (fb) {
+          fb.onValue(fb.ref('santa/finale'), snap => finaleRender(!!snap.val()));
+        } else setTimeout(finaleSub, 300);
+      })();
+      if (fBtn && fArm) {
+        fBtn.disabled = !fArm.checked;
+        fArm.addEventListener('change', () => { fBtn.disabled = !fArm.checked; });
+        fBtn.addEventListener('click', () => {
+          if (fBtn.disabled || !fArm.checked) return;
+          const done = fBtn.textContent.indexOf('Возобновить') !== -1;
+          const ok = confirm(done
+            ? 'Возобновить игру? Баннер «Игра завершена» исчезнет у всех игроков.'
+            : 'Завершить игру? Все игроки увидят баннер «Игра завершена — С Новым годом!»');
+          if (!ok) return; // Отмена — ничего не меняется
+          if (!fb) return alertOffline();
+          dbSet('santa/finale', done ? null : Date.now());
+          fArm.checked = false; fBtn.disabled = true; // тумблер снова заперт
+        });
+      }
+    } catch (e) {}
     setTimeout(() => { try { console.log('🍯 v30 диагностика: вошёл=' + (me || '—') + ' · база=' + (fb ? 'OK' : 'НЕТ') + ' · игроков=' + Object.keys(players || {}).length + ' · ачивок в базе=' + Object.keys(achStore || {}).length); } catch (_) {} }, 2500);
   } catch (_) {}
 </script>
