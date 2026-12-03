@@ -1323,7 +1323,7 @@
   function achAward(id) {
     if (!me || !ACH[id]) return;
     if (achStore[me] && achStore[me][id]) { achToast(id, true); return; } // уже есть — плашка с пометкой
-    dbUpdate('santa/achievements/' + encodeURIComponent(me) + '/' + id, Date.now());
+    dbUpdate('santa/achievements/' + encodeURIComponent(me) + '/' + id, { v: Date.now() });
   }
   function achToast(id, already) {
     const a = ACH[id]; if (!a) return;
@@ -1373,7 +1373,7 @@
   function answerAlka(n) {
     const m = $('alkaModal'); if (m) m.classList.add('hidden');
     if (!me) return;
-    dbUpdate('santa/achievements/' + encodeURIComponent(me) + '/_alkaAsked', Date.now());
+    dbUpdate('santa/achievements/' + encodeURIComponent(me) + '/_alkaAsked', { v: Date.now() });
     if (n === 2) { achAward('alka'); achToast('alka'); }
     else toast('Алтуха хмыкнул: «Не-а!» Второй попытки не будет');
   }
@@ -1766,6 +1766,7 @@
 
   function dbUpdate(path, patch) {
     if (!fb) return alertOffline();
+    if (typeof patch !== 'object' || patch === null || Array.isArray(patch)) patch = { v: patch };
     fb.update(fb.ref(path), patch).catch(err => alert('Ошибка Firebase: ' + err.message));
   }
   function dbRemove(path) {
