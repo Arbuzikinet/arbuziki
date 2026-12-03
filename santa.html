@@ -1280,7 +1280,7 @@
     toast(off ? `🚫 Ачивки «${name}» отменены — корона и бриллиант скрыты.` : `↩ Ачивки «${name}» снова видны.`);
   }
   let finaleEpoch = 0;
-  (function finSub() { if (fb) { fb.onValue(fb.ref('santa/meta/finaleEpoch'), sn => { finaleEpoch = Number(sn.val()) || 0; }); } else setTimeout(finSub, 300); })();
+(function finSub() { setTimeout(function tick() { if (fb) { fb.onValue(fb.ref('santa/meta/finaleEpoch'), sn => { finaleEpoch = Number(sn.val()) || 0; }); } else setTimeout(tick, 300); }, 0); })();
   function sceneSeen(k) { try { const v = localStorage.getItem('santaScene:' + k); return v !== null && Number(v) >= finaleEpoch; } catch (e) { return false; } }
   function markScene(k) { try { localStorage.setItem('santaScene:' + k, String(finaleEpoch)); } catch (e) {} }
   function desktopInCard() { return document.body.classList.contains('in-card') && window.innerWidth > 600; }
@@ -1775,7 +1775,7 @@
   // Плашка-подсказка: показывается ПОСЛЕ входа, один раз на устройство;
   // после снятия регистрации админом — всем заново (эпоха в santa/meta/hintEpoch)
   let hintEpoch = 0;
-  if (fb) fb.onValue(fb.ref('santa/meta/hintEpoch'), snap => { hintEpoch = Number(snap.val()) || 0; });
+  setTimeout(function hintSub() { if (fb) { fb.onValue(fb.ref('santa/meta/hintEpoch'), snap => { hintEpoch = Number(snap.val()) || 0; }); } else setTimeout(hintSub, 300); }, 0);
   function enterWithHint(next) {
     let raw = null, seen = 0;
     try { raw = localStorage.getItem('santa-hint-epoch'); seen = Number(raw) || 0; } catch (e) {}
