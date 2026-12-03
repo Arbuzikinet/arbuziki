@@ -948,6 +948,46 @@
   @media (min-width: 601px) {
     body.in-card header { display: none; }
   }
+
+  /* ======== v26: ачивки ======== */
+  #honeyJar { position: absolute; left: 16px; top: 64px; z-index: 6; font-size: 2rem; line-height: 1; cursor: pointer; user-select: none; filter: drop-shadow(0 3px 6px rgba(0,0,0,.4)); animation: jarBob 2.6s ease-in-out infinite; }
+  #honeyJar:hover { filter: drop-shadow(0 0 10px rgba(255,193,7,.9)); }
+  @keyframes jarBob { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) translateY(-4px); } }
+  @media (max-width: 600px) { #honeyJar { left: 10px; top: 52px; font-size: 1.6rem; } }
+  .mg-badge.ach-honey { animation: honeyWob 2.4s ease-in-out infinite; filter: drop-shadow(0 0 6px rgba(255,193,7,.8)); }
+  @keyframes honeyWob { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+  .mg-badge.ach-alka { animation: alkaRock 2.2s ease-in-out infinite; }
+  @keyframes alkaRock { 0%, 100% { transform: rotate(0) translateY(0); } 30% { transform: rotate(-14deg) translateY(-2px); } 70% { transform: rotate(10deg) translateY(1px); } }
+  .mg-badge.ach-skoraya { position: relative; }
+  .mg-badge.ach-skoraya::before, .mg-badge.ach-skoraya::after { content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%; top: -3px; z-index: 2; }
+  .mg-badge.ach-skoraya::before { left: -3px; background: #ff1744; box-shadow: 0 0 8px 2px rgba(255,23,68,.9); animation: lampA 1s steps(1) infinite; }
+  .mg-badge.ach-skoraya::after { right: -3px; background: #00b0ff; box-shadow: 0 0 8px 2px rgba(0,176,255,.9); animation: lampB 1s steps(1) infinite; }
+  @keyframes lampA { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .15; } }
+  @keyframes lampB { 0%, 49% { opacity: .15; } 50%, 100% { opacity: 1; } }
+  .mg-badge.ach-fire { animation: fireFlick 1.1s ease-in-out infinite; filter: drop-shadow(0 0 8px rgba(255,87,34,.95)); }
+  @keyframes fireFlick { 0%, 100% { transform: scale(1) rotate(-3deg); } 25% { transform: scale(1.16) rotate(4deg); } 50% { transform: scale(.94); } 75% { transform: scale(1.1) rotate(-5deg); } }
+  .mg-badge.ach-mic { animation: micShine 1.8s ease-in-out infinite; }
+  @keyframes micShine { 0%, 100% { filter: drop-shadow(0 0 4px rgba(255,213,79,.8)) brightness(1); } 50% { filter: drop-shadow(0 0 14px rgba(255,213,79,1)) brightness(1.5); } }
+  .ach-toast { position: fixed; left: 50%; top: 16%; transform: translateX(-50%); z-index: 2147483000; display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 14px; background: linear-gradient(160deg, #ffe082, #ffb300); color: #4a0d0d; box-shadow: 0 10px 30px rgba(0,0,0,.55), inset 0 0 0 2px rgba(255,255,255,.4); animation: atPop .45s cubic-bezier(.2,1.4,.4,1) both; max-width: min(420px, 92vw); }
+  .ach-toast .at-ic { font-size: 2.2rem; }
+  .ach-toast .at-tx b { display: block; font-size: 1.05rem; }
+  .ach-toast .at-desc { font-size: .85rem; opacity: .85; }
+  .ach-toast.bye { animation: atBye .4s ease-in both; }
+  @keyframes atPop { 0% { transform: translateX(-50%) scale(.4); opacity: 0; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
+  @keyframes atBye { to { transform: translateX(-50%) translateY(-24px); opacity: 0; } }
+  #achTip { position: fixed; z-index: 2147483000; max-width: 230px; padding: 8px 12px; border-radius: 10px; background: rgba(20,10,5,.94); border: 1px solid #ffd54f; color: #ffe082; font-size: .82rem; line-height: 1.35; pointer-events: none; opacity: 0; transition: opacity .2s; text-align: center; }
+  #achTip.show { opacity: 1; }
+  #achTip b { color: #ffd54f; font-size: .92rem; display: block; margin-bottom: 2px; }
+  #alkaModal, #fireRoom { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(0,0,0,.8); padding: 20px; text-align: center; }
+  #alkaModal.hidden, #fireRoom.hidden { display: none; }
+  #alkaModal .abox, #fireRoom .abox { max-width: 460px; width: min(460px, 92vw); padding: 26px 22px; border-radius: 18px; background: linear-gradient(160deg, #3e2723, #1b0000); border: 2px solid #d4a017; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+  #alkaModal h3, #fireRoom h3 { color: #ffd54f; margin-bottom: 10px; }
+  #alkaModal p { margin-bottom: 14px; line-height: 1.4; }
+  .q-btn { display: block; width: 100%; margin: 8px 0; padding: 12px 14px; border-radius: 12px; border: 1.5px solid #ffd54f; background: rgba(255,213,79,.12); color: #fff; font-size: .95rem; cursor: pointer; font-family: inherit; }
+  .q-btn:hover { background: rgba(255,213,79,.28); }
+  #fireObj { font-size: 4.2rem; line-height: 1; cursor: pointer; user-select: none; animation: fireFlick 1s ease-in-out infinite; filter: drop-shadow(0 0 18px rgba(255,87,34,.95)); }
+  #fireObj:active { transform: scale(.9); }
+
 </style>
 </head>
 <body>
@@ -961,6 +1001,7 @@
   <h1>🍯 Тайный Санта Деревни Медовой</h1>
   <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
   <div id="santaVideoSlot"></div>
+  <div id="honeyJar" data-ach="honey" title="Банка с мёдом — тапни!">🍯</div>
   <div id="santaMediaRow" class="hidden">
     <button class="sa-play" type="button" aria-label="Включить радио">▶</button>
     <div id="santaVideoSlot"></div>
@@ -1255,10 +1296,116 @@
   }
 
   // === v5: ачивки, попап подарка, кнопка отмены ачивок, эпик-сцены ===
+  // ======== АЧИВКИ: хранилище, выдача, плашки-подсказки ========
+  const ACH = {
+    honey:   { icon: '🍯', name: 'Мед из медовой',   desc: 'Сладкий улов из медовой' },
+    diamond: { icon: '💎', name: 'Бриллиант',        desc: 'Ачивка от Гринча' },
+    crown:   { icon: '👑', name: 'Корона',           desc: 'Ачивка от Санты' },
+    alka:    { icon: '🍾', name: 'Алкашка',          desc: 'Алкаш года' },
+    skoraya: { icon: '🚑', name: 'Скорая',           desc: 'За вклад в медицину' },
+    fire:    { icon: '🔥', name: 'Огонёк',           desc: 'За тушение пожара' },
+    mic:     { icon: '🎤', name: 'Золотой Микрофон', desc: 'Мастер церемонии' }
+  };
+  const ACH_CLS = { honey: 'ach-honey', alka: 'ach-alka', skoraya: 'ach-skoraya', fire: 'ach-fire', mic: 'ach-mic', diamond: 'mg-diamond', crown: 'mg-crown' };
+  let achStore = {};
+  let achWatched = false;
+  function achWatch() {
+    if (achWatched) return;
+    if (fb) { achWatched = true; fb.onValue(fb.ref('santa/achievements'), sn => { achStore = sn.val() || {}; refreshAchUI(); }); }
+    else setTimeout(achWatch, 300);
+  }
+  setTimeout(achWatch, 200);
+  function achAward(id) {
+    if (!me || !ACH[id]) return;
+    if (achStore[me] && achStore[me][id]) return; // уже есть — не выдаём повторно
+    dbUpdate('santa/achievements/' + encodeURIComponent(me) + '/' + id, Date.now());
+  }
+  function achToast(id) {
+    const a = ACH[id]; if (!a) return;
+    document.querySelectorAll('.ach-toast').forEach(t => t.remove());
+    const t = document.createElement('div');
+    t.className = 'ach-toast';
+    t.innerHTML = '<span class="at-ic">' + a.icon + '</span><span class="at-tx"><b>' + a.name + '</b><span class="at-desc">' + a.desc + '</span></span>';
+    document.body.appendChild(t);
+    setTimeout(() => { t.classList.add('bye'); setTimeout(() => t.remove(), 450); }, 3000);
+  }
+  function achIcons(name) {
+    const st = (achStore && achStore[name]) || {};
+    return Object.keys(st).filter(k => ACH[k]).map(k =>
+      '<span class="mg-badge ' + (ACH_CLS[k] || '') + '" data-ach="' + k + '">' + ACH[k].icon + '</span>').join('');
+  }
   function achItems(name) {
-    const badges = mgBadgeHtml(name);
+    const badges = mgBadgeHtml(name) + achIcons(name);
     return badges || '<span class="ach-empty">Пока пусто…</span>';
   }
+  function refreshAchUI() {
+    const nm = $('bigCard') && $('bigCard').dataset.pname;
+    const ap = nm && document.querySelector('#bigCard .ach-items');
+    if (ap) ap.innerHTML = achItems(nm);
+  }
+  // Подсказка: навёл/тапнул — плашка с названием и описанием, тает через 3 секунды
+  let achTipTm = null;
+  function showAchTip(el) {
+    const a = ACH[el.dataset.ach]; if (!a) return;
+    let tip = document.getElementById('achTip');
+    if (!tip) { tip = document.createElement('div'); tip.id = 'achTip'; document.body.appendChild(tip); }
+    tip.innerHTML = '<b>' + a.name + '</b><br>' + a.desc;
+    const r = el.getBoundingClientRect();
+    tip.style.left = Math.min(Math.max(8, r.left + r.width / 2 - 110), Math.max(8, innerWidth - 228)) + 'px';
+    tip.style.top = Math.min(r.bottom + 8, innerHeight - 80) + 'px';
+    tip.classList.add('show');
+    clearTimeout(achTipTm);
+    achTipTm = setTimeout(() => tip.classList.remove('show'), 3000);
+  }
+  document.addEventListener('mouseover', e => { const el = e.target.closest && e.target.closest('[data-ach]'); if (el) showAchTip(el); });
+  function openAlkaQuiz() {
+    if (!me) { toast('Сначала войди в игру'); return; }
+    const st = achStore[me] || {};
+    if (st.alka) { achToast('alka'); return; }
+    if (st._alkaAsked) { toast('Ты уже отвечал на вопрос Алтухи — переответить нельзя'); return; }
+    const m = $('alkaModal'); if (m) m.classList.remove('hidden');
+  }
+  function answerAlka(n) {
+    const m = $('alkaModal'); if (m) m.classList.add('hidden');
+    if (!me) return;
+    dbUpdate('santa/achievements/' + encodeURIComponent(me) + '/_alkaAsked', Date.now());
+    if (n === 2) { achAward('alka'); achToast('alka'); }
+    else toast('Алтуха хмыкнул: «Не-а!» Второй попытки не будет');
+  }
+  function openFireRoom() {
+    if (!me) { toast('Сначала войди в игру'); return; }
+    if (achStore[me] && achStore[me].fire) { toast('Комната закрыта — огонь ты уже потушил'); return; }
+    const m = $('fireRoom'); if (m) m.classList.remove('hidden');
+  }
+  function takeFire() {
+    const m = $('fireRoom'); if (m) m.classList.add('hidden');
+    if (!me) return;
+    if (!achStore[me] || !achStore[me].fire) { achAward('fire'); achToast('fire'); }
+  }
+  // Банка с мёдом на главной: тап — ачивка
+  const hj = $('honeyJar');
+  if (hj) hj.addEventListener('click', () => {
+    if (!me) { toast('Сначала войди в игру 🍯'); return; }
+    if (achStore[me] && achStore[me].honey) { showAchTip(hj); return; }
+    achAward('honey'); achToast('honey');
+  });
+  // Клики: подсказки по бейджам, вопрос Алтухи (имя/фото), пожарная часть Сергея (имя/фото), ответы, закрытие
+  document.addEventListener('click', e => {
+    if (!e.target || !e.target.closest) return;
+    const badge = e.target.closest('.mg-badge[data-ach]');
+    if (badge) { showAchTip(badge); return; }
+    if (e.target.closest('#fireObj')) { takeFire(); return; }
+    const qb = e.target.closest('#alkaModal .q-btn');
+    if (qb) { answerAlka(Number(qb.dataset.ans)); return; }
+    if (e.target.id === 'alkaModal' || e.target.id === 'fireRoom') { e.target.classList.add('hidden'); return; }
+    const bc = e.target.closest('#bigCard');
+    if (bc) {
+      const nm = bc.dataset.pname;
+      const onNamePhoto = e.target.closest('.hd-l') || e.target.closest('.photo') || e.target.closest('.no-photo');
+      if (onNamePhoto && nm === 'Артюха') openAlkaQuiz();
+      else if (onNamePhoto && nm === 'Сергей') openFireRoom();
+    }
+  });
   function giftPop(name) {
     const el = $('giftPop');
     if (!el) return;
@@ -1280,7 +1427,7 @@
     toast(off ? `🚫 Ачивки «${name}» отменены — корона и бриллиант скрыты.` : `↩ Ачивки «${name}» снова видны.`);
   }
   let finaleEpoch = 0;
-(function finSub() { setTimeout(function tick() { if (fb) { fb.onValue(fb.ref('santa/meta/finaleEpoch'), sn => { finaleEpoch = Number(sn.val()) || 0; }); } else setTimeout(tick, 300); }, 0); })();
+  (function finSub() { if (fb) { fb.onValue(fb.ref('santa/meta/finaleEpoch'), sn => { finaleEpoch = Number(sn.val()) || 0; }); } else setTimeout(finSub, 300); })();
   function sceneSeen(k) { try { const v = localStorage.getItem('santaScene:' + k); return v !== null && Number(v) >= finaleEpoch; } catch (e) { return false; } }
   function markScene(k) { try { localStorage.setItem('santaScene:' + k, String(finaleEpoch)); } catch (e) {} }
   function desktopInCard() { return document.body.classList.contains('in-card') && window.innerWidth > 600; }
@@ -1712,6 +1859,7 @@
     const ov = $('easterOverlay');
     const v = $('easterVideo');
     if (!ov || !v) return;
+    if (me && (!achStore[me] || !achStore[me].mic)) { achAward('mic'); achToast('mic'); }
     ov.classList.remove('hidden');
     try { v.currentTime = 0; } catch (e) {}
     const pr = v.play();
@@ -1775,7 +1923,7 @@
   // Плашка-подсказка: показывается ПОСЛЕ входа, один раз на устройство;
   // после снятия регистрации админом — всем заново (эпоха в santa/meta/hintEpoch)
   let hintEpoch = 0;
-  setTimeout(function hintSub() { if (fb) { fb.onValue(fb.ref('santa/meta/hintEpoch'), snap => { hintEpoch = Number(snap.val()) || 0; }); } else setTimeout(hintSub, 300); }, 0);
+  if (fb) fb.onValue(fb.ref('santa/meta/hintEpoch'), snap => { hintEpoch = Number(snap.val()) || 0; });
   function enterWithHint(next) {
     let raw = null, seen = 0;
     try { raw = localStorage.getItem('santa-hint-epoch'); seen = Number(raw) || 0; } catch (e) {}
@@ -2165,6 +2313,9 @@
     route();                                      // мгновенный отклик: свечение и счётчик сразу
     if (mine === type) dbRemove(path);            // Firebase подтверждает в фоне
     else dbSet(path, type);
+    if (type === 'heart' && name === 'Илья Лекарь' && mine !== type) {
+      if (!achStore[me] || !achStore[me].skoraya) { achAward('skoraya'); achToast('skoraya'); }
+    }
   }
 
   // ======== МИНИ-ИГРА «НАЙДИ ГРИНЧА» ========
@@ -2221,8 +2372,8 @@
     if (!mg || !mg.winner) return '';
     const pp = players && players[name];
     if (pp && pp.achOff) return '';
-    if (mg.winner === 'grinch' && name === mg.grinch) return '<span class="mg-badge mg-diamond">💎</span>';
-    if (mg.winner === 'catch' && name === mg.caughtBy) return '<span class="mg-badge mg-crown">👑</span>';
+    if (mg.winner === 'grinch' && name === mg.grinch) return '<span class="mg-badge mg-diamond" data-ach="diamond">💎</span>';
+    if (mg.winner === 'catch' && name === mg.caughtBy) return '<span class="mg-badge mg-crown" data-ach="crown">👑</span>';
     return '';
   }
   function mgTargetsList() {
@@ -2366,13 +2517,12 @@
           <h2><span class="hd-l">${isMe ? '(это ты)' : (isShowman ? `<span class="easter-link" data-action="easter-egg" title="Тут спрятана пасхалка…">${esc(name)}</span>` : esc(name))}</span>${p.takenBy ? ` <span class="pres-dot" data-pres="${esc(name)}"></span>` : ''}${reactionsHtml(name)}</h2>
           ${isMe && p.pin ? `<div class="pin-badge">🔑 Твой PIN-код: <b>${esc(String(p.pin))}</b> — виден только тебе</div>` : ''}
           <div class="ach-plaque"><div class="ach-title">🏆 Ачивки</div><div class="ach-items">${achItems(name)}</div></div>
-          ${name === 'Екатерина' ? giftPanel(p, isMe) : ''}
         </div>
       </div>
       <div class="cbody">
+        ${giftPanel(p, isMe)}
         ${boxes}
         ${adminControls}
-        ${name === 'Екатерина' ? '' : giftPanel(p, isMe)}
       </div>`;
     if (isShowman) {
       const ph = $('bigCard').querySelector('.photo');
@@ -2934,6 +3084,25 @@
     <p>Ты нашёл секретную дверь шоумена. Приятного просмотра! 🍯</p>
     <video id="easterVideo" src="santa.mp4" controls playsinline loop preload="metadata"></video>
   </div>
+
+<!-- ======== ВОПРОС ОТ АЛТУХИ ======== -->
+<div id="alkaModal" class="hidden">
+  <div class="abox">
+    <h3>🍾 Вопрос от Алтухи</h3>
+    <p>Откуда берутся пузырьки в шампанском?</p>
+    <button class="q-btn" data-ans="1">Пузырьки появляются из-за работы дрожжей</button>
+    <button class="q-btn" data-ans="2">В тёмном помещении включают яркий свет, и от страха бактерии начинают пукать</button>
+  </div>
+</div>
+
+<!-- ======== ПОЖАРНАЯ ЧАСТЬ СЕРГЕЯ ======== -->
+<div id="fireRoom" class="hidden">
+  <div class="abox">
+    <h3>🚒 Пожарная часть Сергея</h3>
+    <p>Пока пожарный спит, потуши за него огонь.</p>
+    <div id="fireObj" data-ach="fire">🔥</div>
+  </div>
+</div>
 
 <!-- v9: эпик-надписи вынесены из шапки в конец body — поверх всего, включая админку -->
 <div id="boomCloud">💥 Бах!</div>
