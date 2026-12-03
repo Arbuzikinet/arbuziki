@@ -990,6 +990,27 @@
   #fireObj { font-size: 4.2rem; line-height: 1; cursor: pointer; user-select: none; animation: fireFlick 1s ease-in-out infinite; filter: drop-shadow(0 0 18px rgba(255,87,34,.95)); }
   #fireObj:active { transform: scale(.9); }
 
+  /* ===== v34: экран победы ===== */
+  body.finale-on header #treeBox,
+  body.finale-on header #grinchBox,
+  body.finale-on header #grinchCloud,
+  body.finale-on header #santaVideoSlot,
+  body.finale-on header #santaMediaRow,
+  body.finale-on header #santaMobileRadio,
+  body.finale-on header #santaAudioPill,
+  body.finale-on header p,
+  body.finale-on #playerLoginForm { display: none !important; }
+  body.finale-on #roleChoice [data-action="show-player-login"] { display: none !important; }
+  #finaleView { text-align: center; }
+  .fin-cup { font-size: 5.6rem; line-height: 1; margin: 4px 0 2px; filter: drop-shadow(0 6px 24px rgba(255,213,79,.55)); animation: finPop .7s cubic-bezier(.2,1.4,.4,1) both; }
+  .fin-cup .cup-num { font-size: 2rem; vertical-align: middle; margin-left: 6px; color: #ffd54f; }
+  .fin-photo { width: 190px; height: 190px; border-radius: 50%; object-fit: cover; border: 4px solid #ffd54f; box-shadow: 0 10px 40px rgba(255,213,79,.35); margin: 10px auto 4px; display: block; }
+  .fin-honey { font-size: 4.6rem; line-height: 1; margin: 10px auto 4px; display: block; }
+  .fin-msg { font-size: 1.25rem; font-weight: 700; color: #ffd54f; margin: 8px 0 4px; }
+  .fin-sub { font-size: 1.02rem; color: #b9f6ca; margin-bottom: 6px; }
+  .fin-note { display: inline-block; background: rgba(255,213,79,.14); border: 1.5px solid #ffd54f; border-radius: 14px; padding: 10px 18px; font-weight: 700; color: #ffd54f; margin-top: 8px; }
+  @keyframes finPop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
 </style>
 </head>
 <body>
@@ -1034,8 +1055,6 @@
 <main>
 
   <div id="offlineBanner">⚠️ Нет соединения с Firebase. Сайт открыт, но данные не загружаются и не сохраняются. Проверь интернет и обнови страницу.</div>
-  <div id="finaleBanner" style="display:none;background:#0d2a12;border:2px solid var(--gold);border-radius:12px;padding:14px;margin-bottom:16px;text-align:center;font-weight:700;color:#b9f6ca;font-size:1.05rem">🏁 Игра завершена — С Новым годом! 🍯</div>
-
   <!-- ======== ВХОД ======== -->
   <section id="authView" class="panel">
     <h2>Вход в игру</h2>
@@ -1141,10 +1160,36 @@
         </label>
         <button class="btn btn-red btn-big" id="finaleBtn" disabled>🏁 Завершить игру</button>
       </div>
-      <div class="hint" id="finaleHint">Игра идёт. Завершение покажет всем игрокам баннер «Игра завершена — С Новым годом!»</div>
+      <div class="hint" id="finaleHint">Игра идёт. Завершение покажет всем игрокам экран победы.</div>
+    </div>
+    <div class="panel">
+      <h2>🆕 Новая игра</h2>
+      <div class="draw-reset-row">
+        <label class="dr-switch">
+          <input type="checkbox" id="ngArm">
+          <span class="dr-slider"></span>
+          <span class="dr-label">Разблокировать сброс</span>
+        </label>
+        <button class="btn btn-red btn-big" id="newGameBtn" disabled>🆕 Новая игра</button>
+      </div>
+      <div class="hint">Сброс удалит всё: игроков, регистрации, жеребьёвку, ачивки, подарки, чат и реакции. Все зарегистрируются заново. Действие необратимо!</div>
     </div>
   </section>
 
+  <!-- ======== ЭКРАН ПОБЕДЫ (v34) ======== -->
+  <section id="finaleView" class="hidden">
+    <div class="panel">
+      <h2>🏆 Финал</h2>
+      <div class="fin-cup">🏆<span class="cup-num">1</span></div>
+      <div id="finPhotoWrap"></div>
+      <div id="finMsg" class="fin-msg">Победа!</div>
+      <div id="finSub" class="fin-sub"></div>
+      <div class="fin-note">Ищи подарок в Мёдовой! 🍯</div>
+      <div class="row" style="margin-top:14px;justify-content:center">
+        <button class="btn btn-red btn-big" data-action="show-admin-login">🔧 Я — админ</button>
+      </div>
+    </div>
+  </section>
 
     <!-- ======== ЧАТ УЧАСТНИКОВ ======== -->
     <section id="chatSection" class="panel">
@@ -1176,7 +1221,7 @@
   const ADMIN_PASS  = 'admin';
 
   const DEFAULT_ICON = '🍯';
-  const APP_VERSION = 'v32 · золото-и-защита';
+  const APP_VERSION = 'v34 · победа-и-сброс';
 
   // === Подарки с ёлки ===
   const GIFTS = [
@@ -1822,22 +1867,62 @@
   })();
 
   let shownView = null;
+  let cardScrollTop = 0; // v34: где мы были в списке участников перед входом в карточку
+  let finaleOn = false;  // v34: игра завершена — все (кроме админа) видят экран победы
   function go(view) {
-    ['authView','mainView','cardView','adminView'].forEach(v => $(v).classList.add('hidden'));
+    ['authView','mainView','cardView','adminView','finaleView'].forEach(v => $(v).classList.add('hidden'));
     $(view).classList.remove('hidden');
-    // скроллим наверх только при смене экрана, а не при перерисовке того же экрана
-    if (shownView !== view) window.scrollTo(0, 0);
+    // v34: при выходе из карточки возвращаемся ровно к тому месту списка, откуда зашли;
+    // при остальных переходах — наверх
+    if (shownView !== view) {
+      if (shownView === 'cardView' && view === 'mainView' && cardScrollTop > 0) window.scrollTo(0, cardScrollTop);
+      else window.scrollTo(0, 0);
+    }
     shownView = view;
+  }
+
+  // v34: экран победы — считаем ачивки каждого игрока, показываем лидера
+  function renderFinale() {
+    const wrap = document.getElementById('finPhotoWrap');
+    if (!wrap) return;
+    const counts = {};
+    Object.keys(players || {}).forEach(n => {
+      if (players[n] && players[n].takenBy) counts[n] = Object.keys((achStore && achStore[n]) || {}).filter(k => ACH && ACH[k]).length;
+    });
+    const names = Object.keys(counts);
+    const max = names.length ? Math.max.apply(null, names.map(n => counts[n])) : 0;
+    const winners = names.filter(n => counts[n] === max);
+    const one = winners.length === 1;
+    const msg = document.getElementById('finMsg');
+    const sub = document.getElementById('finSub');
+    if (msg) msg.textContent = names.length
+      ? (one ? '🏆 Победа! ' + winners[0] + ' собрал больше всех ачивок' : '🏆 Победа! ' + winners.join(', ') + ' собрали больше всех ачивок')
+      : '🏆 Победа!';
+    if (sub) sub.textContent = one && max ? 'Ачивок собрано: ' + max : '';
+    const av = one ? playerAvatars[winners[0]] : '';
+    wrap.innerHTML = names.length && av
+      ? '<img class="fin-photo" src="' + esc(av) + '" alt="' + esc(winners[0]) + '" onerror="this.parentNode.innerHTML=\'🍯\'">'
+      : '<span class="fin-honey">🍯</span>';
   }
 
   function route() {
     const h = location.hash;
     document.body.classList.toggle('in-card', !isAdmin && !!me && h.startsWith('#/card/'));
+    // v34: экран победы вместо баннера — все, включая незалогиненных; админ остаётся в панели
+    document.body.classList.toggle('finale-on', finaleOn && !isAdmin);
     updateTreeState();
     checkMgScenes();
     if (isAdmin) { renderAdmin(); return go('adminView'); }
+    if (finaleOn) {
+      const pv = document.getElementById('playerLoginForm'); if (pv) pv.classList.add('hidden');
+      const af = document.getElementById('adminLoginForm'); if (af) af.classList.add('hidden');
+      const rc = document.getElementById('roleChoice'); if (rc) rc.classList.remove('hidden');
+      renderFinale();
+      return go('finaleView');
+    }
     if (!me) { renderLoginSelect(); return go('authView'); }
     if (h.startsWith('#/card/')) {
+      if (shownView === 'mainView') cardScrollTop = window.scrollY || document.documentElement.scrollTop || 0; // v34
       renderCard(decodeURIComponent(h.slice(7).split('?')[0]));
       const rr = go('cardView');
       if (h.indexOf('?santa') !== -1) setTimeout(() => { const blk = document.getElementById('wishBlock'); if (blk) blk.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
@@ -1853,7 +1938,7 @@
     if (!t) return;
     const a = t.dataset.action;
     if (a === 'show-player-login') showLogin('player');
-    else if (a === 'show-admin-login') showLogin('admin');
+    else if (a === 'show-admin-login') { showLogin('admin'); if (document.body.classList.contains('finale-on')) go('authView'); } // v34: с экрана победы — сразу к входу админа
     else if (a === 'back-to-roles') showLogin(null);
     else if (a === 'go-main') { location.hash = 'main'; route(); }
     else if (a === 'logout') logout();
@@ -2795,13 +2880,24 @@
         grinch: ['audio/гринч.mp3','audio/Гринч.mp3','audio/grinch.mp3','audio/Grinch.mp3','audio/гринч.wav','audio/grinch.wav','audio/гринч.m4a','audio/grinch.m4a','гринч.mp3','Гринч.mp3','grinch.mp3','Grinch.mp3','гринч.wav','grinch.wav','гринч.m4a','grinch.m4a'],
         santa:  ['audio/санта.mp3','audio/Санта.mp3','audio/santa.mp3','audio/Santa.mp3','audio/санта.wav','audio/santa.wav','audio/санта.m4a','audio/santa.m4a','санта.mp3','Санта.mp3','santa.mp3','Santa.mp3','санта.wav','santa.wav','санта.m4a','santa.m4a']
       };
-      // v33: запасная мелодия, если mp3-файлы не найдены в репозитории
-      function playMgFallback(kind) {
+      // v34: запасная мелодия — один общий AudioContext на всю игру.
+      // Если браузер заблокировал звук (сцена пришла без тапа) — мелодия встаёт
+      // в очередь и играет на первом же касании экрана.
+      let mgCtx = null;
+      const pendingFallback = [];
+      function getMgCtx() {
         try {
           const C = window.AudioContext || window.webkitAudioContext;
-          if (!C) return;
-          const ctx = new C();
-          if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+          if (!C) return null;
+          if (!mgCtx) mgCtx = new C();
+          if (mgCtx.state === 'suspended') { try { mgCtx.resume(); } catch (e) {} }
+          return mgCtx.state === 'running' ? mgCtx : null;
+        } catch (e) { return null; }
+      }
+      function playMgFallback(kind) {
+        try {
+          const ctx = getMgCtx();
+          if (!ctx) { if (pendingFallback.indexOf(kind) === -1) pendingFallback.push(kind); armAudioUnlock(); return; }
           const t0 = ctx.currentTime;
           let notes;
           if (kind === 'grinch') {
@@ -2820,7 +2916,6 @@
             o.connect(g); g.connect(ctx.destination);
             o.start(t0 + st); o.stop(t0 + st + d + 0.05);
           });
-          setTimeout(() => { try { ctx.close(); } catch (e) {} }, 2400);
         } catch (e) {}
       }
       // v32: разблокировка звука — браузер блокирует autoplay; queued звуки играют на первом тапе
@@ -2829,9 +2924,14 @@
         ['pointerdown', 'touchstart', 'click'].forEach(ev =>
           document.addEventListener(ev, function once() {
             document.removeEventListener(ev, once);
+            // v34: снимаем блокировку контекста и доигрываем всё, что ждало — и mp3, и мелодию
+            try { if (mgCtx && mgCtx.state === 'suspended') mgCtx.resume(); } catch (e) {}
             while (pendingSounds.length) { try { pendingSounds.shift().play(); } catch (e) {} }
+            const fbq = pendingFallback.splice(0);
+            fbq.forEach(k => playMgFallback(k));
           }, { once: true }));
       }
+      armAudioUnlock(); // v34: взводим разблокировку сразу при загрузке страницы
       function playMgSound(kind, i) {
         const list = SOUND_FILES[kind] || [];
         if (i >= list.length) {
@@ -3166,19 +3266,22 @@
         alert('Ачивки сброшены ✅ Теперь каждую можно получить заново.');
       });
     }
-    // v33: финал игры — тумблер + кнопка с ОК/Отменой, баннер у игроков
+    // v34: финал игры — тумблер + кнопка с ОК/Отменой; у игроков — экран победы
     try {
-      const fBtn = $('finaleBtn'), fArm = $('finaleArm'), fHint = $('finaleHint'), fBan = $('finaleBanner');
+      const fBtn = $('finaleBtn'), fArm = $('finaleArm'), fHint = $('finaleHint');
       function finaleRender(done) {
         if (fBtn) fBtn.textContent = done ? '▶ Возобновить игру' : '🏁 Завершить игру';
         if (fHint) fHint.textContent = done
-          ? 'Игра завершена — у игроков баннер «С Новым годом!». Возобнови, чтобы убрать баннер.'
-          : 'Игра идёт. Завершение покажет всем игрокам баннер «Игра завершена — С Новым годом!»';
-        if (fBan) fBan.style.display = (done && !isAdmin) ? 'block' : 'none';
+          ? 'Игра завершена — у игроков экран победы. Возобнови, чтобы вернуть всё как было.'
+          : 'Игра идёт. Завершение покажет всем игрокам экран победы.';
       }
       (function finaleSub() {
         if (fb) {
-          fb.onValue(fb.ref('santa/finale'), snap => finaleRender(!!snap.val()));
+          fb.onValue(fb.ref('santa/finale'), snap => {
+            finaleOn = !!snap.val();
+            finaleRender(finaleOn);
+            route(); // v34: мгновенный переход на экран победы и обратно
+          });
         } else setTimeout(finaleSub, 300);
       })();
       if (fBtn && fArm) {
@@ -3188,8 +3291,8 @@
           if (fBtn.disabled || !fArm.checked) return;
           const done = fBtn.textContent.indexOf('Возобновить') !== -1;
           const ok = confirm(done
-            ? 'Возобновить игру? Баннер «Игра завершена» исчезнет у всех игроков.'
-            : 'Завершить игру? Все игроки увидят баннер «Игра завершена — С Новым годом!»');
+            ? 'Возобновить игру? Экран победы исчезнет, всё вернётся как было.'
+            : 'Завершить игру? Все игроки увидят экран победы с кубком.');
           if (!ok) return; // Отмена — ничего не меняется
           if (!fb) return alertOffline();
           dbSet('santa/finale', done ? null : Date.now());
@@ -3197,7 +3300,30 @@
         });
       }
     } catch (e) {}
-    setTimeout(() => { try { console.log('🍯 v30 диагностика: вошёл=' + (me || '—') + ' · база=' + (fb ? 'OK' : 'НЕТ') + ' · игроков=' + Object.keys(players || {}).length + ' · ачивок в базе=' + Object.keys(achStore || {}).length); } catch (_) {} }, 2500);
+    // v34: новая игра — полный сброс до состояния до регистрации игроков
+    try {
+      const nBtn = $('newGameBtn'), nArm = $('ngArm');
+      if (nBtn && nArm) {
+        nBtn.disabled = !nArm.checked;
+        nArm.addEventListener('change', () => { nBtn.disabled = !nArm.checked; });
+        nBtn.addEventListener('click', () => {
+          if (nBtn.disabled || !nArm.checked) return;
+          if (!confirm('Новая игра: сотрутся игроки, регистрации, жеребьёвка, ачивки, подарки, чат и реакции. Все зарегистрируются заново. Продолжить?')) return;
+          if (!fb) return alertOffline();
+          ['players','draw','minigame','achievements','chat','reactions','preGifts','presence','finale','meta/finaleEpoch','meta/hintEpoch'].forEach(p => {
+            try { fb.remove(fb.ref('santa/' + p)).catch(() => {}); } catch (e2) {}
+          });
+          try {
+            ['santa-me','santa-admin','santa-last-char','santa-priv-seen','santa-hint-epoch','santa-edit-view','santa-excl-view'].forEach(k => localStorage.removeItem(k));
+            Object.keys(localStorage).filter(k => k.indexOf('santaScene') === 0).forEach(k => localStorage.removeItem(k));
+          } catch (e2) {}
+          nArm.checked = false; nBtn.disabled = true; // тумблер снова заперт
+          alert('Новая игра ✅ Всё сброшено — регистрируйся заново!');
+          setTimeout(() => location.reload(), 500);
+        });
+      }
+    } catch (e) {}
+        setTimeout(() => { try { console.log('🍯 v30 диагностика: вошёл=' + (me || '—') + ' · база=' + (fb ? 'OK' : 'НЕТ') + ' · игроков=' + Object.keys(players || {}).length + ' · ачивок в базе=' + Object.keys(achStore || {}).length); } catch (_) {} }, 2500);
   } catch (_) {}
 </script>
 
