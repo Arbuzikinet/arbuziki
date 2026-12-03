@@ -1311,7 +1311,11 @@
   let achWatched = false;
   function achWatch() {
     if (achWatched) return;
-    if (fb) { achWatched = true; fb.onValue(fb.ref('santa/achievements'), sn => { achStore = sn.val() || {}; refreshAchUI(); }); }
+    if (fb) { achWatched = true; fb.onValue(fb.ref('santa/achievements'), sn => {
+      const raw = sn.val() || {}; const dec = {};
+      Object.keys(raw).forEach(k => { try { dec[decodeURIComponent(k)] = raw[k]; } catch (e) { dec[k] = raw[k]; } });
+      achStore = dec; refreshAchUI();
+    }); }
     else setTimeout(achWatch, 300);
   }
   setTimeout(achWatch, 200);
@@ -1401,7 +1405,7 @@
     if (bc) {
       const nm = bc.dataset.pname;
       const onNamePhoto = e.target.closest('.hd-l') || e.target.closest('.photo') || e.target.closest('.no-photo');
-      if (onNamePhoto && nm === 'Артюха') openAlkaQuiz();
+      if (onNamePhoto && /^(алтух|артюх)/i.test(nm || '')) openAlkaQuiz();
       else if (onNamePhoto && nm === 'Сергей') openFireRoom();
     }
   });
@@ -2313,7 +2317,7 @@
     route();                                      // мгновенный отклик: свечение и счётчик сразу
     if (mine === type) dbRemove(path);            // Firebase подтверждает в фоне
     else dbSet(path, type);
-    if (type === 'heart' && name === 'Илья Лекарь' && mine !== type) {
+    if (type === 'heart' && /^илья/i.test(name || '') && mine !== type) {
       if (!achStore[me] || !achStore[me].skoraya) { achAward('skoraya'); achToast('skoraya'); }
     }
   }
