@@ -969,6 +969,17 @@
   @keyframes fireFlick { 0%, 100% { transform: scale(1) rotate(-3deg); } 25% { transform: scale(1.16) rotate(4deg); } 50% { transform: scale(.94); } 75% { transform: scale(1.1) rotate(-5deg); } }
   .mg-badge.ach-mic { animation: micShine 1.8s ease-in-out infinite; }
   @keyframes micShine { 0%, 100% { filter: drop-shadow(0 0 6px rgba(255,213,79,.95)) drop-shadow(0 0 2px rgba(255,255,180,.85)) brightness(1.08); } 50% { filter: drop-shadow(0 0 24px rgba(255,215,0,1)) drop-shadow(0 0 7px rgba(255,255,200,.95)) brightness(1.9); } }
+  /* ===== v41: ачивка Артюхи — Перун: молнии и картинка (perun.jpeg в корне рядом с santa.html) ===== */
+  .perun-ach { display: inline-flex; align-items: center; gap: 1px; margin-left: 8px; vertical-align: middle; }
+  .perun-ach .perun-img { width: 30px; height: 30px; object-fit: cover; border-radius: 50%; border: 2px solid #ffd54f; box-shadow: 0 0 10px rgba(255,213,79,.85); background: #1a1a1a; }
+  .perun-ach .perun-z { font-size: 1.45rem; line-height: 1; animation: perunFlash 1.15s ease-in-out infinite; filter: drop-shadow(0 0 6px rgba(255,238,88,.95)); }
+  .perun-ach .perun-z:nth-of-type(2) { animation-delay: .15s; }
+  .perun-ach .perun-z:nth-of-type(4) { animation-delay: .3s; }
+  .perun-ach .perun-z:nth-of-type(5) { animation-delay: .45s; }
+  @keyframes perunFlash {
+    0%, 100% { opacity: .5; transform: scale(1); filter: drop-shadow(0 0 2px rgba(255,238,88,.4)); }
+    50%      { opacity: 1; transform: scale(1.2); filter: drop-shadow(0 0 12px rgba(255,241,118,1)); }
+  }
   .ach-toast-gold { border-color: #ffd54f; box-shadow: 0 12px 34px rgba(255,213,79,.55), inset 0 0 0 1px rgba(255,213,79,.6); background: linear-gradient(160deg, rgba(74,50,8,.97), rgba(48,31,4,.97)); }
   .ach-toast { position: fixed; left: 50%; top: 16%; transform: translateX(-50%); z-index: 2147483000; display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 14px; background: linear-gradient(160deg, #ffe082, #ffb300); color: #4a0d0d; box-shadow: 0 10px 30px rgba(0,0,0,.55), inset 0 0 0 2px rgba(255,255,255,.4); animation: atPop .45s cubic-bezier(.2,1.4,.4,1) both; max-width: min(420px, 92vw); }
   .ach-toast .at-ic { font-size: 2.2rem; }
@@ -1220,7 +1231,7 @@
   const ADMIN_PASS  = 'admin';
 
   const DEFAULT_ICON = '🍯';
-  const APP_VERSION = 'сборка v40 · один кубок на всех + персональный сброс ачивок';
+  const APP_VERSION = 'сборка v41 · смех один раз на жеребьёвку + ачивка Артюхи (Перун)';
 
   // === Подарки с ёлки ===
   const GIFTS = [
@@ -1304,7 +1315,7 @@
           setTimeout(() => tb.classList.remove('returning'), 850);
           // звук Санты: голос Санты играет на возвращении ёлки; при поимке Гринча
           // (winner === 'catch') Санту уже сыграла сцена 'catch' — дубля не будет
-          if (!(mg && mg.winner === 'catch')) playMgSound('santa');
+          if (!(mg && mg.winner === 'catch')) laughOnce('santa');
         })) {
           if (sceneSeen(rk)) { tb.classList.remove('gone'); tb.classList.remove('hidden'); }
         }
@@ -1537,9 +1548,9 @@
       markScene(key);
       fn();
     };
-    if (mg && !mg.winner && mg.stoleAt) play('steal' + mg.stoleAt, () => { epicScene('steal'); playMgSound('grinch'); });
-    if (mg && mg.winner === 'catch' && mg.wonAt) play('catch' + mg.wonAt, () => { epicScene('catch'); playMgSound('santa'); });
-    if (mg && mg.winner === 'grinch' && mg.wonAt) play('grinchwin' + mg.wonAt, () => { epicScene('grinchwin'); playMgSound('grinch'); });
+    if (mg && !mg.winner && mg.stoleAt) play('steal' + mg.stoleAt, () => { epicScene('steal'); laughOnce('grinch'); });
+    if (mg && mg.winner === 'catch' && mg.wonAt) play('catch' + mg.wonAt, () => { epicScene('catch'); laughOnce('santa'); });
+    if (mg && mg.winner === 'grinch' && mg.wonAt) play('grinchwin' + mg.wonAt, () => { epicScene('grinchwin'); laughOnce('grinch'); });
   }
   function epicScene(kind) {
     const cl = $('boomCloud'), sh = $('santaHaul');
@@ -2346,7 +2357,7 @@
         <div class="card${hasPhoto ? ' has-photo' : ''}">
           ${iconHtml(p, n, n)}
           <div class="cbody">
-            <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a>${p.takenBy ? `<span class="pres-dot" data-pres="${esc(n)}"></span>` : ''}${mgBadgeHtml(n)}</h3>
+            <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a>${p.takenBy ? `<span class="pres-dot" data-pres="${esc(n)}"></span>` : ''}${perunBadgeHtml(n)}${mgBadgeHtml(n)}</h3>
             <div class="desc">${esc(p.desc || 'Описание скоро появится…')}</div>
             ${giftBadge(p, n)}
             ${btn}
@@ -2519,6 +2530,17 @@
     if (mg.winner === 'catch' && name === mg.caughtBy) return '<span class="mg-badge mg-crown" data-ach="crown">👑</span>';
     return '';
   }
+  // v41: ачивка Артюхи — без названия, не попадает в плашку ачивок, всегда первая.
+  // Стоит в карточке между онлайн-точкой и реакциями. Если perun.jpeg не найден —
+  // картинка тихо скрывается, остаются сверкающие молнии.
+  function perunBadgeHtml(name) {
+    if (name !== 'Артюха') return '';
+    const img = '<img class="perun-img" src="perun.jpeg" alt="" onerror="this.style.display=\'none\'">';
+    return '<span class="perun-ach">' +
+      '<span class="perun-z">⚡</span>' + img +
+      '<span class="perun-z">⚡</span>' + img +
+      '<span class="perun-z">⚡</span></span>';
+  }
   function mgTargetsList() {
     const regs = draw ? Object.keys(draw) : [];
     return regs.filter(n => n !== me).map(n =>
@@ -2660,7 +2682,7 @@
       <div class="photo-zone">
         ${iconHtml(p, name)}
         <div class="cbody overlay-panels">
-          <h2><span class="hd-l">${isMe ? '(это ты)' : (isShowman ? `<span class="easter-link" data-action="easter-egg" title="Тут спрятана пасхалка…">${esc(name)}</span>` : esc(name))}</span>${p.takenBy ? ` <span class="pres-dot" data-pres="${esc(name)}"></span>` : ''}${reactionsHtml(name)}</h2>
+          <h2><span class="hd-l">${isMe ? '(это ты)' : (isShowman ? `<span class="easter-link" data-action="easter-egg" title="Тут спрятана пасхалка…">${esc(name)}</span>` : esc(name))}</span>${p.takenBy ? ` <span class="pres-dot" data-pres="${esc(name)}"></span>` : ''}${perunBadgeHtml(name)}${reactionsHtml(name)}</h2>
           ${isMe && p.pin ? `<div class="pin-badge">🔑 Твой PIN-код: <b>${esc(String(p.pin))}</b> — виден только тебе</div>` : ''}
           <div class="ach-plaque"><div class="ach-title">🏆 Ачивки</div><div class="ach-items">${achItems(name)}</div></div>
         </div>
@@ -2924,6 +2946,17 @@
     }
     playMgDirect(kind, 0);
   }
+  // v41: смех — один раз на устройство за одну жеребьёвку. Ключ — stoleAt раунда:
+  // перепровели жеребьёвку или начали новую — новый stoleAt, звуки снова играют.
+  function laughOnce(kind) {
+    const round = String((mg && (mg.stoleAt || mg.wonAt)) || 'none');
+    const key = 'santaLaugh:' + (isAdmin ? 'adm:' : '') + kind;
+    let prev = null;
+    try { prev = localStorage.getItem(key); } catch (e) {}
+    if (prev === round) return;
+    try { localStorage.setItem(key, round); } catch (e) {}
+    playMgSound(kind);
+  }
   // 2) прямой перебор имён — ровно как в рабочей версии
   function playMgDirect(kind, i) {
     const list = SOUND_FILES[kind] || [];
@@ -3047,7 +3080,7 @@
         // v5: фича Гринча — житель попал в него: «Обхитрил и ушёл», подарок украден (Санту не касается)
         if (mg && mg.tricked && trickHandled !== mg.tricked.at) {
           trickHandled = mg.tricked.at;
-          playMgSound('grinch');
+          laughOnce('grinch');
           const victim = mg.tricked.by;
           if (victim && players && players[victim] && players[victim].gift) {
             if (!preGifts) {
