@@ -1100,6 +1100,7 @@
         <button class="btn btn-ghost" data-action="logout">Выйти</button>
       </div>
       <button class="btn btn-red btn-big" id="drawBtn">🎁 Запустить жеребьёвку</button>
+      <button class="btn btn-ghost btn-big" id="achResetBtn" style="margin-top:8px">🏆 Сбросить ачивки игроков</button>
       <div class="hint" id="drawHint">Загрузка…</div>
       <div id="assignmentsBox" class="box hidden"><h4>Текущие пары</h4><div id="pairsList"></div></div>
       <div id="mgAdminBox" class="box hidden"><h4>🎭 Мини-игра: роли и статусы</h4><div id="mgAdminInfo"></div></div>
@@ -1321,15 +1322,15 @@
   setTimeout(achWatch, 200);
   function achAward(id) {
     if (!me || !ACH[id]) return;
-    if (achStore[me] && achStore[me][id]) return; // уже есть — не выдаём повторно
+    if (achStore[me] && achStore[me][id]) { achToast(id, true); return; } // уже есть — плашка с пометкой
     dbUpdate('santa/achievements/' + encodeURIComponent(me) + '/' + id, Date.now());
   }
-  function achToast(id) {
+  function achToast(id, already) {
     const a = ACH[id]; if (!a) return;
     document.querySelectorAll('.ach-toast').forEach(t => t.remove());
     const t = document.createElement('div');
     t.className = 'ach-toast';
-    t.innerHTML = '<span class="at-ic">' + a.icon + '</span><span class="at-tx"><b>' + a.name + '</b><span class="at-desc">' + a.desc + '</span></span>';
+    t.innerHTML = '<span class="at-ic">' + a.icon + '</span><span class="at-tx"><b>' + a.name + '</b><span class="at-desc">' + a.desc + (already ? '<br><span style="color:#ffe08a">✓ уже есть в твоей карточке</span>' : '') + '</span></span>';
     document.body.appendChild(t);
     setTimeout(() => { t.classList.add('bye'); setTimeout(() => t.remove(), 450); }, 3000);
   }
@@ -1392,7 +1393,7 @@
     const titleTap = e.target.closest('#appTitle');
     if (titleTap) {
       if (!me) { toast('Сначала войди в игру 🍯'); return; }
-      if (achStore[me] && achStore[me].honey) { showAchTip(titleTap); return; }
+      if (achStore[me] && achStore[me].honey) { achToast('honey', true); return; }
       achAward('honey'); achToast('honey');
     }
     const badge = e.target.closest('.mg-badge[data-ach]');
@@ -3079,6 +3080,18 @@
     } else setTimeout(presSub, 300);
   })();
   route();
+  // v30: сброс ачивок (админ) + диагностика в консоли
+  try {
+    const rb = $('achResetBtn');
+    if (rb) rb.addEventListener('click', () => {
+      if (!confirm('Сбросить все ачивки всех игроков? Их можно будет получить заново.')) return;
+      if (!fb) return alertOffline();
+      fb.remove(fb.ref('santa/achievements')).catch(err => alert('Ошибка Firebase: ' + err.message));
+      achStore = {};
+      alert('Ачивки сброшены ✅ Теперь каждую можно получить заново.');
+    });
+    setTimeout(() => { try { console.log('🍯 v30 диагностика: вошёл=' + (me || '—') + ' · база=' + (fb ? 'OK' : 'НЕТ') + ' · игроков=' + Object.keys(players || {}).length + ' · ачивок в базе=' + Object.keys(achStore || {}).length); } catch (_) {} }, 2500);
+  } catch (_) {}
 </script>
 
   <!-- ======== ПАСХАЛКА ШОУМЕНА ======== -->
