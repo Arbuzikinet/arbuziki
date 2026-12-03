@@ -1172,7 +1172,7 @@
         </label>
         <button class="btn btn-red btn-big" id="newGameBtn" disabled>🆕 Новая игра</button>
       </div>
-      <div class="hint">Сброс удалит всё: игроков, регистрации, жеребьёвку, ачивки, подарки, чат и реакции. Все зарегистрируются заново. Действие необратимо!</div>
+      <div class="hint">Сотрётся игровое: жеребьёвка, ачивки, подарки, реакции и финал. Игроки, их карточки и чат останутся — снимутся только регистрации и PIN-коды. Все войдут заново и выберут персонажей.</div>
     </div>
   </section>
 
@@ -1221,7 +1221,7 @@
   const ADMIN_PASS  = 'admin';
 
   const DEFAULT_ICON = '🍯';
-  const APP_VERSION = 'v34 · победа-и-сброс';
+  const APP_VERSION = 'сборка v35 · роли-сразу';
 
   // === Подарки с ёлки ===
   const GIFTS = [
@@ -2446,6 +2446,10 @@
     const santaP = regs[hashStr(seed + '::santa') % regs.length];
     let grinchP = regs[hashStr(seed + '::grinch') % regs.length];
     if (grinchP === santaP) grinchP = regs[(hashStr(seed + '::grinch') + 1) % regs.length];
+    // v35: роли показываем мгновенно — локально, не дожидаясь ответа базы
+    mg = { santa: santaP, grinch: grinchP, checks: {}, winner: null, caughtBy: null, stoleAt: Date.now() };
+    try { renderMgAdmin(); } catch (e) {}
+    try { route(); } catch (e) {}
     dbSet('santa/minigame', { santa: santaP, grinch: grinchP, checks: {}, winner: null, caughtBy: null, stoleAt: Date.now() });
   }
   function mgMyActions() {
@@ -2544,8 +2548,7 @@
           window.__mgMigrated = true;
           try { startMinigame(draw); } catch (e) {}
         }
-        box.classList.remove('hidden');
-        info.innerHTML = '<div class="mg-steal-banner">✨ Разыгрываем роли Санты и Гринча по текущей жеребьёвке…</div>';
+        box.classList.add('hidden'); // v35: роли разыгрываются мгновенно в startMinigame — плашки больше нет
       } else {
         box.classList.add('hidden');
       }
@@ -2929,26 +2932,66 @@
             while (pendingSounds.length) { try { pendingSounds.shift().play(); } catch (e) {} }
             const fbq = pendingFallback.splice(0);
             fbq.forEach(k => playMgFallback(k));
+            wakeAudio('grinch'); wakeAudio('santa');
           }, { once: true }));
       }
       armAudioUnlock(); // v34: взводим разблокировку сразу при загрузке страницы
-      function playMgSound(kind, i) {
-        const list = SOUND_FILES[kind] || [];
-        if (i >= list.length) {
-          try { console.warn('🍯 Звук «' + kind + '»: mp3 не найден — залей audio/гринч.mp3 и audio/санта.mp3. Играет запасная мелодия.'); } catch (e) {}
-          playMgFallback(kind);
-          return;
-        }
+      // v35: предзагрузка звука при загрузке страницы — находим файл заранее и логируем.
+      // Главный фикс: раньше у Audio не было обработчика ошибки — при 404 наступала вечная тишина.
+      const foundAudio = {};      // kind -> готовый Audio
+      const probed = {};          // kind -> очередь ещё не проверенных имён
+      function preloadMgAudio() {
+        ['grinch','santa'].forEach(kind => {
+          probed[kind] = (SOUND_FILES[kind] || []).slice();
+          const tryNext = () => {
+            const list = probed[kind];
+            if (!list.length) return;
+            try {
+              const a = new Audio(list[0]);
+              let done = false;
+              a.preload = 'auto';
+              a.volume = 0.9;
+              a.addEventListener('canplaythrough', function onOk() {
+                if (done) return; done = true;
+                foundAudio[kind] = a;
+                try { console.log('🍯 Звук «' + kind + '»: найден ' + list[0] + ' — готов к игре.'); } catch (e) {}
+              }, { once: true });
+              a.addEventListener('error', function onErr() {
+                if (done) return; done = true;
+                list.shift(); tryNext();
+              }, { once: true });
+              a.load();
+              setTimeout(() => { if (!done) { done = true; list.shift(); tryNext(); } }, 6000);
+            } catch (e) { list.shift(); tryNext(); }
+          };
+          tryNext();
+        });
+      }
+      // Разбудить найденный файл: после первого тапа браузер разрешает play в любой момент
+      function wakeAudio(kind) {
         try {
-          const a = new Audio(list[i]);
-          a.volume = 0.9;
+          const a = foundAudio[kind];
+          if (!a) return;
+          const p = a.play();
+          if (p && p.then) p.then(() => { try { a.pause(); a.currentTime = 0; } catch (e) {} }).catch(() => {});
+        } catch (e) {}
+      }
+      function playMgSound(kind) {
+        const a = foundAudio[kind];
+        if (a) {
+          try { a.currentTime = 0; } catch (e) {}
           const p = a.play();
           if (p && p.catch) p.catch(err => {
             if (err && err.name === 'NotAllowedError') { pendingSounds.push(a); armAudioUnlock(); }
-            else playMgSound(kind, i + 1);
+            else playMgFallback(kind);
           });
-        } catch (e) { playMgSound(kind, i + 1); }
+          return;
+        }
+        // файл ещё не найден предзагрузкой — играем запасную мелодию, она встанет в очередь
+        try { console.warn('🍯 Звук «' + kind + '»: файл пока не найден — залей audio/grinch.mp3 и audio/santa.mp3. Играет запасная мелодия.'); } catch (e) {}
+        playMgFallback(kind);
       }
+      preloadMgAudio();
       let prevMgWinner = null;
       let trickHandled = null;
       dbMod.onValue(fb.ref('santa/minigame'), snap => {
@@ -3308,17 +3351,21 @@
         nArm.addEventListener('change', () => { nBtn.disabled = !nArm.checked; });
         nBtn.addEventListener('click', () => {
           if (nBtn.disabled || !nArm.checked) return;
-          if (!confirm('Новая игра: сотрутся игроки, регистрации, жеребьёвка, ачивки, подарки, чат и реакции. Все зарегистрируются заново. Продолжить?')) return;
+          if (!confirm('Новая игра: сотрётся игровое — жеребьёвка, ачивки, подарки, реакции и финал. С регистраций снимутся персонажи и PIN-коды. Игроки, их карточки и чат останутся. Все войдут заново. Продолжить?')) return;
           if (!fb) return alertOffline();
-          ['players','draw','minigame','achievements','chat','reactions','preGifts','presence','finale','meta/finaleEpoch','meta/hintEpoch'].forEach(p => {
+          ['draw','minigame','achievements','reactions','preGifts','presence','finale','meta/finaleEpoch','meta/hintEpoch'].forEach(p => {
             try { fb.remove(fb.ref('santa/' + p)).catch(() => {}); } catch (e2) {}
+          });
+          // v35: игроков и чат НЕ трогаем — у каждой карточки снимаем регистрацию и подарок
+          Object.keys(players || {}).forEach(n => {
+            try { fb.update(fb.ref('santa/players/' + n), { takenBy: null, ownerId: null, pinHash: null, pin: null, owners: null, gift: null }).catch(() => {}); } catch (e2) {}
           });
           try {
             ['santa-me','santa-admin','santa-last-char','santa-priv-seen','santa-hint-epoch','santa-edit-view','santa-excl-view'].forEach(k => localStorage.removeItem(k));
             Object.keys(localStorage).filter(k => k.indexOf('santaScene') === 0).forEach(k => localStorage.removeItem(k));
           } catch (e2) {}
           nArm.checked = false; nBtn.disabled = true; // тумблер снова заперт
-          alert('Новая игра ✅ Всё сброшено — регистрируйся заново!');
+          alert('Новая игра ✅ Игровое сброшено, карточки и чат на месте — все войдут заново!');
           setTimeout(() => location.reload(), 500);
         });
       }
