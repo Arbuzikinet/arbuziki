@@ -1221,7 +1221,7 @@
   const ADMIN_PASS  = 'admin';
 
   const DEFAULT_ICON = '🍯';
-  const APP_VERSION = 'сборка v35 · роли-сразу';
+  const APP_VERSION = 'сборка v37 · звук как в рабочей версии';
 
   // === Подарки с ёлки ===
   const GIFTS = [
@@ -1263,18 +1263,28 @@
   function updateTreeState() {
     const tb = $('treeBox'), gb = $('grinchBox');
     if (!tb || !gb) return;
-    const hiddenHeader = desktopInCard(); // на компе шапка скрыта карточкой — анимации не расходуем
+    // v36: сцена срабатывает сразу; если сейчас её не видно (шапка скрыта карточкой
+    // или вкладка спит) — откладываем и показываем в момент, когда она станет видимой
+    const play = (key, fn) => {
+      if (sceneSeen(key)) return false;
+      if (desktopInCard() || document.hidden) {
+        deferScene(() => { if (!sceneSeen(key)) { markScene(key); fn(); } });
+        return false;
+      }
+      markScene(key);
+      fn();
+      return true;
+    };
     if (mg && !mg.winner) {
       // игра идёт — Гринч стащил ёлку (кража — один раз на устройство)
       if (!tb.classList.contains('hidden')) {
         const sk = 'carry' + (mg.stoleAt || 0);
-        if (!sceneSeen(sk)) {
-          if (hiddenHeader) return;
-          markScene(sk);
+        if (!play(sk, () => {
           runGrinchCarry();
           setTimeout(() => { if (mg && !mg.winner) tb.classList.add('hidden'); }, 550);
-        } else {
-          tb.classList.add('hidden');
+        })) {
+          // сцена отложена — ёлка пока стоит на месте; если уже видена — убираем её сразу
+          if (sceneSeen(sk)) tb.classList.add('hidden');
         }
       }
       gb.classList.add('hidden');
@@ -1282,28 +1292,22 @@
       // победа Гринча — эпичное появление из облака один раз, повтор — тихо
       tb.classList.remove('gone');
       tb.classList.add('hidden');
-      const wk = 'epic' + (mg.wonAt || 0);
-      if (!sceneSeen(wk)) {
-        if (hiddenHeader) return;
-        markScene(wk);
-        playGrinchEpic();
-      }
+      play('epic' + (mg.wonAt || 0), () => playGrinchEpic());
       gb.classList.remove('hidden');
     } else {
       // игры нет или жители поймали Гринча — ёлка возвращается (один раз на устройство)
       gb.classList.add('hidden');
       if (tb.classList.contains('hidden')) {
         const rk = 'return' + finaleEpoch;
-        if (!sceneSeen(rk)) {
-          if (hiddenHeader) return;
-          markScene(rk);
-          tb.classList.remove('gone');
-          tb.classList.remove('hidden');
+        if (!play(rk, () => {
+          tb.classList.remove('gone', 'hidden');
           tb.classList.add('returning');
           setTimeout(() => tb.classList.remove('returning'), 850);
-        } else {
-          tb.classList.remove('gone');
-          tb.classList.remove('hidden');
+          // звук Санты: голос Санты играет на возвращении ёлки; при поимке Гринча
+          // (winner === 'catch') Санту уже сыграла сцена 'catch' — дубля не будет
+          if (!(mg && mg.winner === 'catch')) playMgSound('santa');
+        })) {
+          if (sceneSeen(rk)) { tb.classList.remove('gone'); tb.classList.remove('hidden'); }
         }
       }
     }
@@ -1502,23 +1506,32 @@
   function sceneSeen(k) { try { const pre = isAdmin ? 'santaSceneAdm:' : 'santaScene:'; const v = localStorage.getItem(pre + k); return v !== null && Number(v) >= finaleEpoch; } catch (e) { return false; } }
   function markScene(k) { try { const pre = isAdmin ? 'santaSceneAdm:' : 'santaScene:'; localStorage.setItem(pre + k, String(finaleEpoch)); } catch (e) {} }
   function desktopInCard() { return document.body.classList.contains('in-card') && window.innerWidth > 600; }
+  // v36: сцены, которые нельзя показать прямо сейчас (шапка скрыта карточкой
+  // или вкладка спит), не теряются и не «сгорают» — они откладываются и срабатывают
+  // сразу, как только их можно увидеть, без перезагрузки страницы
+  const pendingScenes = [];
+  function deferScene(fn) { pendingScenes.push(fn); }
+  function flushScenes() {
+    if (document.hidden || desktopInCard()) return;
+    const q = pendingScenes.splice(0);
+    q.forEach(fn => { try { fn(); } catch (e) {} });
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) flushScenes(); });
   function showBoom(cl) { cl.classList.remove('show'); void cl.offsetWidth; cl.classList.add('show'); setTimeout(() => cl.classList.remove('show'), 5600); }
   function checkMgScenes() {
-    if (mg && !mg.winner && mg.stoleAt && !sceneSeen('steal' + mg.stoleAt)) {
-      markScene('steal' + mg.stoleAt);
-      epicScene('steal');
-      playMgSound('grinch', 0);
-    }
-    if (mg && mg.winner === 'catch' && mg.wonAt && !sceneSeen('catch' + mg.wonAt)) {
-      markScene('catch' + mg.wonAt);
-      epicScene('catch');
-      playMgSound('santa', 0);
-    }
-    if (mg && mg.winner === 'grinch' && mg.wonAt && !sceneSeen('grinchwin' + mg.wonAt)) {
-      markScene('grinchwin' + mg.wonAt);
-      epicScene('grinchwin');
-      playMgSound('grinch', 0);
-    }
+    const play = (key, fn) => {
+      if (sceneSeen(key)) return;
+      if (document.hidden) {
+        // вкладка спит: сцена откладывается и срабатывает сразу при возврате, без перезагрузки
+        deferScene(() => { if (!sceneSeen(key)) { markScene(key); fn(); } });
+        return;
+      }
+      markScene(key);
+      fn();
+    };
+    if (mg && !mg.winner && mg.stoleAt) play('steal' + mg.stoleAt, () => { epicScene('steal'); playMgSound('grinch'); });
+    if (mg && mg.winner === 'catch' && mg.wonAt) play('catch' + mg.wonAt, () => { epicScene('catch'); playMgSound('santa'); });
+    if (mg && mg.winner === 'grinch' && mg.wonAt) play('grinchwin' + mg.wonAt, () => { epicScene('grinchwin'); playMgSound('grinch'); });
   }
   function epicScene(kind) {
     const cl = $('boomCloud'), sh = $('santaHaul');
@@ -1900,9 +1913,10 @@
       : '🏆 Победа!';
     if (sub) sub.textContent = one && max ? 'Ачивок собрано: ' + max : '';
     const av = one ? playerAvatars[winners[0]] : '';
-    wrap.innerHTML = names.length && av
+    // v37: несколько победителей — просто имена без фото и кубок вместо мёда
+    wrap.innerHTML = one && names.length && av
       ? '<img class="fin-photo" src="' + esc(av) + '" alt="' + esc(winners[0]) + '" onerror="this.parentNode.innerHTML=\'🍯\'">'
-      : '<span class="fin-honey">🍯</span>';
+      : one ? '<span class="fin-honey">🍯</span>' : '<span class="fin-honey">🏆</span>';
   }
 
   function route() {
@@ -1910,6 +1924,7 @@
     document.body.classList.toggle('in-card', !isAdmin && !!me && h.startsWith('#/card/'));
     // v34: экран победы вместо баннера — все, включая незалогиненных; админ остаётся в панели
     document.body.classList.toggle('finale-on', finaleOn && !isAdmin);
+    flushScenes(); // v36: отложенные сцены срабатывают сразу, как только их видно
     updateTreeState();
     checkMgScenes();
     if (isAdmin) { renderAdmin(); return go('adminView'); }
@@ -2878,15 +2893,17 @@
         route();
       });
 
-      // === Звуки победы: смех Гринча / голос Санты ===
+      // === Звуки: смех Гринча и голос Санты (v37 — движок как в рабочей версии) ===
+      // Проверено на живом файле: звук играет, когда он создаётся ПРЯМО в момент сцены
+      // и сразу зовётся play(). Никакой стадии ожидания, которая может «подвиснуть».
+      // Кэш (foundAudio) нужен только для мгновенного повтора уже найденного файла,
+      // а очередь (pendingSounds) — на случай блокировки автоплея: заиграет на первом тапе.
       const SOUND_FILES = {
-        grinch: ['audio/гринч.mp3','audio/Гринч.mp3','audio/grinch.mp3','audio/Grinch.mp3','audio/гринч.wav','audio/grinch.wav','audio/гринч.m4a','audio/grinch.m4a','гринч.mp3','Гринч.mp3','grinch.mp3','Grinch.mp3','гринч.wav','grinch.wav','гринч.m4a','grinch.m4a'],
-        santa:  ['audio/санта.mp3','audio/Санта.mp3','audio/santa.mp3','audio/Santa.mp3','audio/санта.wav','audio/santa.wav','audio/санта.m4a','audio/santa.m4a','санта.mp3','Санта.mp3','santa.mp3','Santa.mp3','санта.wav','santa.wav','санта.m4a','santa.m4a']
+        grinch: ['гринч.mp3','Гринч.mp3','grinch.mp3','Grinch.mp3','гринч.wav','grinch.wav','гринч.m4a','grinch.m4a','audio/гринч.mp3','audio/Гринч.mp3','audio/grinch.mp3','audio/Grinch.mp3','audio/гринч.wav','audio/grinch.wav','audio/гринч.m4a','audio/grinch.m4a'],
+        santa:  ['санта.mp3','Санта.mp3','santa.mp3','Santa.mp3','санта.wav','santa.wav','санта.m4a','santa.m4a','audio/санта.mp3','audio/Санта.mp3','audio/santa.mp3','audio/Santa.mp3','audio/санта.wav','audio/santa.wav','audio/санта.m4a','audio/santa.m4a']
       };
-      // v34: запасная мелодия — один общий AudioContext на всю игру.
-      // Если браузер заблокировал звук (сцена пришла без тапа) — мелодия встаёт
-      // в очередь и играет на первом же касании экрана.
       let mgCtx = null;
+      const pendingSounds = [];
       const pendingFallback = [];
       function getMgCtx() {
         try {
@@ -2922,74 +2939,91 @@
         } catch (e) {}
       }
       // v32: разблокировка звука — браузер блокирует autoplay; queued звуки играют на первом тапе
-      const pendingSounds = [];
       function armAudioUnlock() {
         ['pointerdown', 'touchstart', 'click'].forEach(ev =>
           document.addEventListener(ev, function once() {
             document.removeEventListener(ev, once);
-            // v34: снимаем блокировку контекста и доигрываем всё, что ждало — и mp3, и мелодию
             try { if (mgCtx && mgCtx.state === 'suspended') mgCtx.resume(); } catch (e) {}
             while (pendingSounds.length) { try { pendingSounds.shift().play(); } catch (e) {} }
             const fbq = pendingFallback.splice(0);
             fbq.forEach(k => playMgFallback(k));
-            wakeAudio('grinch'); wakeAudio('santa');
           }, { once: true }));
       }
-      armAudioUnlock(); // v34: взводим разблокировку сразу при загрузке страницы
-      // v35: предзагрузка звука при загрузке страницы — находим файл заранее и логируем.
-      // Главный фикс: раньше у Audio не было обработчика ошибки — при 404 наступала вечная тишина.
-      const foundAudio = {};      // kind -> готовый Audio
-      const probed = {};          // kind -> очередь ещё не проверенных имён
-      function preloadMgAudio() {
-        ['grinch','santa'].forEach(kind => {
-          probed[kind] = (SOUND_FILES[kind] || []).slice();
-          const tryNext = () => {
-            const list = probed[kind];
-            if (!list.length) return;
-            try {
-              const a = new Audio(list[0]);
-              let done = false;
-              a.preload = 'auto';
-              a.volume = 0.9;
-              a.addEventListener('canplaythrough', function onOk() {
-                if (done) return; done = true;
-                foundAudio[kind] = a;
-                try { console.log('🍯 Звук «' + kind + '»: найден ' + list[0] + ' — готов к игре.'); } catch (e) {}
-              }, { once: true });
-              a.addEventListener('error', function onErr() {
-                if (done) return; done = true;
-                list.shift(); tryNext();
-              }, { once: true });
-              a.load();
-              setTimeout(() => { if (!done) { done = true; list.shift(); tryNext(); } }, 6000);
-            } catch (e) { list.shift(); tryNext(); }
-          };
-          tryNext();
-        });
+      armAudioUnlock(); // взводим разблокировку сразу при загрузке страницы
+      const foundAudio = {}; // kind -> живой Audio, найденный хоть раз — повтор мгновенный
+      function isAlive(a) {
+        try { return a && a.networkState !== 3 && a.error === null; } catch (e) { return false; }
       }
-      // Разбудить найденный файл: после первого тапа браузер разрешает play в любой момент
-      function wakeAudio(kind) {
-        try {
-          const a = foundAudio[kind];
-          if (!a) return;
-          const p = a.play();
-          if (p && p.then) p.then(() => { try { a.pause(); a.currentTime = 0; } catch (e) {} }).catch(() => {});
-        } catch (e) {}
-      }
+      // Главный вход: как в рабочей версии — прямо в момент сцены создаём Audio и играем.
+      // Любой отказ (нет файла, браузер заблокировал, формат не тот) — пробуем следующее имя.
       function playMgSound(kind) {
-        const a = foundAudio[kind];
-        if (a) {
+        // 1) уже найденный живой файл — играет мгновенно
+        if (foundAudio[kind] && isAlive(foundAudio[kind])) {
+          const a = foundAudio[kind];
           try { a.currentTime = 0; } catch (e) {}
           const p = a.play();
           if (p && p.catch) p.catch(err => {
             if (err && err.name === 'NotAllowedError') { pendingSounds.push(a); armAudioUnlock(); }
-            else playMgFallback(kind);
+            else { delete foundAudio[kind]; playMgDirect(kind, 0); }
           });
           return;
         }
-        // файл ещё не найден предзагрузкой — играем запасную мелодию, она встанет в очередь
-        try { console.warn('🍯 Звук «' + kind + '»: файл пока не найден — залей audio/grinch.mp3 и audio/santa.mp3. Играет запасная мелодия.'); } catch (e) {}
-        playMgFallback(kind);
+        playMgDirect(kind, 0);
+      }
+      // 2) прямой перебор имён — ровно как в рабочей версии
+      function playMgDirect(kind, i) {
+        const list = SOUND_FILES[kind] || [];
+        if (i >= list.length) {
+          try { console.warn('🍯 Звук «' + kind + '»: ни один из ' + list.length + ' файлов не найден — залей гринч.mp3 и санта.mp3 в корень. Играет запасная мелодия.'); } catch (e) {}
+          playMgFallback(kind);
+          return;
+        }
+        try {
+          const a = new Audio(list[i]);
+          a.volume = 0.9;
+          const p = a.play();
+          if (p && p.then) {
+            p.then(() => { foundAudio[kind] = a; }).catch(err => {
+              if (err && err.name === 'NotAllowedError') {
+                // автоплей заблокирован: имя живое? проверим через error; живое — в очередь на первый тап
+                a.addEventListener('error', () => {
+                  const idx = pendingSounds.indexOf(a);
+                  if (idx > -1) pendingSounds.splice(idx, 1);
+                  playMgDirect(kind, i + 1);
+                }, { once: true });
+                pendingSounds.push(a);
+                armAudioUnlock();
+              } else playMgDirect(kind, i + 1); // нет файла / битый — следующее имя, как в рабочей версии
+            });
+          } else foundAudio[kind] = a;
+        } catch (e) { playMgDirect(kind, i + 1); }
+      }
+      // Тихий прогрев: файл, который уже нашёлся раньше, на сцене играет без задержки.
+      // Ошибку загрузки НЕ считаем «файл найден» — это была главная причина тишины в v36.
+      function preloadMgAudio() {
+        ['grinch', 'santa'].forEach(kind => {
+          const names = (SOUND_FILES[kind] || []).slice(0, 4); // только самые вероятные имена — без 32 лишних загрузок
+          names.forEach(name => {
+            try {
+              const a = new Audio();
+              a.preload = 'auto';
+              a.volume = 0.9;
+              let ok = false;
+              const ready = () => {
+                if (ok) return;
+                ok = true;
+                if (!foundAudio[kind]) {
+                  foundAudio[kind] = a;
+                  try { console.log('🍯 Звук «' + kind + '»: прогрет — ' + name); } catch (e) {}
+                }
+              };
+              ['canplay', 'canplaythrough', 'loadeddata'].forEach(ev => a.addEventListener(ev, ready));
+              a.addEventListener('error', () => { ok = true; }, { once: true }); // ошибка НЕ означает «найден»
+              a.src = name;
+              a.load();
+            } catch (e) {}
+          });
+        });
       }
       preloadMgAudio();
       let prevMgWinner = null;
@@ -3001,7 +3035,7 @@
         // v5: фича Гринча — житель попал в него: «Обхитрил и ушёл», подарок украден (Санту не касается)
         if (mg && mg.tricked && trickHandled !== mg.tricked.at) {
           trickHandled = mg.tricked.at;
-          playMgSound('grinch', 0);
+          playMgSound('grinch');
           const victim = mg.tricked.by;
           if (victim && players && players[victim] && players[victim].gift) {
             if (!preGifts) {
