@@ -1431,6 +1431,7 @@
   // Подсказка: навёл/тапнул — плашка с названием и описанием, тает через 3 секунды
   let achTipTm = null;
   function showAchTip(el) {
+    if (el && el.id === 'fireObj') return; // огонь из комнаты Сергея: жёлтая плашка сверху уже всё рассказывает — низ не нужен
     const a = ACH[el.dataset.ach]; if (!a) return;
     let tip = document.getElementById('achTip');
     if (!tip) { tip = document.createElement('div'); tip.id = 'achTip'; document.body.appendChild(tip); }
@@ -1464,6 +1465,7 @@
   }
   function takeFire() {
     const m = $('fireRoom'); if (m) m.classList.add('hidden');
+    const tip = document.getElementById('achTip'); if (tip) tip.classList.remove('show');
     if (!me) return;
     if (!achStore[me] || !achStore[me].fire) { achAward('fire'); achToast('fire'); }
   }
