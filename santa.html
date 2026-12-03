@@ -969,16 +969,21 @@
   @keyframes fireFlick { 0%, 100% { transform: scale(1) rotate(-3deg); } 25% { transform: scale(1.16) rotate(4deg); } 50% { transform: scale(.94); } 75% { transform: scale(1.1) rotate(-5deg); } }
   .mg-badge.ach-mic { animation: micShine 1.8s ease-in-out infinite; }
   @keyframes micShine { 0%, 100% { filter: drop-shadow(0 0 6px rgba(255,213,79,.95)) drop-shadow(0 0 2px rgba(255,255,180,.85)) brightness(1.08); } 50% { filter: drop-shadow(0 0 24px rgba(255,215,0,1)) drop-shadow(0 0 7px rgba(255,255,200,.95)) brightness(1.9); } }
-  /* ===== v41: ачивка Артюхи — Перун: молнии и картинка (perun.jpeg в корне рядом с santa.html) ===== */
-  .perun-ach { display: inline-flex; align-items: center; gap: 1px; margin-left: 8px; vertical-align: middle; }
-  .perun-ach .perun-img { width: 30px; height: 30px; object-fit: cover; border-radius: 50%; border: 2px solid #ffd54f; box-shadow: 0 0 10px rgba(255,213,79,.85); background: #1a1a1a; }
-  .perun-ach .perun-z { font-size: 1.45rem; line-height: 1; animation: perunFlash 1.15s ease-in-out infinite; filter: drop-shadow(0 0 6px rgba(255,238,88,.95)); }
-  .perun-ach .perun-z:nth-of-type(2) { animation-delay: .15s; }
-  .perun-ach .perun-z:nth-of-type(4) { animation-delay: .3s; }
-  .perun-ach .perun-z:nth-of-type(5) { animation-delay: .45s; }
+  /* ===== v42: ачивка Артюхи — Перун: одна картинка-очертание + две тонкие белые молнии ===== */
+  .perun-ach { display: inline-flex; align-items: center; gap: 2px; margin-left: 8px; vertical-align: middle; }
+  .perun-ach .perun-img { width: 30px; height: 30px; object-fit: contain; border: none; border-radius: 0; background: transparent; }
+  .perun-ach .perun-img.perun-outline { animation: perunGlow 2.2s ease-in-out infinite; }
+  .perun-ach .perun-img.perun-raw { border: 2px solid #ffd54f; border-radius: 50%; box-shadow: 0 0 10px rgba(255,213,79,.85); background: #1a1a1a; object-fit: cover; }
+  .perun-ach .perun-img.perun-missing { display: none; }
+  .perun-ach .perun-bolt { width: 13px; height: 21px; animation: perunFlash 1.25s ease-in-out infinite; }
+  .perun-ach .perun-bolt:last-child { animation-delay: .3s; }
   @keyframes perunFlash {
-    0%, 100% { opacity: .5; transform: scale(1); filter: drop-shadow(0 0 2px rgba(255,238,88,.4)); }
-    50%      { opacity: 1; transform: scale(1.2); filter: drop-shadow(0 0 12px rgba(255,241,118,1)); }
+    0%, 100% { opacity: .45; transform: scale(.96); filter: drop-shadow(0 0 2px rgba(255,255,255,.35)); }
+    50%      { opacity: 1; transform: scale(1.12); filter: drop-shadow(0 0 9px rgba(255,255,255,.95)); }
+  }
+  @keyframes perunGlow {
+    0%, 100% { filter: drop-shadow(0 0 2px rgba(255,255,255,.8)) drop-shadow(0 0 6px rgba(200,230,255,.45)); }
+    50%      { filter: drop-shadow(0 0 4px rgba(255,255,255,1)) drop-shadow(0 0 12px rgba(200,230,255,.85)); }
   }
   .ach-toast-gold { border-color: #ffd54f; box-shadow: 0 12px 34px rgba(255,213,79,.55), inset 0 0 0 1px rgba(255,213,79,.6); background: linear-gradient(160deg, rgba(74,50,8,.97), rgba(48,31,4,.97)); }
   .ach-toast { position: fixed; left: 50%; top: 16%; transform: translateX(-50%); z-index: 2147483000; display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 14px; background: linear-gradient(160deg, #ffe082, #ffb300); color: #4a0d0d; box-shadow: 0 10px 30px rgba(0,0,0,.55), inset 0 0 0 2px rgba(255,255,255,.4); animation: atPop .45s cubic-bezier(.2,1.4,.4,1) both; max-width: min(420px, 92vw); }
@@ -1231,7 +1236,7 @@
   const ADMIN_PASS  = 'admin';
 
   const DEFAULT_ICON = '🍯';
-  const APP_VERSION = 'сборка v41 · смех один раз на жеребьёвку + ачивка Артюхи (Перун)';
+  const APP_VERSION = 'сборка v42 · смех один раз на жеребьёвку + Перун: очертания и две тонкие молнии';
 
   // === Подарки с ёлки ===
   const GIFTS = [
@@ -2533,14 +2538,76 @@
   // v41: ачивка Артюхи — без названия, не попадает в плашку ачивок, всегда первая.
   // Стоит в карточке между онлайн-точкой и реакциями. Если perun.jpeg не найден —
   // картинка тихо скрывается, остаются сверкающие молнии.
+  // v42: бейдж Перуна — одна картинка (переведена в белые очертания на прозрачном
+  // фоне, стиль эмодзи) и две тонкие белые молнии (SVG, не эмодзи), без повторений.
+  const PERUN_BOLT = '<svg class="perun-bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 L6.5 13 L11 13 L9 22 L17.5 10 L12.5 10 Z" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/></svg>';
   function perunBadgeHtml(name) {
     if (name !== 'Артюха') return '';
-    const img = '<img class="perun-img" src="perun.jpeg" alt="" onerror="this.style.display=\'none\'">';
-    return '<span class="perun-ach">' +
-      '<span class="perun-z">⚡</span>' + img +
-      '<span class="perun-z">⚡</span>' + img +
-      '<span class="perun-z">⚡</span></span>';
+    const cls = perunOutlineUrl ? 'perun-outline' : 'perun-raw';
+    const src = perunOutlineUrl || 'perun.jpeg';
+    const img = '<img class="perun-img ' + cls + '" src="' + src + '" alt="" onerror="this.style.display=\'none\'">';
+    return '<span class="perun-ach">' + PERUN_BOLT + img + PERUN_BOLT + '</span>';
   }
+  // Превращаем perun.jpeg в белые очертания на прозрачном фоне: grayscale + фильтр
+  // Собеля, результат — PNG с прозрачностью. Если не выйдет — остаётся обычное фото.
+  let perunOutlineUrl = null;
+  function perunApplyOutline() {
+    if (!perunOutlineUrl) return;
+    document.querySelectorAll('img.perun-img').forEach(im => {
+      if (im.dataset.perunDone) return;
+      im.dataset.perunDone = '1';
+      im.src = perunOutlineUrl;
+      im.classList.remove('perun-raw');
+      im.classList.add('perun-outline');
+    });
+  }
+  function perunInitOutline() {
+    const im = new Image();
+    im.onload = function () {
+      try {
+        const maxSide = 110;
+        const k = Math.min(1, maxSide / Math.max(im.width || 1, im.height || 1));
+        const w = Math.max(4, Math.round((im.width || 64) * k));
+        const h = Math.max(4, Math.round((im.height || 64) * k));
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(im, 0, 0, w, h);
+        const d = ctx.getImageData(0, 0, w, h).data;
+        const g = new Float32Array(w * h);
+        for (let q = 0, p = 0; q < g.length; q++, p += 4) g[q] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+        const out = ctx.createImageData(w, h);
+        const o = out.data;
+        const thr = 16;
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const i = y * w + x;
+            const gx = -g[i - w - 1] - 2 * g[i - 1] - g[i + w - 1] + g[i - w + 1] + 2 * g[i + 1] + g[i + w + 1];
+            const gy = -g[i - w - 1] - 2 * g[i - w] - g[i + w + 1] + g[i + w - 1] + 2 * g[i + w] + g[i + w + 1];
+            const m = Math.sqrt(gx * gx + gy * gy);
+            if (m > thr) {
+              const p4 = i * 4;
+              o[p4] = 255; o[p4 + 1] = 255; o[p4 + 2] = 255;
+              o[p4 + 3] = Math.min(255, Math.round((m - thr) * 3));
+            }
+          }
+        }
+        ctx.putImageData(out, 0, 0);
+        perunOutlineUrl = c.toDataURL('image/png');
+        perunApplyOutline();
+      } catch (e) { /* канвас недоступен — остаётся исходное фото */ }
+    };
+    im.onerror = function () {
+      document.querySelectorAll('img.perun-img').forEach(x => x.classList.add('perun-missing'));
+    };
+    im.src = 'perun.jpeg';
+    if (document.body && window.MutationObserver) {
+      let tmr = null;
+      new MutationObserver(() => { if (tmr) return; tmr = setTimeout(() => { tmr = null; perunApplyOutline(); }, 80); })
+        .observe(document.body, { childList: true, subtree: true });
+    }
+  }
+  perunInitOutline();
   function mgTargetsList() {
     const regs = draw ? Object.keys(draw) : [];
     return regs.filter(n => n !== me).map(n =>
