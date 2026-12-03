@@ -1221,7 +1221,7 @@
   const ADMIN_PASS  = 'admin';
 
   const DEFAULT_ICON = '🍯';
-  const APP_VERSION = 'сборка v37 · звук как в рабочей версии';
+  const APP_VERSION = 'сборка v38 · звук вынесен из initFirebase';
 
   // === Подарки с ёлки ===
   const GIFTS = [
@@ -2838,6 +2838,140 @@
     alert('Новый PIN-код для «' + name + '»: ' + pin + '\n\nПередай его игроку лично — при следующем входе с нового устройства он введёт этот код.');
   }
 
+  // === Звуки: смех Гринча и голос Санты (v38 — движок на верхнем уровне, виден всем) ===
+  // Проверено на живом файле: звук играет, когда он создаётся ПРЯМО в момент сцены
+  // и сразу зовётся play(). Никакой стадии ожидания, которая может «подвиснуть».
+  // Кэш (foundAudio) нужен только для мгновенного повтора уже найденного файла,
+  // а очередь (pendingSounds) — на случай блокировки автоплея: заиграет на первом тапе.
+  const SOUND_FILES = {
+    grinch: ['гринч.mp3','Гринч.mp3','grinch.mp3','Grinch.mp3','гринч.wav','grinch.wav','гринч.m4a','grinch.m4a','audio/гринч.mp3','audio/Гринч.mp3','audio/grinch.mp3','audio/Grinch.mp3','audio/гринч.wav','audio/grinch.wav','audio/гринч.m4a','audio/grinch.m4a'],
+    santa:  ['санта.mp3','Санта.mp3','santa.mp3','Santa.mp3','санта.wav','santa.wav','санта.m4a','santa.m4a','audio/санта.mp3','audio/Санта.mp3','audio/santa.mp3','audio/Santa.mp3','audio/санта.wav','audio/santa.wav','audio/санта.m4a','audio/santa.m4a']
+  };
+  let mgCtx = null;
+  const pendingSounds = [];
+  const pendingFallback = [];
+  function getMgCtx() {
+    try {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      if (!mgCtx) mgCtx = new C();
+      if (mgCtx.state === 'suspended') { try { mgCtx.resume(); } catch (e) {} }
+      return mgCtx.state === 'running' ? mgCtx : null;
+    } catch (e) { return null; }
+  }
+  function playMgFallback(kind) {
+    try {
+      const ctx = getMgCtx();
+      if (!ctx) { if (pendingFallback.indexOf(kind) === -1) pendingFallback.push(kind); armAudioUnlock(); return; }
+      const t0 = ctx.currentTime;
+      let notes;
+      if (kind === 'grinch') {
+        notes = [[660,0,.14],[594,.16,.14],[494,.34,.16],[392,.52,.22],[330,.78,.3]];
+      } else {
+        notes = [[523,0,.16],[659,.17,.16],[784,.34,.16],[1047,.51,.26],[880,.8,.2],[1047,1.0,.4]];
+      }
+      notes.forEach(it => {
+        const f = it[0], st = it[1], d = it[2];
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = kind === 'grinch' ? 'sawtooth' : 'triangle';
+        o.frequency.setValueAtTime(f, t0 + st);
+        g.gain.setValueAtTime(0.0001, t0 + st);
+        g.gain.exponentialRampToValueAtTime(0.22, t0 + st + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + st + d);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t0 + st); o.stop(t0 + st + d + 0.05);
+      });
+    } catch (e) {}
+  }
+  // v32: разблокировка звука — браузер блокирует autoplay; queued звуки играют на первом тапе
+  function armAudioUnlock() {
+    ['pointerdown', 'touchstart', 'click'].forEach(ev =>
+      document.addEventListener(ev, function once() {
+        document.removeEventListener(ev, once);
+        try { if (mgCtx && mgCtx.state === 'suspended') mgCtx.resume(); } catch (e) {}
+        while (pendingSounds.length) { try { pendingSounds.shift().play(); } catch (e) {} }
+        const fbq = pendingFallback.splice(0);
+        fbq.forEach(k => playMgFallback(k));
+      }, { once: true }));
+  }
+  armAudioUnlock(); // взводим разблокировку сразу при загрузке страницы
+  const foundAudio = {}; // kind -> живой Audio, найденный хоть раз — повтор мгновенный
+  function isAlive(a) {
+    try { return a && a.networkState !== 3 && a.error === null; } catch (e) { return false; }
+  }
+  // Главный вход: как в рабочей версии — прямо в момент сцены создаём Audio и играем.
+  // Любой отказ (нет файла, браузер заблокировал, формат не тот) — пробуем следующее имя.
+  function playMgSound(kind) {
+    // 1) уже найденный живой файл — играет мгновенно
+    if (foundAudio[kind] && isAlive(foundAudio[kind])) {
+      const a = foundAudio[kind];
+      try { a.currentTime = 0; } catch (e) {}
+      const p = a.play();
+      if (p && p.catch) p.catch(err => {
+        if (err && err.name === 'NotAllowedError') { pendingSounds.push(a); armAudioUnlock(); }
+        else { delete foundAudio[kind]; playMgDirect(kind, 0); }
+      });
+      return;
+    }
+    playMgDirect(kind, 0);
+  }
+  // 2) прямой перебор имён — ровно как в рабочей версии
+  function playMgDirect(kind, i) {
+    const list = SOUND_FILES[kind] || [];
+    if (i >= list.length) {
+      try { console.warn('🍯 Звук «' + kind + '»: ни один из ' + list.length + ' файлов не найден — залей гринч.mp3 и санта.mp3 в корень. Играет запасная мелодия.'); } catch (e) {}
+      playMgFallback(kind);
+      return;
+    }
+    try {
+      const a = new Audio(list[i]);
+      a.volume = 0.9;
+      const p = a.play();
+      if (p && p.then) {
+        p.then(() => { foundAudio[kind] = a; }).catch(err => {
+          if (err && err.name === 'NotAllowedError') {
+            // автоплей заблокирован: имя живое? проверим через error; живое — в очередь на первый тап
+            a.addEventListener('error', () => {
+              const idx = pendingSounds.indexOf(a);
+              if (idx > -1) pendingSounds.splice(idx, 1);
+              playMgDirect(kind, i + 1);
+            }, { once: true });
+            pendingSounds.push(a);
+            armAudioUnlock();
+          } else playMgDirect(kind, i + 1); // нет файла / битый — следующее имя, как в рабочей версии
+        });
+      } else foundAudio[kind] = a;
+    } catch (e) { playMgDirect(kind, i + 1); }
+  }
+  // Тихий прогрев: файл, который уже нашёлся раньше, на сцене играет без задержки.
+  // Ошибку загрузки НЕ считаем «файл найден» — это была главная причина тишины в v36.
+  function preloadMgAudio() {
+    ['grinch', 'santa'].forEach(kind => {
+      const names = (SOUND_FILES[kind] || []).slice(0, 4); // только самые вероятные имена — без 32 лишних загрузок
+      names.forEach(name => {
+        try {
+          const a = new Audio();
+          a.preload = 'auto';
+          a.volume = 0.9;
+          let ok = false;
+          const ready = () => {
+            if (ok) return;
+            ok = true;
+            if (!foundAudio[kind]) {
+              foundAudio[kind] = a;
+              try { console.log('🍯 Звук «' + kind + '»: прогрет — ' + name); } catch (e) {}
+            }
+          };
+          ['canplay', 'canplaythrough', 'loadeddata'].forEach(ev => a.addEventListener(ev, ready));
+          a.addEventListener('error', () => { ok = true; }, { once: true }); // ошибка НЕ означает «найден»
+          a.src = name;
+          a.load();
+        } catch (e) {}
+      });
+    });
+  }
+  preloadMgAudio();
+
   (async function initFirebase() {
     try {
       const appMod = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');
@@ -2893,139 +3027,7 @@
         route();
       });
 
-      // === Звуки: смех Гринча и голос Санты (v37 — движок как в рабочей версии) ===
-      // Проверено на живом файле: звук играет, когда он создаётся ПРЯМО в момент сцены
-      // и сразу зовётся play(). Никакой стадии ожидания, которая может «подвиснуть».
-      // Кэш (foundAudio) нужен только для мгновенного повтора уже найденного файла,
-      // а очередь (pendingSounds) — на случай блокировки автоплея: заиграет на первом тапе.
-      const SOUND_FILES = {
-        grinch: ['гринч.mp3','Гринч.mp3','grinch.mp3','Grinch.mp3','гринч.wav','grinch.wav','гринч.m4a','grinch.m4a','audio/гринч.mp3','audio/Гринч.mp3','audio/grinch.mp3','audio/Grinch.mp3','audio/гринч.wav','audio/grinch.wav','audio/гринч.m4a','audio/grinch.m4a'],
-        santa:  ['санта.mp3','Санта.mp3','santa.mp3','Santa.mp3','санта.wav','santa.wav','санта.m4a','santa.m4a','audio/санта.mp3','audio/Санта.mp3','audio/santa.mp3','audio/Santa.mp3','audio/санта.wav','audio/santa.wav','audio/санта.m4a','audio/santa.m4a']
-      };
-      let mgCtx = null;
-      const pendingSounds = [];
-      const pendingFallback = [];
-      function getMgCtx() {
-        try {
-          const C = window.AudioContext || window.webkitAudioContext;
-          if (!C) return null;
-          if (!mgCtx) mgCtx = new C();
-          if (mgCtx.state === 'suspended') { try { mgCtx.resume(); } catch (e) {} }
-          return mgCtx.state === 'running' ? mgCtx : null;
-        } catch (e) { return null; }
-      }
-      function playMgFallback(kind) {
-        try {
-          const ctx = getMgCtx();
-          if (!ctx) { if (pendingFallback.indexOf(kind) === -1) pendingFallback.push(kind); armAudioUnlock(); return; }
-          const t0 = ctx.currentTime;
-          let notes;
-          if (kind === 'grinch') {
-            notes = [[660,0,.14],[594,.16,.14],[494,.34,.16],[392,.52,.22],[330,.78,.3]];
-          } else {
-            notes = [[523,0,.16],[659,.17,.16],[784,.34,.16],[1047,.51,.26],[880,.8,.2],[1047,1.0,.4]];
-          }
-          notes.forEach(it => {
-            const f = it[0], st = it[1], d = it[2];
-            const o = ctx.createOscillator(), g = ctx.createGain();
-            o.type = kind === 'grinch' ? 'sawtooth' : 'triangle';
-            o.frequency.setValueAtTime(f, t0 + st);
-            g.gain.setValueAtTime(0.0001, t0 + st);
-            g.gain.exponentialRampToValueAtTime(0.22, t0 + st + 0.03);
-            g.gain.exponentialRampToValueAtTime(0.0001, t0 + st + d);
-            o.connect(g); g.connect(ctx.destination);
-            o.start(t0 + st); o.stop(t0 + st + d + 0.05);
-          });
-        } catch (e) {}
-      }
-      // v32: разблокировка звука — браузер блокирует autoplay; queued звуки играют на первом тапе
-      function armAudioUnlock() {
-        ['pointerdown', 'touchstart', 'click'].forEach(ev =>
-          document.addEventListener(ev, function once() {
-            document.removeEventListener(ev, once);
-            try { if (mgCtx && mgCtx.state === 'suspended') mgCtx.resume(); } catch (e) {}
-            while (pendingSounds.length) { try { pendingSounds.shift().play(); } catch (e) {} }
-            const fbq = pendingFallback.splice(0);
-            fbq.forEach(k => playMgFallback(k));
-          }, { once: true }));
-      }
-      armAudioUnlock(); // взводим разблокировку сразу при загрузке страницы
-      const foundAudio = {}; // kind -> живой Audio, найденный хоть раз — повтор мгновенный
-      function isAlive(a) {
-        try { return a && a.networkState !== 3 && a.error === null; } catch (e) { return false; }
-      }
-      // Главный вход: как в рабочей версии — прямо в момент сцены создаём Audio и играем.
-      // Любой отказ (нет файла, браузер заблокировал, формат не тот) — пробуем следующее имя.
-      function playMgSound(kind) {
-        // 1) уже найденный живой файл — играет мгновенно
-        if (foundAudio[kind] && isAlive(foundAudio[kind])) {
-          const a = foundAudio[kind];
-          try { a.currentTime = 0; } catch (e) {}
-          const p = a.play();
-          if (p && p.catch) p.catch(err => {
-            if (err && err.name === 'NotAllowedError') { pendingSounds.push(a); armAudioUnlock(); }
-            else { delete foundAudio[kind]; playMgDirect(kind, 0); }
-          });
-          return;
-        }
-        playMgDirect(kind, 0);
-      }
-      // 2) прямой перебор имён — ровно как в рабочей версии
-      function playMgDirect(kind, i) {
-        const list = SOUND_FILES[kind] || [];
-        if (i >= list.length) {
-          try { console.warn('🍯 Звук «' + kind + '»: ни один из ' + list.length + ' файлов не найден — залей гринч.mp3 и санта.mp3 в корень. Играет запасная мелодия.'); } catch (e) {}
-          playMgFallback(kind);
-          return;
-        }
-        try {
-          const a = new Audio(list[i]);
-          a.volume = 0.9;
-          const p = a.play();
-          if (p && p.then) {
-            p.then(() => { foundAudio[kind] = a; }).catch(err => {
-              if (err && err.name === 'NotAllowedError') {
-                // автоплей заблокирован: имя живое? проверим через error; живое — в очередь на первый тап
-                a.addEventListener('error', () => {
-                  const idx = pendingSounds.indexOf(a);
-                  if (idx > -1) pendingSounds.splice(idx, 1);
-                  playMgDirect(kind, i + 1);
-                }, { once: true });
-                pendingSounds.push(a);
-                armAudioUnlock();
-              } else playMgDirect(kind, i + 1); // нет файла / битый — следующее имя, как в рабочей версии
-            });
-          } else foundAudio[kind] = a;
-        } catch (e) { playMgDirect(kind, i + 1); }
-      }
-      // Тихий прогрев: файл, который уже нашёлся раньше, на сцене играет без задержки.
-      // Ошибку загрузки НЕ считаем «файл найден» — это была главная причина тишины в v36.
-      function preloadMgAudio() {
-        ['grinch', 'santa'].forEach(kind => {
-          const names = (SOUND_FILES[kind] || []).slice(0, 4); // только самые вероятные имена — без 32 лишних загрузок
-          names.forEach(name => {
-            try {
-              const a = new Audio();
-              a.preload = 'auto';
-              a.volume = 0.9;
-              let ok = false;
-              const ready = () => {
-                if (ok) return;
-                ok = true;
-                if (!foundAudio[kind]) {
-                  foundAudio[kind] = a;
-                  try { console.log('🍯 Звук «' + kind + '»: прогрет — ' + name); } catch (e) {}
-                }
-              };
-              ['canplay', 'canplaythrough', 'loadeddata'].forEach(ev => a.addEventListener(ev, ready));
-              a.addEventListener('error', () => { ok = true; }, { once: true }); // ошибка НЕ означает «найден»
-              a.src = name;
-              a.load();
-            } catch (e) {}
-          });
-        });
-      }
-      preloadMgAudio();
+
       let prevMgWinner = null;
       let trickHandled = null;
       dbMod.onValue(fb.ref('santa/minigame'), snap => {
