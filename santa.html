@@ -293,8 +293,6 @@
   @media (min-width: 601px) {
     #santaMediaRow, #santaMobileRadio { display: none !important; }
   }
-
-  
   /* ===== Реакции: сердце и какашка на карточке ===== */
   .rx-zone { display: inline-flex; gap: 10px; margin-left: 8px; vertical-align: middle; }
   .rx {
@@ -972,8 +970,8 @@
   /* ===== v42: ачивка Артюхи — Перун: одна картинка-очертание + две тонкие белые молнии ===== */
   .perun-ach { display: inline-flex; align-items: center; gap: 2px; margin-left: 8px; vertical-align: middle; }
   .perun-ach .perun-img { width: 30px; height: 30px; object-fit: contain; border: none; border-radius: 0; background: transparent; }
-  .perun-ach .perun-img.perun-outline { animation: perunGlow 2.2s ease-in-out infinite; }
-  .perun-ach .perun-img.perun-raw { border: 2px solid #ffd54f; border-radius: 50%; box-shadow: 0 0 10px rgba(255,213,79,.85); background: #1a1a1a; object-fit: cover; }
+  .perun-ach .perun-img.perun-outline { filter: none; animation: none; }
+  .perun-ach .perun-img.perun-raw { border: none; border-radius: 0; box-shadow: none; background: transparent; object-fit: contain; filter: none; animation: none; }
   .perun-ach .perun-img.perun-missing { display: none; }
   .perun-ach .perun-bolt { width: 13px; height: 21px; animation: perunFlash 1.25s ease-in-out infinite; }
   .perun-ach .perun-bolt:last-child { animation-delay: .3s; }
@@ -981,10 +979,7 @@
     0%, 100% { opacity: .45; transform: scale(.96); filter: drop-shadow(0 0 2px rgba(255,255,255,.35)); }
     50%      { opacity: 1; transform: scale(1.12); filter: drop-shadow(0 0 9px rgba(255,255,255,.95)); }
   }
-  @keyframes perunGlow {
-    0%, 100% { filter: drop-shadow(0 0 2px rgba(255,255,255,.8)) drop-shadow(0 0 6px rgba(200,230,255,.45)); }
-    50%      { filter: drop-shadow(0 0 4px rgba(255,255,255,1)) drop-shadow(0 0 12px rgba(200,230,255,.85)); }
-  }
+  
   .ach-toast-gold { border-color: #ffd54f; box-shadow: 0 12px 34px rgba(255,213,79,.55), inset 0 0 0 1px rgba(255,213,79,.6); background: linear-gradient(160deg, rgba(74,50,8,.97), rgba(48,31,4,.97)); }
   .ach-toast { position: fixed; left: 50%; top: 16%; transform: translateX(-50%); z-index: 2147483000; display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 14px; background: linear-gradient(160deg, #ffe082, #ffb300); color: #4a0d0d; box-shadow: 0 10px 30px rgba(0,0,0,.55), inset 0 0 0 2px rgba(255,255,255,.4); animation: atPop .45s cubic-bezier(.2,1.4,.4,1) both; max-width: min(420px, 92vw); }
   .ach-toast .at-ic { font-size: 2.2rem; }
@@ -1236,7 +1231,7 @@
   const ADMIN_PASS  = 'admin';
 
   const DEFAULT_ICON = '🍯';
-  const APP_VERSION = 'сборка v42 · смех один раз на жеребьёвку + Перун: очертания и две тонкие молнии';
+  const APP_VERSION = 'сборка v43 · перун: свой цвет, прозрачный фон, без свечения';
 
   // === Подарки с ёлки ===
   const GIFTS = [
@@ -2437,8 +2432,6 @@
         </div>
       </div>`;
   }
-
-  
   // ======== РЕАКЦИИ: СЕРДЦЕ ИЛИ КАКАШКА ========
   // У каждого игрока один голос: либо сердце, либо какашка.
   // Клик по выбранному снимает голос («отжать лайк»), клик по другому — переключает.
@@ -2574,23 +2567,24 @@
         const ctx = c.getContext('2d');
         ctx.drawImage(im, 0, 0, w, h);
         const d = ctx.getImageData(0, 0, w, h).data;
-        const g = new Float32Array(w * h);
-        for (let q = 0, p = 0; q < g.length; q++, p += 4) g[q] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
         const out = ctx.createImageData(w, h);
         const o = out.data;
-        const thr = 16;
-        for (let y = 1; y < h - 1; y++) {
-          for (let x = 1; x < w - 1; x++) {
-            const i = y * w + x;
-            const gx = -g[i - w - 1] - 2 * g[i - 1] - g[i + w - 1] + g[i - w + 1] + 2 * g[i + 1] + g[i + w + 1];
-            const gy = -g[i - w - 1] - 2 * g[i - w] - g[i + w + 1] + g[i + w - 1] + 2 * g[i + w] + g[i + w + 1];
-            const m = Math.sqrt(gx * gx + gy * gy);
-            if (m > thr) {
-              const p4 = i * 4;
-              o[p4] = 255; o[p4 + 1] = 255; o[p4 + 2] = 255;
-              o[p4 + 3] = Math.min(255, Math.round((m - thr) * 3));
-            }
+        let br = 0, bg = 0, bb = 0, bn = 0;
+        const corners = [[0, 0], [w - 6, 0], [0, h - 6], [w - 6, h - 6]];
+        for (const [cx, cy] of corners) {
+          for (let yy = 0; yy < 6; yy++) for (let xx = 0; xx < 6; xx++) {
+            const px = (Math.min(Math.max(cy + yy, 0), h - 1) * w + Math.min(Math.max(cx + xx, 0), w - 1)) * 4;
+            br += d[px]; bg += d[px + 1]; bb += d[px + 2]; bn++;
           }
+        }
+        br /= bn; bg /= bn; bb /= bn;
+        const tol = 42, soft = 22;
+        for (let q = 0, p = 0; q < w * h; q++, p += 4) {
+          const dr = d[p] - br, dg = d[p + 1] - bg, db = d[p + 2] - bb;
+          const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+          if (dist < tol) { o[p + 3] = 0; }
+          else if (dist < tol + soft) { o[p + 3] = Math.round(255 * (1 - (dist - tol) / soft)); o[p] = d[p]; o[p + 1] = d[p + 1]; o[p + 2] = d[p + 2]; }
+          else { o[p] = d[p]; o[p + 1] = d[p + 1]; o[p + 2] = d[p + 2]; o[p + 3] = 255; }
         }
         ctx.putImageData(out, 0, 0);
         perunOutlineUrl = c.toDataURL('image/png');
@@ -3198,8 +3192,6 @@
       route();
     }
   })();
-
-  
   // ================== ЧАТ УЧАСТНИКОВ (Firebase, виден всем) ==================
   let chatLast = null;
 
