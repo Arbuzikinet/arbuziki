@@ -1003,8 +1003,7 @@
   body.finale-on #roleChoice [data-action="show-player-login"] { display: none !important; }
   #finaleView { text-align: center; }
   .fin-cup { font-size: 5.6rem; line-height: 1; margin: 4px 0 2px; filter: drop-shadow(0 6px 24px rgba(255,213,79,.55)); animation: finPop .7s cubic-bezier(.2,1.4,.4,1) both; }
-  .fin-cup .cup-num { font-size: 2rem; vertical-align: middle; margin-left: 6px; color: #ffd54f; }
-  .fin-photo { width: 190px; height: 190px; border-radius: 50%; object-fit: cover; border: 4px solid #ffd54f; box-shadow: 0 10px 40px rgba(255,213,79,.35); margin: 10px auto 4px; display: block; }
+    .fin-photo { width: 190px; height: 190px; border-radius: 50%; object-fit: cover; border: 4px solid #ffd54f; box-shadow: 0 10px 40px rgba(255,213,79,.35); margin: 10px auto 4px; display: block; }
   .fin-honey { font-size: 4.6rem; line-height: 1; margin: 10px auto 4px; display: block; }
   .fin-msg { font-size: 1.25rem; font-weight: 700; color: #ffd54f; margin: 8px 0 4px; }
   .fin-sub { font-size: 1.02rem; color: #b9f6ca; margin-bottom: 6px; }
@@ -1180,7 +1179,7 @@
   <section id="finaleView" class="hidden">
     <div class="panel">
       <h2>🏆 Финал</h2>
-      <div class="fin-cup">🏆<span class="cup-num">1</span></div>
+      <div class="fin-cup">🏆</div>
       <div id="finPhotoWrap"></div>
       <div id="finMsg" class="fin-msg">Победа!</div>
       <div id="finSub" class="fin-sub"></div>
@@ -1221,7 +1220,7 @@
   const ADMIN_PASS  = 'admin';
 
   const DEFAULT_ICON = '🍯';
-  const APP_VERSION = 'сборка v39 · звук вынесен из initFirebase';
+  const APP_VERSION = 'сборка v40 · один кубок на всех + персональный сброс ачивок';
 
   // === Подарки с ёлки ===
   const GIFTS = [
@@ -1499,6 +1498,15 @@
   function adminAchOff(name, off) {
     dbUpdate('santa/players/' + name, { achOff: off ? true : null });
     toast(off ? `🚫 Ачивки «${name}» отменены — корона и бриллиант скрыты.` : `↩ Ачивки «${name}» снова видны.`);
+  }
+  function adminAchReset(name) {
+    const cnt = Object.keys((achStore && achStore[name]) || {}).filter(k => ACH && ACH[k]).length;
+    if (!confirm(`Сбросить ачивки только ${name}? Сейчас собрано: ${cnt}. Их можно будет получить заново.`)) return;
+    if (!fb) return alertOffline();
+    fb.remove(fb.ref('santa/achievements/' + encodeURIComponent(name))).catch(err => alert('Ошибка Firebase: ' + err.message));
+    if (achStore) delete achStore[name];
+    refreshAchUI();
+    toast(`🧹 Ачивки «${name}» сброшены — можно собирать заново.`);
   }
   let finaleEpoch = 0;
   function finSub() { if (fb) { fb.onValue(fb.ref('santa/meta/finaleEpoch'), sn => { finaleEpoch = Number(sn.val()) || 0; }); } else setTimeout(finSub, 300); }
@@ -1917,7 +1925,7 @@
     // v37: несколько победителей — просто имена без фото и кубок вместо мёда
     wrap.innerHTML = one && names.length && av
       ? '<img class="fin-photo" src="' + esc(av) + '" alt="' + esc(winners[0]) + '" onerror="this.parentNode.innerHTML=\'🍯\'">'
-      : one ? '<span class="fin-honey">🍯</span>' : '<span class="fin-honey">🏆</span>';
+      : one ? '<span class="fin-honey">🍯</span>' : '';
   }
 
   function route() {
@@ -1981,6 +1989,7 @@
     else if (a === 'grinch-gift') grinchGift();
     else if (a === 'gift-pop') giftPop(t.dataset.name);
     else if (a === 'adm-ach-off') adminAchOff(t.dataset.name, t.dataset.off === '1');
+    else if (a === 'adm-ach-reset') adminAchReset(t.dataset.name);
     else if (a === 'easter-egg') openEaster();
     else if (a === 'easter-close') closeEaster();
   });
@@ -2635,6 +2644,7 @@
         <div class="box" style="border-color:#b71c1c">
           <h4>🔧 Админ: редактирование</h4>
           <button class="btn btn-red" data-action="adm-ach-off" data-name="${esc(name)}" data-off="${p.achOff ? '0' : '1'}">${p.achOff ? '↩ Вернуть ачивки' : '🚫 Отменить ачивки'}</button>
+          <button class="btn" data-action="adm-ach-reset" data-name="${esc(name)}" style="margin-top:6px">🧹 Сбросить ачивки</button>
           <label>Описание игрока</label>
           <textarea id="admDesc">${esc(p.desc || '')}</textarea>
           <div class="row" style="margin-top:10px">
@@ -2770,7 +2780,7 @@
       return `
         <div class="admrow">
           <div><b>${esc(n)}</b><br><span style="font-size:.8rem">${p.takenBy ? 'зарегистрирован' : 'не зарегистрирован'}</span></div>
-          <div style="display:flex;flex-direction:column;gap:6px"><button class="btn btn-red" style="padding:8px" data-action="adm-ach-off" data-name="${esc(n)}" data-off="${p.achOff ? '0' : '1'}">${p.achOff ? '↩ Вернуть ачивки' : '🚫 Отменить ачивки'}</button></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><button class="btn btn-red" style="padding:8px" data-action="adm-ach-off" data-name="${esc(n)}" data-off="${p.achOff ? '0' : '1'}">${p.achOff ? '↩ Вернуть ачивки' : '🚫 Отменить ачивки'}</button><button class="btn" style="padding:8px" data-action="adm-ach-reset" data-name="${esc(n)}">🧹 Сбросить ачивки</button></div>
           <div><input placeholder="Описание" data-desc="${esc(n)}" value="${esc(p.desc || '')}"></div>
           <div><span style="font-size:.8rem;opacity:.85">Подарок: <b>${p.gift ? esc(p.gift) : '—'}</b></span><br>
             <select data-giftsel="${esc(n)}" style="width:100%;max-width:220px;background:#5d1010;color:#fff;border:1px solid #ffb74d;border-radius:6px;padding:3px">
