@@ -950,10 +950,11 @@
   }
 
   /* ======== v26: ачивки ======== */
-  #honeyJar { position: absolute; left: 16px; top: 64px; z-index: 6; font-size: 2rem; line-height: 1; cursor: pointer; user-select: none; filter: drop-shadow(0 3px 6px rgba(0,0,0,.4)); animation: jarBob 2.6s ease-in-out infinite; }
-  #honeyJar:hover { filter: drop-shadow(0 0 10px rgba(255,193,7,.9)); }
-  @keyframes jarBob { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) translateY(-4px); } }
-  @media (max-width: 600px) { #honeyJar { left: 10px; top: 52px; font-size: 1.6rem; } }
+  #appTitle { cursor: pointer; user-select: none; transition: text-shadow .2s; }
+  #appTitle:hover { text-shadow: 0 0 18px rgba(255,193,7,.9); }
+  .fire-photo-wrap { position: relative; display: flex; align-items: center; justify-content: center; width: min(300px, 78vw); margin: 0 auto; border: 2px solid #d4a017; border-radius: 14px; overflow: hidden; background: rgba(0,0,0,.4); }
+  .fire-photo-wrap img { display: block; width: 100%; }
+  .fire-photo-wrap #fireObj { position: absolute; font-size: 3.6rem; }
   .mg-badge.ach-honey { animation: honeyWob 2.4s ease-in-out infinite; filter: drop-shadow(0 0 6px rgba(255,193,7,.8)); }
   @keyframes honeyWob { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
   .mg-badge.ach-alka { animation: alkaRock 2.2s ease-in-out infinite; }
@@ -998,10 +999,9 @@
   <div id="treeBox" class="tree-box" data-action="tree-gift" title="Нажми — ёлка выкинет подарок!">🎄<span class="ball" style="left:1px;top:9px;background:#ff4d4d"></span><span class="ball" style="right:2px;top:15px;background:#4caf50"></span><span class="ball" style="left:7px;top:19px;background:#2196f3"></span><span class="ball" style="right:6px;top:24px;background:#ffd54f"></span><span class="ball" style="left:4px;top:28px;background:#ff8a80"></span></div>
   <div id="grinchBox" class="hidden" data-action="grinch-gift" title="Нажми — Гринч насыплет всем какашек!">👺</div>
   <div id="grinchCloud"><span class="cl cl1"></span><span class="cl cl2"></span><span class="cl cl3"></span><span class="bolt">⚡</span></div>
-  <h1>🍯 Тайный Санта Деревни Медовой</h1>
+  <h1 id="appTitle" title="Тапни — ачивка «Мед из медовой»!">🍯 Тайный Санта Деревни Медовой</h1>
   <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
   <div id="santaVideoSlot"></div>
-  <div id="honeyJar" data-ach="honey" title="Банка с мёдом — тапни!">🍯</div>
   <div id="santaMediaRow" class="hidden">
     <button class="sa-play" type="button" aria-label="Включить радио">▶</button>
     <div id="santaVideoSlot"></div>
@@ -1382,16 +1382,15 @@
     if (!me) return;
     if (!achStore[me] || !achStore[me].fire) { achAward('fire'); achToast('fire'); }
   }
-  // Банка с мёдом на главной: тап — ачивка
-  const hj = $('honeyJar');
-  if (hj) hj.addEventListener('click', () => {
-    if (!me) { toast('Сначала войди в игру 🍯'); return; }
-    if (achStore[me] && achStore[me].honey) { showAchTip(hj); return; }
-    achAward('honey'); achToast('honey');
-  });
-  // Клики: подсказки по бейджам, вопрос Алтухи (имя/фото), пожарная часть Сергея (имя/фото), ответы, закрытие
+  // Клики: подсказки по бейджам, тап по заголовку (ачивка мёда), вопрос Алтухи (имя/фото), пожарная часть Сергея (имя/фото), ответы, закрытие
   document.addEventListener('click', e => {
     if (!e.target || !e.target.closest) return;
+    const titleTap = e.target.closest('#appTitle');
+    if (titleTap) {
+      if (!me) { toast('Сначала войди в игру 🍯'); return; }
+      if (achStore[me] && achStore[me].honey) { showAchTip(titleTap); return; }
+      achAward('honey'); achToast('honey');
+    }
     const badge = e.target.closest('.mg-badge[data-ach]');
     if (badge) { showAchTip(badge); return; }
     if (e.target.closest('#fireObj')) { takeFire(); return; }
@@ -1427,7 +1426,8 @@
     toast(off ? `🚫 Ачивки «${name}» отменены — корона и бриллиант скрыты.` : `↩ Ачивки «${name}» снова видны.`);
   }
   let finaleEpoch = 0;
-  (function finSub() { if (fb) { fb.onValue(fb.ref('santa/meta/finaleEpoch'), sn => { finaleEpoch = Number(sn.val()) || 0; }); } else setTimeout(finSub, 300); })();
+  function finSub() { if (fb) { fb.onValue(fb.ref('santa/meta/finaleEpoch'), sn => { finaleEpoch = Number(sn.val()) || 0; }); } else setTimeout(finSub, 300); }
+  setTimeout(finSub, 0);
   function sceneSeen(k) { try { const v = localStorage.getItem('santaScene:' + k); return v !== null && Number(v) >= finaleEpoch; } catch (e) { return false; } }
   function markScene(k) { try { localStorage.setItem('santaScene:' + k, String(finaleEpoch)); } catch (e) {} }
   function desktopInCard() { return document.body.classList.contains('in-card') && window.innerWidth > 600; }
@@ -3100,7 +3100,7 @@
   <div class="abox">
     <h3>🚒 Пожарная часть Сергея</h3>
     <p>Пока пожарный спит, потуши за него огонь.</p>
-    <div id="fireObj" data-ach="fire">🔥</div>
+    <div class="fire-photo-wrap"><img src="room_sergey.jpg" alt="Пожарная часть Сергея" onerror="this.style.display='none'"><div id="fireObj" data-ach="fire">🔥</div></div>
   </div>
 </div>
 
