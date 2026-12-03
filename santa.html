@@ -968,7 +968,8 @@
   .mg-badge.ach-fire { animation: fireFlick 1.1s ease-in-out infinite; filter: drop-shadow(0 0 8px rgba(255,87,34,.95)); }
   @keyframes fireFlick { 0%, 100% { transform: scale(1) rotate(-3deg); } 25% { transform: scale(1.16) rotate(4deg); } 50% { transform: scale(.94); } 75% { transform: scale(1.1) rotate(-5deg); } }
   .mg-badge.ach-mic { animation: micShine 1.8s ease-in-out infinite; }
-  @keyframes micShine { 0%, 100% { filter: drop-shadow(0 0 4px rgba(255,213,79,.8)) brightness(1); } 50% { filter: drop-shadow(0 0 14px rgba(255,213,79,1)) brightness(1.5); } }
+  @keyframes micShine { 0%, 100% { filter: drop-shadow(0 0 6px rgba(255,213,79,.95)) drop-shadow(0 0 2px rgba(255,255,180,.85)) brightness(1.08); } 50% { filter: drop-shadow(0 0 24px rgba(255,215,0,1)) drop-shadow(0 0 7px rgba(255,255,200,.95)) brightness(1.9); } }
+  .ach-toast-gold { border-color: #ffd54f; box-shadow: 0 12px 34px rgba(255,213,79,.55), inset 0 0 0 1px rgba(255,213,79,.6); background: linear-gradient(160deg, rgba(74,50,8,.97), rgba(48,31,4,.97)); }
   .ach-toast { position: fixed; left: 50%; top: 16%; transform: translateX(-50%); z-index: 2147483000; display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 14px; background: linear-gradient(160deg, #ffe082, #ffb300); color: #4a0d0d; box-shadow: 0 10px 30px rgba(0,0,0,.55), inset 0 0 0 2px rgba(255,255,255,.4); animation: atPop .45s cubic-bezier(.2,1.4,.4,1) both; max-width: min(420px, 92vw); }
   .ach-toast .at-ic { font-size: 2.2rem; }
   .ach-toast .at-tx b { display: block; font-size: 1.05rem; }
@@ -1100,7 +1101,14 @@
         <button class="btn btn-ghost" data-action="logout">Выйти</button>
       </div>
       <button class="btn btn-red btn-big" id="drawBtn">🎁 Запустить жеребьёвку</button>
-      <button class="btn btn-ghost btn-big" id="achResetBtn" style="margin-top:8px">🏆 Сбросить ачивки игроков</button>
+      <div class="draw-reset-row" style="margin-top:8px">
+        <label class="dr-switch">
+          <input type="checkbox" id="achResetArm">
+          <span class="dr-slider"></span>
+          <span class="dr-label">Разблокировать сброс</span>
+        </label>
+        <button class="btn btn-ghost btn-big" id="achResetBtn" disabled>🏆 Сбросить ачивки игроков</button>
+      </div>
       <div class="hint" id="drawHint">Загрузка…</div>
       <div id="assignmentsBox" class="box hidden"><h4>Текущие пары</h4><div id="pairsList"></div></div>
       <div id="mgAdminBox" class="box hidden"><h4>🎭 Мини-игра: роли и статусы</h4><div id="mgAdminInfo"></div></div>
@@ -1155,7 +1163,7 @@
   const ADMIN_PASS  = 'admin';
 
   const DEFAULT_ICON = '🍯';
-  const APP_VERSION = 'v18 · персональная-подгонка+';
+  const APP_VERSION = 'v32 · золото-и-защита';
 
   // === Подарки с ёлки ===
   const GIFTS = [
@@ -1305,7 +1313,7 @@
     alka:    { icon: '🍾', name: 'Алкашка',          desc: 'Алкаш года' },
     skoraya: { icon: '🚑', name: 'Скорая',           desc: 'За вклад в медицину' },
     fire:    { icon: '🔥', name: 'Огонёк',           desc: 'За тушение пожара' },
-    mic:     { icon: '🎤', name: 'Золотой Микрофон', desc: 'Мастер церемонии' }
+    mic:     { icon: '🎤', name: 'Микрофон Сергея', desc: 'Золотой микрофон — мастер церемонии' }
   };
   const ACH_CLS = { honey: 'ach-honey', alka: 'ach-alka', skoraya: 'ach-skoraya', fire: 'ach-fire', mic: 'ach-mic', diamond: 'mg-diamond', crown: 'mg-crown' };
   let achStore = {};
@@ -1329,7 +1337,7 @@
     const a = ACH[id]; if (!a) return;
     document.querySelectorAll('.ach-toast').forEach(t => t.remove());
     const t = document.createElement('div');
-    t.className = 'ach-toast';
+    t.className = 'ach-toast' + (id === 'mic' ? ' ach-toast-gold' : ''); // v32: микрофон — золото
     t.innerHTML = '<span class="at-ic">' + a.icon + '</span><span class="at-tx"><b>' + a.name + '</b><span class="at-desc">' + a.desc + (already ? '<br><span style="color:#ffe08a">✓ уже есть в твоей карточке</span>' : '') + '</span></span>';
     document.body.appendChild(t);
     setTimeout(() => { t.classList.add('bye'); setTimeout(() => t.remove(), 450); }, 3000);
@@ -1366,8 +1374,8 @@
   function openAlkaQuiz() {
     if (!me) { toast('Сначала войди в игру'); return; }
     const st = achStore[me] || {};
-    if (st.alka) { achToast('alka'); return; }
-    if (st._alkaAsked) { toast('Ты уже отвечал на вопрос Алтухи — переответить нельзя'); return; }
+    if (st.alka) return; // v32: ачивка выбита — молча, без повторной плашки
+    if (st._alkaAsked) { toast('Ты уже отвечал на вопрос Алтуха — переответить нельзя'); return; }
     const m = $('alkaModal'); if (m) m.classList.remove('hidden');
   }
   function answerAlka(n) {
@@ -1375,7 +1383,7 @@
     if (!me) return;
     dbUpdate('santa/achievements/' + encodeURIComponent(me) + '/_alkaAsked', { v: Date.now() });
     if (n === 2) { achAward('alka'); achToast('alka'); }
-    else toast('Алтуха хмыкнул: «Не-а!» Второй попытки не будет');
+    else toast('Алтух хмыкнул: «Не-а!» Второй попытки не будет');
   }
   function openFireRoom() {
     if (!me) { toast('Сначала войди в игру'); return; }
@@ -1387,7 +1395,7 @@
     if (!me) return;
     if (!achStore[me] || !achStore[me].fire) { achAward('fire'); achToast('fire'); }
   }
-  // Клики: подсказки по бейджам, тап по заголовку (ачивка мёда), вопрос Алтухи (имя/фото), пожарная часть Сергея (имя/фото), ответы, закрытие
+  // Клики: подсказки по бейджам, тап по заголовку (ачивка мёда), вопрос Алтуха (имя/фото), пожарная часть Сергея (имя/фото), ответы, закрытие
   document.addEventListener('click', e => {
     if (!e.target || !e.target.closest) return;
     const titleTap = e.target.closest('#appTitle');
@@ -1406,7 +1414,7 @@
     if (bc) {
       const nm = bc.dataset.pname;
       const onNamePhoto = e.target.closest('.hd-l') || e.target.closest('.photo') || e.target.closest('.no-photo');
-      if (onNamePhoto && /^(алтух|артюх)/i.test(nm || '')) openAlkaQuiz();
+      if (onNamePhoto && /^алтух/i.test(nm || '')) openAlkaQuiz();
       else if (onNamePhoto && nm === 'Сергей') openFireRoom();
     }
   });
@@ -1446,10 +1454,12 @@
     if (mg && mg.winner === 'catch' && mg.wonAt && !sceneSeen('catch' + mg.wonAt)) {
       markScene('catch' + mg.wonAt);
       epicScene('catch');
+      playMgSound('santa', 0);
     }
     if (mg && mg.winner === 'grinch' && mg.wonAt && !sceneSeen('grinchwin' + mg.wonAt)) {
       markScene('grinchwin' + mg.wonAt);
       epicScene('grinchwin');
+      playMgSound('grinch', 0);
     }
   }
   function epicScene(kind) {
@@ -2431,8 +2441,13 @@
     const av = $('appVersion'); if (av) av.textContent = APP_VERSION;
     if (!mg) {
       if (draw) {
+        // v32: авто-миграция — старая жеребьёвка без ролей разыгрывается сама
+        if (!window.__mgMigrated) {
+          window.__mgMigrated = true;
+          try { startMinigame(draw); } catch (e) {}
+        }
         box.classList.remove('hidden');
-        info.innerHTML = '<div class="mg-steal-banner">ℹ️ Жеребьёвка проведена, но роли ещё не разыграны (её делала старая версия сайта). Отмени её тумблером ниже и запусти заново — появятся Санта, Гринч и статусы.</div>';
+        info.innerHTML = '<div class="mg-steal-banner">✨ Разыгрываем роли Санты и Гринча по текущей жеребьёвке…</div>';
       } else {
         box.classList.add('hidden');
       }
@@ -2767,6 +2782,15 @@
         grinch: ['гринч.mp3','Гринч.mp3','grinch.mp3','Grinch.mp3','гринч.wav','grinch.wav','гринч.m4a','grinch.m4a'],
         santa:  ['санта.mp3','Санта.mp3','santa.mp3','Santa.mp3','санта.wav','santa.wav','санта.m4a','santa.m4a']
       };
+      // v32: разблокировка звука — браузер блокирует autoplay; queued звуки играют на первом тапе
+      const pendingSounds = [];
+      function armAudioUnlock() {
+        ['pointerdown', 'touchstart', 'click'].forEach(ev =>
+          document.addEventListener(ev, function once() {
+            document.removeEventListener(ev, once);
+            while (pendingSounds.length) { try { pendingSounds.shift().play(); } catch (e) {} }
+          }, { once: true }));
+      }
       function playMgSound(kind, i) {
         const list = SOUND_FILES[kind] || [];
         if (i >= list.length) return;
@@ -2774,7 +2798,10 @@
           const a = new Audio(list[i]);
           a.volume = 0.9;
           const p = a.play();
-          if (p && p.catch) p.catch(() => playMgSound(kind, i + 1));
+          if (p && p.catch) p.catch(err => {
+            if (err && err.name === 'NotAllowedError') { pendingSounds.push(a); armAudioUnlock(); }
+            else playMgSound(kind, i + 1);
+          });
         } catch (e) { playMgSound(kind, i + 1); }
       }
       let prevMgWinner = null;
@@ -2799,10 +2826,7 @@
             toast('👺 Гринч: «Обхитрил и ушёл!» — подарок украден у ' + victim + ' 💩');
           }
         }
-        if (mg && mg.winner && !prevMgWinner) {
-          // победа только что определилась — играем звук всем: 'catch' — голос Санты, 'grinch' — смех Гринча
-          playMgSound(mg.winner === 'catch' ? 'santa' : 'grinch', 0);
-        }
+        // v32: звуки победы играет checkMgScenes — слышат и опоздавшие, без дублей
         prevMgWinner = (mg && mg.winner) ? mg.winner : null;
         if (mg && !mg.winner && !mgAnnounced) {
           mgAnnounced = true;
@@ -3083,14 +3107,20 @@
   route();
   // v30: сброс ачивок (админ) + диагностика в консоли
   try {
-    const rb = $('achResetBtn');
-    if (rb) rb.addEventListener('click', () => {
-      if (!confirm('Сбросить все ачивки всех игроков? Их можно будет получить заново.')) return;
-      if (!fb) return alertOffline();
-      fb.remove(fb.ref('santa/achievements')).catch(err => alert('Ошибка Firebase: ' + err.message));
-      achStore = {};
-      alert('Ачивки сброшены ✅ Теперь каждую можно получить заново.');
-    });
+    const rb = $('achResetBtn'), rarm = $('achResetArm');
+    if (rb && rarm) {
+      rb.disabled = !rarm.checked;
+      rarm.addEventListener('change', () => { rb.disabled = !rarm.checked; });
+      rb.addEventListener('click', () => {
+        if (rb.disabled || !rarm.checked) return;
+        if (!confirm('Сбросить все ачивки всех игроков? Их можно будет получить заново.')) return;
+        if (!fb) return alertOffline();
+        fb.remove(fb.ref('santa/achievements')).catch(err => alert('Ошибка Firebase: ' + err.message));
+        achStore = {};
+        rarm.checked = false; rb.disabled = true; // тумблер снова заперт
+        alert('Ачивки сброшены ✅ Теперь каждую можно получить заново.');
+      });
+    }
     setTimeout(() => { try { console.log('🍯 v30 диагностика: вошёл=' + (me || '—') + ' · база=' + (fb ? 'OK' : 'НЕТ') + ' · игроков=' + Object.keys(players || {}).length + ' · ачивок в базе=' + Object.keys(achStore || {}).length); } catch (_) {} }, 2500);
   } catch (_) {}
 </script>
@@ -3103,10 +3133,10 @@
     <video id="easterVideo" src="santa.mp4" controls playsinline loop preload="metadata"></video>
   </div>
 
-<!-- ======== ВОПРОС ОТ АЛТУХИ ======== -->
+<!-- ======== ВОПРОС ОТ АЛТУХА ======== -->
 <div id="alkaModal" class="hidden">
   <div class="abox">
-    <h3>🍾 Вопрос от Алтухи</h3>
+    <h3>🍾 Вопрос от Алтуха</h3>
     <p>Откуда берутся пузырьки в шампанском?</p>
     <button class="q-btn" data-ans="1">Пузырьки появляются из-за работы дрожжей</button>
     <button class="q-btn" data-ans="2">В тёмном помещении включают яркий свет, и от страха бактерии начинают пукать</button>
