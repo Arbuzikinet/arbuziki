@@ -1221,7 +1221,7 @@
   const ADMIN_PASS  = 'admin';
 
   const DEFAULT_ICON = '🍯';
-  const APP_VERSION = 'сборка v38 · звук вынесен из initFirebase';
+  const APP_VERSION = 'сборка v39 · звук вынесен из initFirebase';
 
   // === Подарки с ёлки ===
   const GIFTS = [
@@ -1740,6 +1740,7 @@
   let draw = null;
   let reactions = {};
   let mg = null;
+  let mgLoaded = false; // v39: база реально ответила по мини-игре (даже если там пусто)
   let preGifts = null;   // снимок подарков до какашек Гринча (для отката)
   let mgAnnounced = false; // объявление о краже ёлки — один раз на игру
   let excl = '';   // правила исключений жеребьёвки (текст с сервера)
@@ -2557,15 +2558,13 @@
     if (!box || !info) return;
     const av = $('appVersion'); if (av) av.textContent = APP_VERSION;
     if (!mg) {
-      if (draw) {
+      box.classList.add('hidden');
+      // v39: пока база не ответила по мини-игре, ничего не мигрируем — иначе при загрузке
+      // страницы mg выглядит пустым только потому, что снимок ещё не пришёл
+      if (mgLoaded && draw && !window.__mgMigrated) {
         // v32: авто-миграция — старая жеребьёвка без ролей разыгрывается сама
-        if (!window.__mgMigrated) {
-          window.__mgMigrated = true;
-          try { startMinigame(draw); } catch (e) {}
-        }
-        box.classList.add('hidden'); // v35: роли разыгрываются мгновенно в startMinigame — плашки больше нет
-      } else {
-        box.classList.add('hidden');
+        window.__mgMigrated = true;
+        try { startMinigame(draw); } catch (e) {}
       }
       return;
     }
@@ -3032,6 +3031,7 @@
       let trickHandled = null;
       dbMod.onValue(fb.ref('santa/minigame'), snap => {
         mg = snap.val();
+        mgLoaded = true; // v39: данные по мини-игре пришли — миграция отныне безопасна
         // v5: эпичные сцены — каждый видит один раз за сессию (включая опоздавших)
         checkMgScenes();
         // v5: фича Гринча — житель попал в него: «Обхитрил и ушёл», подарок украден (Санту не касается)
