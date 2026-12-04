@@ -1837,7 +1837,7 @@
   const registeredNames = () => Object.keys(players).filter(n => players[n] && players[n].takenBy);
 
   // мою карточку ищем по идентификатору устройства
-  const myCard = () => Object.keys(players).find(n => players[n] && players[n].ownerId === deviceId) || null;
+  const myCard = () => Object.keys(players).find(n => players[n] && (players[n].ownerId === deviceId || (players[n].owners && players[n].owners[deviceId]))) || null;
 
   // Слой фото: если есть файл из playerAvatars или URL от админа — фото на весь фон карточки.
   // Если фото нет — мёд 🍯. Если файл по пути не нашёлся (404) — фото-слой убирается,
@@ -2124,6 +2124,7 @@
       if (pinHash(pinInput) !== p.pinHash)
         return alert('Неверный PIN-код! Он выдаётся один раз при регистрации персонажа.');
       const owners = Object.assign({}, p.owners || {}); owners[deviceId] = true;
+      p.owners = owners;
       dbUpdate('santa/players/' + name, { owners: owners });
       me = name; saveMe(name); enterWithHint(route);
       return;
