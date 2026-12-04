@@ -1821,12 +1821,22 @@
   }
   function santaHtml(inlineStyle) {
     const st = inlineStyle ? `style="${inlineStyle}"` : '';
+    // iPhone/iPad — всегда WebP, даже если Safari умеет играть WebM
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIOS) {
+      return `<img src="santa.webp" alt="Санта" class="santa-webp"
+        onerror="this.outerHTML='${SANTA_EMOJI}'" ${st}>`;
+    }
     const probe = document.createElement('video');
     const canWebm = probe.canPlayType('video/webm; codecs="vp8, vorbis"');
     if (canWebm) {
       return `<video src="${esc(SANTA_VIDEO)}" autoplay loop muted playsinline
         onerror="this.outerHTML='${SANTA_EMOJI}'" ${st}></video>`;
     }
+    return `<img src="santa.webp" alt="Санта" class="santa-webp"
+      onerror="this.outerHTML='${SANTA_EMOJI}'" ${st}>`;
+  }
     return `<img src="santa.webp" alt="Санта" class="santa-webp"
       onerror="this.outerHTML='${SANTA_EMOJI}'" ${st}>`;
   }
