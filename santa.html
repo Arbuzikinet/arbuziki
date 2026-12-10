@@ -108,7 +108,7 @@
     line-height: 1;
     pointer-events: auto;
     cursor: pointer;
-    filter: drop-shadow(0 0 10px rgba(76,175,80,.9));
+    filter: drop-shadow(0 0 22px rgba(76,175,80,1)) brightness(1.12);
     animation: grinchPop .7s cubic-bezier(.2,1.4,.4,1) both;
   }
   #grinchBox:hover { filter: drop-shadow(0 0 16px rgba(76,175,80,1)); }
@@ -118,6 +118,8 @@
     60%  { transform: scale(1.25) rotate(8deg); opacity: 1; }
     100% { transform: scale(1) rotate(0); opacity: 1; }
   }
+
+  /* Эпичное появление Гринча: грозовая туча с молнией на месте ёлки */
   #grinchCloud { position: absolute; left: -14px; top: -34px; z-index: 6; width: 96px; height: 64px; pointer-events: none; opacity: 0; }
   #grinchCloud .cl { position: absolute; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #9e9e9e 0%, #616161 45%, #37474f 100%); box-shadow: inset 0 -6px 12px rgba(0,0,0,.35); }
   #grinchCloud .cl1 { left: 0; bottom: 8%; width: 48%; height: 53%; }
@@ -129,8 +131,7 @@
   @keyframes cloudGather {
     0% { opacity: 0; transform: scale(.2) translateY(30px); filter: blur(2px); }
     25% { opacity: .9; transform: scale(1.05) translateY(0); }
-    35% { transform: scale(1) translateY(-3px); }
-    45% { transform: scale(1.04) translateY(2px); }
+    35% { transform: scale(1) translateY(-3px); } 45% { transform: scale(1.04) translateY(2px); }
     55% { transform: scale(.98) translateY(-2px); }
     65% { opacity: 1; transform: scale(1.15); filter: brightness(1.6) blur(0); }
     75% { transform: scale(1.3); filter: brightness(2.2); }
@@ -143,7 +144,7 @@
     0% { transform: translateY(-70px) scale(.3) rotate(-30deg); opacity: 0; filter: drop-shadow(0 0 30px rgba(76,175,80,1)); }
     45% { transform: translateY(0) scale(1.35) rotate(10deg); opacity: 1; }
     65% { transform: translateY(-8px) scale(1.05) rotate(-6deg); }
-    100% { transform: translateY(0) scale(1) rotate(0); opacity: 1; }
+    100% { transform: translateY(0) scale(1) rotate(0); }
   }
   #grinchBox.no-anim { animation: none; }
   @media (max-width: 600px) { #grinchCloud { left: -6px; top: -22px; width: 72px; height: 48px; } }
@@ -292,8 +293,6 @@
   @media (min-width: 601px) {
     #santaMediaRow, #santaMobileRadio { display: none !important; }
   }
-
-  
   /* ===== Реакции: сердце и какашка на карточке ===== */
   .rx-zone { display: inline-flex; gap: 10px; margin-left: 8px; vertical-align: middle; }
   .rx {
@@ -303,11 +302,14 @@
     filter: grayscale(.85) opacity(.55);
     transition: filter .18s, transform .18s;
   }
-  .rx:hover { filter: grayscale(.2) opacity(.9); transform: scale(1.08); }
-  .rx:active { transform: scale(1.28); filter: grayscale(0) opacity(1); }
+  .rx:hover { transform: scale(1.08); filter: grayscale(.4) opacity(.8); }
+  .rx:active { transform: scale(1.28); }
+  /* есть хоть один голос (или свой) — реакция оживает */
+  .rx.rx-live, .rx.rx-on { filter: none; }
+  .rx.rx-live:hover, .rx.rx-on:hover { filter: drop-shadow(0 0 6px currentColor); }
   .rx.rx-on { transform: scale(1.12); filter: drop-shadow(0 0 5px currentColor); }
   .rx.rx-on:hover { filter: drop-shadow(0 0 8px currentColor); transform: scale(1.18); }
-  .rx .rx-n { font-size: .95rem; font-weight: bold; color: #4a0d0d; }
+  .rx .rx-n { font-size: .95rem; font-weight: bold; color: #4a0d0d; background: #fff; border-radius: 8px; padding: 0 5px; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
   .rx.heart-on { animation: rxBeat 1.1s ease-in-out infinite, rxGlowH 1.1s ease-in-out infinite; }
   .rx.poop-on  { animation: rxWink 1.7s ease-in-out infinite, rxGlowP 1.7s ease-in-out infinite; }
   @keyframes rxBeat {
@@ -379,12 +381,6 @@
   /* Клик по фото открывает карточку */
   .card .photo, .card .no-photo { cursor: pointer; }
 
-  /* ===== Компьютерная карточка: шапка (с Сантой и Радио) скрыта целиком — сверху сразу «Назад» ===== */
-  @media (min-width: 601px) {
-    body.in-card header { display: none; }
-    body.in-card #cardView { padding-top: 6px; }
-    body.in-card .bigcard { margin-top: 0; }
-  }
   /* ===== Мобильная карточка: шапка и Санта скрыты, карточка по центру ===== */
   @media (max-width: 600px) {
     body.in-card header h1,
@@ -392,22 +388,21 @@
     body.in-card #santaVideoSlot { display: none; }
     body.in-card #cardView { padding-top: 6px; }
     body.in-card .bigcard { margin: 10px auto 0; }
-    /* чуть шире полезная область строки имени: компактнее имя и кнопки реакций */
-    .bigcard h2 { font-size: 1.22rem; }
-    .rx { font-size: 1.35rem; padding: 2px; }
-    .rx .rx-n { font-size: .85rem; }
-    .rx.rx-mine { font-size: 1.5rem; }
+    /* v13: строка имени на телефоне — компактно и в одну строку */
+    .bigcard h2 { font-size: 1.02rem; margin-bottom: 8px; }
+    .bigcard .cbody h2 .hd-l { padding: 6px 10px; }
+    .rx { font-size: 1.2rem; padding: 2px; }
+    .rx .rx-n { font-size: .8rem; }
+    .rx.rx-mine { font-size: 1.35rem; }
   }
 
   /* Панель подарка с ёлки внизу карточки */
-    .bigcard .cbody { display: flex; flex-direction: column; }
-  .gp-spacer { flex: 1 1 auto; min-height: 14px; }
-  .bigcard.gift-keep .gp-spacer { display: none; }
   .gift-panel {
     margin-top: 14px;
     padding: 12px 14px;
-    background: rgba(0,0,0,.22);
-    border: 1px solid rgba(255,213,79,.35);
+    background: rgba(20,12,6,.22);
+    border: 1px solid rgba(255,213,79,.55);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), 0 0 18px rgba(212,160,23,.18);
     border-radius: 14px;
     text-align: center;
   }
@@ -566,6 +561,10 @@
   .card h3 { font-size: 1.05rem; margin-bottom: 6px; }
   .card h3 a { color: var(--red); text-decoration: none; }
   .card h3 a:hover { text-decoration: underline; }
+  .card h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  /* v18: имя плитки не вылезает за рамку — одна строка, при нехватке места шрифт уменьшает fitTiles() */
+  .card h3 a { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .card h3 .rx-zone { margin-left: auto; }
   .card .desc { font-size: .85rem; color: #6d4c41; flex: 1; }
   .gift-badge {
     display: inline-flex;
@@ -573,9 +572,9 @@
     gap: 6px;
     margin-top: 8px;
     padding: 3px 10px;
-    border: 1px solid rgba(255,213,79,.45);
+    border: 1px solid rgba(255,82,82,.55);
     border-radius: 999px;
-    background: rgba(255,213,79,.12);
+    background: rgba(255,82,82,.14);
     font-size: .8rem;
     color: var(--gold);
     white-space: nowrap;
@@ -595,42 +594,56 @@
   .card.has-photo .cbody .taken { color: #a5d6a7; }
 
   /* Большая карточка: тот же принцип */
+  /* v9: игровая рамка — тёмный градиент с двойной золотой окантовкой и свечением */
   .bigcard {
     position: relative;
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
-    background: linear-gradient(160deg, #fff, #ffe9e0);
-    border-radius: 18px;
-    box-shadow: 0 6px 24px rgba(0,0,0,.4);
+    justify-content: flex-start;
+    background: linear-gradient(165deg,#3a2214,#553018 55%,#3a2214);
+    border-radius: 20px;
+    border: 2px solid #d4a017;
+    box-shadow: inset 0 0 0 2px rgba(255,213,79,.4), inset 0 0 0 7px rgba(0,0,0,.25), 0 0 30px rgba(212,160,23,.25), 0 12px 34px rgba(0,0,0,.55);
     overflow: hidden;
-    max-width: 640px;
+    max-width: 560px;
     margin: 0 auto;
   }
-  .bigcard .photo { position: absolute; inset: 0; }
-  .bigcard .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* v11: фото — верхняя зона целиком, естественная высота, без обрезки;
+     верх снимка свободен, панели (имя, PIN, ачивки, подарок) прижаты в самый низ фото
+     и лежат на прозрачном фоне поверх снимка */
+  .bigcard .photo { position: absolute; inset: 0; z-index: 0; }
+  .bigcard .photo img { width: 100%; height: 100%; object-fit: contain; object-position: top center; display: block; }
+  .bigcard .photo-zone { position: relative; z-index: 0; min-height: 400px; display: flex; flex-direction: column; justify-content: flex-end; }
+  /* v13: десктоп — фото компактнее, страница не растягивается */
+  @media (min-width: 601px) {
+    .bigcard .photo-zone { min-height: 300px; max-height: 420px; }
+    .bigcard .no-photo { min-height: 300px; font-size: 90px; padding-top: 30px; }
+    .bigcard h2 { font-size: 1.3rem; margin-bottom: 8px; }
+    .bigcard .cbody h2 .hd-l { padding: 7px 14px; }
+    .rx { font-size: 1.3rem; }
+  }
   .bigcard .no-photo {
-    flex: 1;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     font-size: 110px;
-    min-height: 260px;
+    padding-top: 44px;
+    min-height: 400px;
   }
-  .bigcard .cbody { position: relative; padding: 20px; }
-  .bigcard h2 { font-size: 1.6rem; color: var(--red); margin-bottom: 8px; }
+  .bigcard .cbody { position: relative; z-index: 1; padding: 20px; background: transparent; }
+  /* v11: панели поверх фото прижаты к низу снимка, фон прозрачный */
+  .bigcard .overlay-panels { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; }
+  .bigcard h2 { font-size: 1.3rem; color: #fff; margin-bottom: 10px; }
   /* Имя и реакции в одной строке: реакции всегда у правого края, если места мало —
      переносятся на свою строку и никогда не наезжают на PIN-код и другие блоки */
-  .cbody h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-  .cbody h2 .rx-zone { margin-left: auto; }
+  .cbody h2 { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px 8px; min-width: 0; }
+  .cbody h2 .hd-l { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .cbody h2 .rx-zone { margin-left: auto; flex: 0 0 auto; }
+  /* Имя — тёмная плашка поверх фото, как было */
+  .bigcard .cbody h2 .hd-l { background: linear-gradient(180deg,#ffe082,#d4a017); color: #3a2214; padding: 10px 18px; border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.35); text-shadow: 0 1px 0 rgba(255,255,255,.35); }
+  .bigcard .cbody h2 .hd-l .easter-link, .bigcard .cbody h2 .hd-l a { color: #3a2214; text-decoration: none; font-weight: 700; }
   .bigcard p { line-height: 1.55; color: #5d4037; }
-  .bigcard.has-photo { min-height: 440px; }
-  .bigcard.has-photo .cbody {
-    background: rgba(25,8,8,.62);
-    color: #fff;
-  }
-  .bigcard.has-photo .cbody h2 { color: var(--gold); }
-  .bigcard.has-photo .cbody p { color: rgba(255,255,255,.9); }
+  /* v11: высоту карточки задаёт фото-зона и контент ниже */
 
   .box {
     background: #fffde7;
@@ -643,6 +656,9 @@
     overflow-wrap: anywhere;
     word-break: break-word;
   }
+  /* v9: пергаментные свитки внутри игровой карточки */
+  .bigcard .box { background: linear-gradient(180deg,#fffde7,#fff3c4); border: 1.5px solid #d4a017; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.4), inset 0 0 0 2px rgba(255,255,255,.55); }
+  .gift-panel .gift-item b, .gift-panel .gift-hint { color: #fff3e0; }
   .box h4 { color: #b71c1c; margin-bottom: 8px; }
   .box textarea { margin-top: 6px; }
 
@@ -761,7 +777,7 @@
   #drawResetBtn[disabled] { opacity: .45; cursor: not-allowed; }
   .pres-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-left: 6px; background: #c0392b; vertical-align: middle; box-shadow: 0 0 0 2px rgba(255,255,255,.6); }
   .pres-dot.on { background: #2e7d32; }
-  .pin-badge { margin: 6px 0 2px; padding: 8px 12px; border: 1px dashed #b8860b; background: #fff3c4; color: #5b4200; border-radius: 10px; font-size: .95rem; }
+  .pin-badge { margin: 6px 0 2px; padding: 8px 12px; border: 1px dashed #b8860b; background: rgba(255,243,196,.55); color: #5b4200; text-shadow: 0 1px 0 rgba(255,255,255,.65); border-radius: 10px; font-size: .95rem; }
   .pin-badge b { color: #b03030; letter-spacing: 2px; }
 
   /* --- Оповещения о личных сообщениях --- */
@@ -823,7 +839,92 @@
     background: #000;
   }
 
-  /* ===== Подсказка первого входа: золотая плашка (после входа, раз на устройство) ===== */
+  /* === v5: ачивки, попап подарка, эпик-сцены === */
+  .ach-plaque {
+    margin-top: 12px; padding: 10px 14px; border-radius: 12px;
+    background: rgba(20,12,6,.22); border: 1px solid rgba(255,213,79,.55);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.45), 0 0 16px rgba(212,160,23,.22);
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .ach-title { font-size: .8rem; letter-spacing: .5px; color: #ffd54f; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+  .ach-items .mg-badge { margin-left: 0; }
+  .ach-empty { font-size: .85rem; opacity: 1; color: rgba(255,243,224,.8); }
+  .gift-pop {
+    position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%);
+    max-width: min(88vw, 420px); z-index: 95; margin-top: 0;
+    background: rgba(30,20,10,.55);
+    border-color: rgba(255,213,79,.4);
+    -webkit-backdrop-filter: blur(12px) saturate(1.3);
+    backdrop-filter: blur(12px) saturate(1.3);
+    box-shadow: 0 10px 30px rgba(0,0,0,.5);
+  }
+  #boomCloud {
+    position: fixed; left: 50%; top: 34%; transform: translate(-50%,-50%) scale(.4);
+    z-index: 2147483647; background: linear-gradient(160deg,#fff3c4,#ffd54f);
+    color: #b03030; font-weight: 800; font-size: 1.35rem; text-align: center;
+    padding: 22px 26px; border-radius: 50px; max-width: min(88vw, 560px);
+    box-shadow: 0 14px 50px rgba(0,0,0,.55), 0 0 40px rgba(255,213,79,.9);
+    pointer-events: none; opacity: 0;
+  }
+  #boomCloud.show { animation: boomIn 5.4s ease-in-out both; }
+  @keyframes boomIn {
+    0% { opacity: 0; transform: translate(-50%,-50%) scale(.3) rotate(-6deg); }
+    12% { opacity: 1; transform: translate(-50%,-50%) scale(1.12) rotate(2deg); }
+    22% { transform: translate(-50%,-50%) scale(1) rotate(0); }
+    80% { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%,-58%) scale(1.06); }
+  }
+  #santaHaul {
+    position: fixed; left: -140px; top: 16%; z-index: 2147483647; font-size: 3rem;
+    display: flex; align-items: center; gap: 4px; pointer-events: none; opacity: 0;
+  }
+  #santaHaul .haul-tree { font-size: 2.2rem; }
+  #santaHaul.show { animation: santaHaulIn 4.6s ease-in-out both; }
+  /* Гринч крадёт ёлку: хватает, несёт через экран и исчезает в белом облаке */
+  #grinchHaul {
+    position: fixed; left: -120px; top: 13%; z-index: 2147483647; font-size: 2.7rem;
+    display: flex; align-items: center; gap: 2px; pointer-events: none; opacity: 0;
+  }
+  #grinchHaul .haul-tree { font-size: 2.1rem; }
+  #grinchHaul.show { animation: grinchCarry 3.4s ease-in-out both; }
+  @keyframes grinchCarry {
+    0%   { opacity: 0; transform: translateX(0) scale(.6) rotate(0); }
+    8%   { opacity: 1; transform: translateX(3vw) scale(1) rotate(-5deg); }
+    20%  { transform: translateX(10vw) rotate(4deg); }
+    34%  { transform: translateX(22vw) rotate(-4deg); }
+    50%  { transform: translateX(36vw) rotate(4deg); }
+    66%  { transform: translateX(50vw) rotate(-4deg); }
+    80%  { transform: translateX(62vw) rotate(3deg); opacity: 1; }
+    90%  { transform: translateX(70vw) scale(.8); opacity: .9; }
+    100% { transform: translateX(78vw) scale(.4); opacity: 0; }
+  }
+  /* Белое облако: «бац» — и Гринч с ёлкой исчез */
+  #stealCloud {
+    position: fixed; right: -40px; top: 10%; width: 200px; height: 140px;
+    border-radius: 50%; pointer-events: none; opacity: 0; z-index: 2147483647;
+    background: radial-gradient(ellipse at center, #ffffff 0%, rgba(255,255,255,.9) 50%, rgba(255,255,255,0) 74%);
+    filter: blur(2px);
+  }
+  #stealCloud.show { animation: cloudPuff 1.4s ease-out both; }
+  @keyframes cloudPuff {
+    0%   { opacity: 0; transform: scale(.3) translateY(0); }
+    30%  { opacity: 1; transform: scale(1.35) translateY(-6px); }
+    100% { opacity: 0; transform: scale(2.3) translateY(-36px); }
+  }
+  @media (max-width: 600px) {
+    #grinchHaul { font-size: 2.1rem; top: 10%; }
+    #grinchHaul .haul-tree { font-size: 1.7rem; }
+    #stealCloud { width: 140px; height: 100px; right: -30px; }
+  }
+  @keyframes santaHaulIn {
+    0% { opacity: 0; transform: translateX(0) rotate(-8deg); }
+    10% { opacity: 1; }
+    50% { transform: translateX(58vw) rotate(6deg); }
+    85% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(112vw) rotate(0); }
+  }
+
+  /* ======== Подсказка первого входа: золотая плашка ======== */
   #entryHint { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2147483647;
     display: flex; flex-direction: column; align-items: center; gap: 12px;
     width: min(420px, 88vw); padding: 26px 22px; border-radius: 18px;
@@ -841,6 +942,85 @@
   #entryHint .eh-ok:active { transform: scale(.96); }
   @keyframes ehPop { 0% { transform: translate(-50%,-50%) scale(.6); opacity: 0; }
     100% { transform: translate(-50%,-50%) scale(1); opacity: 1; } }
+  /* v25: только комп — в карточке игрока шапка целиком скрыта: сверху «Назад», сразу карточка */
+  @media (min-width: 601px) {
+    body.in-card header { display: none; }
+  }
+
+  /* ======== v26: ачивки ======== */
+  #appTitle { cursor: pointer; user-select: none; transition: text-shadow .2s; }
+  #appTitle:hover { text-shadow: 0 0 18px rgba(255,193,7,.9); }
+  .fire-photo-wrap { position: relative; display: flex; align-items: center; justify-content: center; width: min(300px, 78vw); margin: 0 auto; border: 2px solid #d4a017; border-radius: 14px; overflow: hidden; background: rgba(0,0,0,.4); }
+  .fire-photo-wrap img { display: block; width: 100%; }
+  .fire-photo-wrap #fireObj { position: absolute; font-size: 3.6rem; }
+  .mg-badge.ach-honey { animation: honeyWob 2.4s ease-in-out infinite; filter: drop-shadow(0 0 6px rgba(255,193,7,.8)); }
+  @keyframes honeyWob { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+  .mg-badge.ach-alka { animation: alkaRock 2.2s ease-in-out infinite; }
+  @keyframes alkaRock { 0%, 100% { transform: rotate(0) translateY(0); } 30% { transform: rotate(-14deg) translateY(-2px); } 70% { transform: rotate(10deg) translateY(1px); } }
+  .mg-badge.ach-skoraya { position: relative; }
+  .mg-badge.ach-skoraya::before, .mg-badge.ach-skoraya::after { content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%; top: -3px; z-index: 2; }
+  .mg-badge.ach-skoraya::before { left: -3px; background: #ff1744; box-shadow: 0 0 8px 2px rgba(255,23,68,.9); animation: lampA 1s steps(1) infinite; }
+  .mg-badge.ach-skoraya::after { right: -3px; background: #00b0ff; box-shadow: 0 0 8px 2px rgba(0,176,255,.9); animation: lampB 1s steps(1) infinite; }
+  @keyframes lampA { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .15; } }
+  @keyframes lampB { 0%, 49% { opacity: .15; } 50%, 100% { opacity: 1; } }
+  .mg-badge.ach-fire { animation: fireFlick 1.1s ease-in-out infinite; filter: drop-shadow(0 0 8px rgba(255,87,34,.95)); }
+  @keyframes fireFlick { 0%, 100% { transform: scale(1) rotate(-3deg); } 25% { transform: scale(1.16) rotate(4deg); } 50% { transform: scale(.94); } 75% { transform: scale(1.1) rotate(-5deg); } }
+  .mg-badge.ach-mic { animation: micShine 1.8s ease-in-out infinite; }
+  @keyframes micShine { 0%, 100% { filter: drop-shadow(0 0 6px rgba(255,213,79,.95)) drop-shadow(0 0 2px rgba(255,255,180,.85)) brightness(1.08); } 50% { filter: drop-shadow(0 0 24px rgba(255,215,0,1)) drop-shadow(0 0 7px rgba(255,255,200,.95)) brightness(1.9); } }
+  /* ===== v42: ачивка Артюхи — Перун: одна картинка-очертание + две тонкие белые молнии ===== */
+  .perun-ach { display: inline-flex; align-items: center; gap: 2px; margin-left: 8px; vertical-align: middle; }
+  .perun-ach .perun-img { width: 30px; height: 30px; object-fit: contain; border: none; border-radius: 0; background: transparent; }
+  .perun-ach .perun-img.perun-outline { filter: none; animation: none; }
+  .perun-ach .perun-img.perun-raw { border: none; border-radius: 0; box-shadow: none; background: transparent; object-fit: contain; filter: none; animation: none; }
+  .perun-ach .perun-img.perun-missing { display: none; }
+  .perun-ach .perun-bolt { width: 13px; height: 21px; animation: perunFlash 1.25s ease-in-out infinite; }
+  .perun-ach .perun-bolt:last-child { animation-delay: .3s; }
+  @keyframes perunFlash {
+    0%, 100% { opacity: .45; transform: scale(.96); filter: drop-shadow(0 0 2px rgba(255,255,255,.35)); }
+    50%      { opacity: 1; transform: scale(1.12); filter: drop-shadow(0 0 9px rgba(255,255,255,.95)); }
+  }
+  
+  .ach-toast-gold { border-color: #ffd54f; box-shadow: 0 12px 34px rgba(255,213,79,.55), inset 0 0 0 1px rgba(255,213,79,.6); background: linear-gradient(160deg, rgba(74,50,8,.97), rgba(48,31,4,.97)); }
+  .ach-toast { position: fixed; left: 50%; top: 16%; transform: translateX(-50%); z-index: 2147483000; display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 14px; background: linear-gradient(160deg, #ffe082, #ffb300); color: #4a0d0d; box-shadow: 0 10px 30px rgba(0,0,0,.55), inset 0 0 0 2px rgba(255,255,255,.4); animation: atPop .45s cubic-bezier(.2,1.4,.4,1) both; max-width: min(420px, 92vw); }
+  .ach-toast .at-ic { font-size: 2.2rem; }
+  .ach-toast .at-tx b { display: block; font-size: 1.05rem; }
+  .ach-toast .at-desc { font-size: .85rem; opacity: .85; }
+  .ach-toast.bye { animation: atBye .4s ease-in both; }
+  @keyframes atPop { 0% { transform: translateX(-50%) scale(.4); opacity: 0; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
+  @keyframes atBye { to { transform: translateX(-50%) translateY(-24px); opacity: 0; } }
+  #achTip { position: fixed; z-index: 2147483000; max-width: 230px; padding: 8px 12px; border-radius: 10px; background: rgba(20,10,5,.94); border: 1px solid #ffd54f; color: #ffe082; font-size: .82rem; line-height: 1.35; pointer-events: none; opacity: 0; transition: opacity .2s; text-align: center; }
+  #achTip.show { opacity: 1; }
+  #achTip b { color: #ffd54f; font-size: .92rem; display: block; margin-bottom: 2px; }
+  #alkaModal, #fireRoom { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(0,0,0,.8); padding: 20px; text-align: center; }
+  #alkaModal.hidden, #fireRoom.hidden { display: none; }
+  #alkaModal .abox, #fireRoom .abox { max-width: 460px; width: min(460px, 92vw); padding: 26px 22px; border-radius: 18px; background: linear-gradient(160deg, #3e2723, #1b0000); border: 2px solid #d4a017; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+  #alkaModal h3, #fireRoom h3 { color: #ffd54f; margin-bottom: 10px; }
+  #alkaModal p { margin-bottom: 14px; line-height: 1.4; }
+  .q-btn { display: block; width: 100%; margin: 8px 0; padding: 12px 14px; border-radius: 12px; border: 1.5px solid #ffd54f; background: rgba(255,213,79,.12); color: #fff; font-size: .95rem; cursor: pointer; font-family: inherit; }
+  .q-btn:hover { background: rgba(255,213,79,.28); }
+  #fireObj { font-size: 4.2rem; line-height: 1; cursor: pointer; user-select: none; animation: fireFlick 1s ease-in-out infinite; filter: drop-shadow(0 0 18px rgba(255,87,34,.95)); }
+  #fireObj:active { transform: scale(.9); }
+
+  /* ===== v34: экран победы ===== */
+  body.finale-on header #treeBox,
+  body.finale-on header #grinchBox,
+  body.finale-on header #grinchCloud,
+  body.finale-on header #santaVideoSlot,
+  body.finale-on header #santaMediaRow,
+  body.finale-on header #santaMobileRadio,
+  body.finale-on header #santaAudioPill,
+  body.finale-on header p,
+  body.finale-on #playerLoginForm { display: none !important; }
+  body.finale-on #roleChoice [data-action="show-player-login"] { display: none !important; }
+  #finaleView { text-align: center; }
+  .fin-cup { font-size: 5.6rem; line-height: 1; margin: 4px 0 2px; filter: drop-shadow(0 6px 24px rgba(255,213,79,.55)); animation: finPop .7s cubic-bezier(.2,1.4,.4,1) both; }
+    .fin-photo { width: 190px; height: 190px; border-radius: 50%; object-fit: cover; border: 4px solid #ffd54f; box-shadow: 0 10px 40px rgba(255,213,79,.35); margin: 10px auto 4px; display: block; }
+  .fin-honey { font-size: 4.6rem; line-height: 1; margin: 10px auto 4px; display: block; }
+  .fin-msg { font-size: 1.25rem; font-weight: 700; color: #ffd54f; margin: 8px 0 4px; }
+  .fin-sub { font-size: 1.02rem; color: #b9f6ca; margin-bottom: 6px; }
+  .fin-note { display: inline-block; background: rgba(255,213,79,.14); border: 1.5px solid #ffd54f; border-radius: 14px; padding: 10px 18px; font-weight: 700; color: #ffd54f; margin-top: 8px; }
+  @keyframes finPop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
 </style>
 </head>
 <body>
@@ -851,7 +1031,7 @@
   <div id="treeBox" class="tree-box" data-action="tree-gift" title="Нажми — ёлка выкинет подарок!">🎄<span class="ball" style="left:1px;top:9px;background:#ff4d4d"></span><span class="ball" style="right:2px;top:15px;background:#4caf50"></span><span class="ball" style="left:7px;top:19px;background:#2196f3"></span><span class="ball" style="right:6px;top:24px;background:#ffd54f"></span><span class="ball" style="left:4px;top:28px;background:#ff8a80"></span></div>
   <div id="grinchBox" class="hidden" data-action="grinch-gift" title="Нажми — Гринч насыплет всем какашек!">👺</div>
   <div id="grinchCloud"><span class="cl cl1"></span><span class="cl cl2"></span><span class="cl cl3"></span><span class="bolt">⚡</span></div>
-  <h1>🍯 Тайный Санта Деревни Медовой</h1>
+  <h1 id="appTitle" title="Тапни — ачивка «Мед из медовой»!">🍯 Тайный Санта Деревни Медовой</h1>
   <p>Выбери своего персонажа — и узнай, кому дарить подарок!</p>
   <div id="santaVideoSlot"></div>
   <div id="santaMediaRow" class="hidden">
@@ -885,7 +1065,6 @@
 <main>
 
   <div id="offlineBanner">⚠️ Нет соединения с Firebase. Сайт открыт, но данные не загружаются и не сохраняются. Проверь интернет и обнови страницу.</div>
-
   <!-- ======== ВХОД ======== -->
   <section id="authView" class="panel">
     <h2>Вход в игру</h2>
@@ -893,7 +1072,7 @@
     <div id="playerLoginForm" class="hidden">
       <label>Выбери свободного персонажа (или свой, если уже выбран тобой)</label>
       <select id="loginName"><option value="">Загрузка…</option></select>
-      <div id="loginTakenNote" class="hint hidden">🔒 Занят — вход по PIN</div>
+      <div id="loginTakenNote" class="hint hidden">🔒 Заняты — вход по PIN и паролю</div>
       <label>Пароль игрока</label>
       <input id="loginPass" type="password" placeholder="Пароль">
       <label>Личный PIN-код (нужен только при входе со своего персонажа с другого устройства)</label>
@@ -952,6 +1131,14 @@
         <button class="btn btn-ghost" data-action="logout">Выйти</button>
       </div>
       <button class="btn btn-red btn-big" id="drawBtn">🎁 Запустить жеребьёвку</button>
+      <div class="draw-reset-row" style="margin-top:8px">
+        <label class="dr-switch">
+          <input type="checkbox" id="achResetArm">
+          <span class="dr-slider"></span>
+          <span class="dr-label">Разблокировать сброс</span>
+        </label>
+        <button class="btn btn-ghost btn-big" id="achResetBtn" disabled>🏆 Сбросить ачивки игроков</button>
+      </div>
       <div class="hint" id="drawHint">Загрузка…</div>
       <div id="assignmentsBox" class="box hidden"><h4>Текущие пары</h4><div id="pairsList"></div></div>
       <div id="mgAdminBox" class="box hidden"><h4>🎭 Мини-игра: роли и статусы</h4><div id="mgAdminInfo"></div></div>
@@ -973,8 +1160,46 @@
       <h2>Игроки — редактирование</h2>
       <div id="adminList"></div>
     </div>
+    <div class="panel">
+      <h2>🏁 Финал игры</h2>
+      <div class="draw-reset-row">
+        <label class="dr-switch">
+          <input type="checkbox" id="finaleArm">
+          <span class="dr-slider"></span>
+          <span class="dr-label">Разблокировать финал</span>
+        </label>
+        <button class="btn btn-red btn-big" id="finaleBtn" disabled>🏁 Завершить игру</button>
+      </div>
+      <div class="hint" id="finaleHint">Игра идёт. Завершение покажет всем игрокам экран победы.</div>
+    </div>
+    <div class="panel">
+      <h2>🆕 Новая игра</h2>
+      <div class="draw-reset-row">
+        <label class="dr-switch">
+          <input type="checkbox" id="ngArm">
+          <span class="dr-slider"></span>
+          <span class="dr-label">Разблокировать сброс</span>
+        </label>
+        <button class="btn btn-red btn-big" id="newGameBtn" disabled>🆕 Новая игра</button>
+      </div>
+      <div class="hint">Сотрётся игровое: жеребьёвка, ачивки, подарки, реакции и финал. Игроки, их карточки и чат останутся — снимутся только регистрации и PIN-коды. Все войдут заново и выберут персонажей.</div>
+    </div>
   </section>
 
+  <!-- ======== ЭКРАН ПОБЕДЫ (v34) ======== -->
+  <section id="finaleView" class="hidden">
+    <div class="panel">
+      <h2>🏆 Финал</h2>
+      <div class="fin-cup">🏆</div>
+      <div id="finPhotoWrap"></div>
+      <div id="finMsg" class="fin-msg">Победа!</div>
+      <div id="finSub" class="fin-sub"></div>
+      <div class="fin-note">Ищи подарок в Мёдовой! 🍯</div>
+      <div class="row" style="margin-top:14px;justify-content:center">
+        <button class="btn btn-red btn-big" data-action="show-admin-login">🔧 Я — админ</button>
+      </div>
+    </div>
+  </section>
 
     <!-- ======== ЧАТ УЧАСТНИКОВ ======== -->
     <section id="chatSection" class="panel">
@@ -993,7 +1218,9 @@
     </section>
   </main>
 
-  <div id="msgToast" title="Открыть личные сообщения"></div>
+  <div id="giftPop" class="gift-panel gift-pop hidden"></div>
+
+<div id="msgToast" title="Открыть личные сообщения"></div>
 
 <footer>© Тайный Санта Деревни Медовой 🍯 С Новым годом!</footer>
   <div style="text-align:center;padding:0 18px 14px;opacity:.75;font-size:.78rem;position:relative;z-index:2">Разработчик: Артюха</div>
@@ -1004,7 +1231,7 @@
   const ADMIN_PASS  = 'admin';
 
   const DEFAULT_ICON = '🍯';
-  const APP_VERSION = 'v4 · подарки+звуки';
+  const APP_VERSION = 'сборка v43 · перун: свой цвет, прозрачный фон, без свечения';
 
   // === Подарки с ёлки ===
   const GIFTS = [
@@ -1031,58 +1258,70 @@
   }
 
   // Ёлка и Гринч: состояние зависит от мини-игры
-  let finaleEpoch = 0;
-  function finSeen() {
-    try { return JSON.parse(localStorage.getItem('santa-finale-seen') || '{}'); } catch (e) { return {}; }
-  }
-  function finMark(state) {
-    const s = finSeen(); s[state] = finaleEpoch;
-    try { localStorage.setItem('santa-finale-seen', JSON.stringify(s)); } catch (e) {}
-  }
-  function finNeed(state) {
-    const s = finSeen();
-    return !((state in s) && Number(s[state]) >= finaleEpoch);
+  // Гринч хватает ёлку, проносит через весь экран и исчезает в белом облаке
+  function runGrinchCarry() {
+    const gh = $('grinchHaul'), cl = $('stealCloud');
+    if (!gh || gh._running) return;
+    gh._running = true;
+    gh.classList.remove('hidden', 'show'); void gh.offsetWidth; gh.classList.add('show');
+    setTimeout(() => { if (cl) { cl.classList.remove('hidden', 'show'); void cl.offsetWidth; cl.classList.add('show'); } }, 2900);
+    setTimeout(() => {
+      gh.classList.remove('show'); gh.classList.add('hidden'); gh._running = false;
+      if (cl) cl.classList.add('hidden');
+    }, 3600);
   }
   function updateTreeState() {
     const tb = $('treeBox'), gb = $('grinchBox');
     if (!tb || !gb) return;
-    // шапка скрыта (карточка на компьютере) — сцены не играем и показ не расходуем:
-    // анимация встретит игрока, когда он вернётся на главный экран
-    const hdrEl = document.getElementsByTagName('header')[0];
-    if (hdrEl && hdrEl.offsetParent === null) return;
-    // сцены кражи/победы/возвращения играются один раз на устройство;
-    // новое устройство или снятие регистрации (эпоха) — показ заново
-    const state = (mg && !mg.winner) ? 'theft' : (mg && mg.winner === 'grinch') ? 'grinch' : 'santa';
-    const fresh = finNeed(state);
-    if (state === 'theft') {
-      if (fresh && !tb.classList.contains('hidden')) {
-        tb.classList.add('gone');
-        setTimeout(() => { if (mg && !mg.winner) tb.classList.add('hidden'); }, 950);
-        finMark('theft');
-      } else {
-        tb.classList.add('hidden');
+    // v36: сцена срабатывает сразу; если сейчас её не видно (шапка скрыта карточкой
+    // или вкладка спит) — откладываем и показываем в момент, когда она станет видимой
+    const play = (key, fn) => {
+      if (sceneSeen(key)) return false;
+      if (desktopInCard() || document.hidden) {
+        deferScene(() => { if (!sceneSeen(key)) { markScene(key); fn(); } });
+        return false;
+      }
+      markScene(key);
+      fn();
+      return true;
+    };
+    if (mg && !mg.winner) {
+      // игра идёт — Гринч стащил ёлку (кража — один раз на устройство)
+      if (!tb.classList.contains('hidden')) {
+        const sk = 'carry' + (mg.stoleAt || 0);
+        if (!play(sk, () => {
+          runGrinchCarry();
+          setTimeout(() => { if (mg && !mg.winner) tb.classList.add('hidden'); }, 550);
+        })) {
+          // сцена отложена — ёлка пока стоит на месте; если уже видена — убираем её сразу
+          if (sceneSeen(sk)) tb.classList.add('hidden');
+        }
       }
       gb.classList.add('hidden');
-    } else if (state === 'grinch') {
+    } else if (mg && mg.winner === 'grinch') {
+      // победа Гринча — эпичное появление из облака один раз, повтор — тихо
       tb.classList.remove('gone');
       tb.classList.add('hidden');
-      if (fresh) { playGrinchEpic(); finMark('grinch'); }
-      else { gb.classList.add('no-anim'); gb.classList.remove('hidden'); }
+      play('epic' + (mg.wonAt || 0), () => playGrinchEpic());
+      gb.classList.remove('hidden');
     } else {
+      // игры нет или жители поймали Гринча — ёлка возвращается (один раз на устройство)
       gb.classList.add('hidden');
-      if (fresh && tb.classList.contains('hidden')) {
-        tb.classList.remove('gone');
-        tb.classList.remove('hidden');
-        tb.classList.add('returning');
-        setTimeout(() => tb.classList.remove('returning'), 850);
-        finMark('santa');
-      } else {
-        tb.classList.remove('gone');
-        tb.classList.remove('hidden');
+      if (tb.classList.contains('hidden')) {
+        const rk = 'return' + finaleEpoch;
+        if (!play(rk, () => {
+          tb.classList.remove('gone', 'hidden');
+          tb.classList.add('returning');
+          setTimeout(() => tb.classList.remove('returning'), 850);
+          // звук Санты: голос Санты играет на возвращении ёлки; при поимке Гринча
+          // (winner === 'catch') Санту уже сыграла сцена 'catch' — дубля не будет
+          if (!(mg && mg.winner === 'catch')) laughOnce('santa');
+        })) {
+          if (sceneSeen(rk)) { tb.classList.remove('gone'); tb.classList.remove('hidden'); }
+        }
       }
     }
   }
-  // Эпичное появление Гринча: сгущается облако, вспышка, из него выпрыгивает Гринч
   function playGrinchEpic() {
     const gb = $('grinchBox'), cl = $('grinchCloud');
     if (!gb) return;
@@ -1132,9 +1371,196 @@
       </div>`;
   }
 
-  function giftBadge(p) {
+  function giftBadge(p, name) {
     const g = giftByName(p && p.gift);
-    return g ? `<div class="gift-badge">🎁 ${g.e} ${esc(g.n)}</div>` : '';
+    return g ? `<button class="gift-badge" data-action="gift-pop" data-name="${esc(name || '')}">🎁 ${g.e} ${esc(g.n)}</button>` : '';
+  }
+
+  // === v5: ачивки, попап подарка, кнопка отмены ачивок, эпик-сцены ===
+  // ======== АЧИВКИ: хранилище, выдача, плашки-подсказки ========
+  const ACH = {
+    honey:   { icon: '🍯', name: 'Мед из медовой',   desc: 'Сладкий улов из медовой' },
+    diamond: { icon: '💎', name: 'Бриллиант',        desc: 'Ачивка от Гринча' },
+    crown:   { icon: '👑', name: 'Корона',           desc: 'Ачивка от Санты' },
+    alka:    { icon: '🍾', name: 'Алкашка',          desc: 'Алкаш года' },
+    skoraya: { icon: '🚑', name: 'Скорая',           desc: 'За вклад в медицину' },
+    fire:    { icon: '🔥', name: 'Огонёк',           desc: 'За тушение пожара' },
+    mic:     { icon: '🎤', name: 'Микрофон Сергея', desc: 'Мастер церемонии' }
+  };
+  const ACH_CLS = { honey: 'ach-honey', alka: 'ach-alka', skoraya: 'ach-skoraya', fire: 'ach-fire', mic: 'ach-mic', diamond: 'mg-diamond', crown: 'mg-crown' };
+  let achStore = {};
+  let achWatched = false;
+  function achWatch() {
+    if (achWatched) return;
+    if (fb) { achWatched = true; fb.onValue(fb.ref('santa/achievements'), sn => {
+      const raw = sn.val() || {}; const dec = {};
+      Object.keys(raw).forEach(k => { try { dec[decodeURIComponent(k)] = raw[k]; } catch (e) { dec[k] = raw[k]; } });
+      achStore = dec; refreshAchUI();
+    }); }
+    else setTimeout(achWatch, 300);
+  }
+  setTimeout(achWatch, 200);
+  function achAward(id) {
+    if (!me || !ACH[id]) return;
+    if (achStore[me] && achStore[me][id]) { achToast(id, true); return; } // уже есть — плашка с пометкой
+    dbUpdate('santa/achievements/' + encodeURIComponent(me) + '/' + id, { v: Date.now() });
+  }
+  function achToast(id, already) {
+    const a = ACH[id]; if (!a) return;
+    document.querySelectorAll('.ach-toast').forEach(t => t.remove());
+    const t = document.createElement('div');
+    t.className = 'ach-toast' + (id === 'mic' ? ' ach-toast-gold' : ''); // v32: микрофон — золото
+    t.innerHTML = '<span class="at-ic">' + a.icon + '</span><span class="at-tx"><b>' + a.name + '</b><span class="at-desc">' + a.desc + (already ? '<br><span style="color:#ffe08a">✓ уже есть в твоей карточке</span>' : '') + '</span></span>';
+    document.body.appendChild(t);
+    setTimeout(() => { t.classList.add('bye'); setTimeout(() => t.remove(), 450); }, 3000);
+  }
+  function achIcons(name) {
+    const st = (achStore && achStore[name]) || {};
+    return Object.keys(st).filter(k => ACH[k]).map(k =>
+      '<span class="mg-badge ' + (ACH_CLS[k] || '') + '" data-ach="' + k + '">' + ACH[k].icon + '</span>').join('');
+  }
+  function achItems(name) {
+    const badges = mgBadgeHtml(name) + achIcons(name);
+    return badges || '<span class="ach-empty">Пока пусто…</span>';
+  }
+  function refreshAchUI() {
+    const nm = $('bigCard') && $('bigCard').dataset.pname;
+    const ap = nm && document.querySelector('#bigCard .ach-items');
+    if (ap) ap.innerHTML = achItems(nm);
+  }
+  // Подсказка: навёл/тапнул — плашка с названием и описанием, тает через 3 секунды
+  let achTipTm = null;
+  function showAchTip(el) {
+    if (el && el.id === 'fireObj') return; // огонь из комнаты Сергея: жёлтая плашка сверху уже всё рассказывает — низ не нужен
+    const a = ACH[el.dataset.ach]; if (!a) return;
+    let tip = document.getElementById('achTip');
+    if (!tip) { tip = document.createElement('div'); tip.id = 'achTip'; document.body.appendChild(tip); }
+    tip.innerHTML = '<b>' + a.name + '</b><br>' + a.desc;
+    const r = el.getBoundingClientRect();
+    tip.style.left = Math.min(Math.max(8, r.left + r.width / 2 - 110), Math.max(8, innerWidth - 228)) + 'px';
+    tip.style.top = Math.min(r.bottom + 8, innerHeight - 80) + 'px';
+    tip.classList.add('show');
+    clearTimeout(achTipTm);
+    achTipTm = setTimeout(() => tip.classList.remove('show'), 3000);
+  }
+  document.addEventListener('mouseover', e => { const el = e.target.closest && e.target.closest('[data-ach]'); if (el) showAchTip(el); });
+  function openAlkaQuiz() {
+    if (!me) { toast('Сначала войди в игру'); return; }
+    const st = achStore[me] || {};
+    if (st.alka) return; // v32: ачивка выбита — молча, без повторной плашки
+    if (st._alkaAsked) { toast('Ты уже отвечал на вопрос Алтуха — переответить нельзя'); return; }
+    const m = $('alkaModal'); if (m) m.classList.remove('hidden');
+  }
+  function answerAlka(n) {
+    const m = $('alkaModal'); if (m) m.classList.add('hidden');
+    if (!me) return;
+    dbUpdate('santa/achievements/' + encodeURIComponent(me) + '/_alkaAsked', { v: Date.now() });
+    if (n === 2) { achAward('alka'); achToast('alka'); }
+    else toast('Алтух хмыкнул: «Не-а!» Второй попытки не будет');
+  }
+  function openFireRoom() {
+    if (!me) { toast('Сначала войди в игру'); return; }
+    if (achStore[me] && achStore[me].fire) { toast('Комната закрыта — огонь ты уже потушил'); return; }
+    const m = $('fireRoom'); if (m) m.classList.remove('hidden');
+  }
+  function takeFire() {
+    const m = $('fireRoom'); if (m) m.classList.add('hidden');
+    const tip = document.getElementById('achTip'); if (tip) tip.classList.remove('show');
+    if (!me) return;
+    if (!achStore[me] || !achStore[me].fire) { achAward('fire'); achToast('fire'); }
+  }
+  // Клики: подсказки по бейджам, тап по заголовку (ачивка мёда), вопрос Алтуха (имя/фото), пожарная часть Сергея (имя/фото), ответы, закрытие
+  document.addEventListener('click', e => {
+    if (!e.target || !e.target.closest) return;
+    const titleTap = e.target.closest('#appTitle');
+    if (titleTap) {
+      if (!me) { toast('Сначала войди в игру 🍯'); return; }
+      if (achStore[me] && achStore[me].honey) { achToast('honey', true); return; }
+      achAward('honey'); achToast('honey');
+    }
+    const badge = e.target.closest('.mg-badge[data-ach]');
+    if (badge) { showAchTip(badge); return; }
+    if (e.target.closest('#fireObj')) { takeFire(); return; }
+    const qb = e.target.closest('#alkaModal .q-btn');
+    if (qb) { answerAlka(Number(qb.dataset.ans)); return; }
+    if (e.target.id === 'alkaModal' || e.target.id === 'fireRoom') { e.target.classList.add('hidden'); return; }
+    const bc = e.target.closest('#bigCard');
+    if (bc) {
+      const nm = bc.dataset.pname;
+      const onNamePhoto = e.target.closest('.hd-l') || e.target.closest('.photo') || e.target.closest('.no-photo');
+      if (onNamePhoto && /^алтух/i.test(nm || '')) openAlkaQuiz();
+      else if (onNamePhoto && nm === 'Сергей') openFireRoom();
+    }
+  });
+  function giftPop(name) {
+    const el = $('giftPop');
+    if (!el) return;
+    const g = giftByName(players[name] && players[name].gift);
+    if (!g) return;
+    const isOpen = el.dataset.for === name && !el.classList.contains('hidden');
+    if (isOpen) { el.classList.add('hidden'); return; }
+    el.innerHTML = `<div class="gift-head">🎄 Подарок с ёлки — ${esc(name)}</div><div class="gift-item">${g.e}<b>${esc(g.n)}</b></div>` + (g.t ? `<div class="gift-note">${g.t}</div>` : '') + '<div class="hint">Закроется само через 5 секунд (или тапни ещё раз)</div>';
+    el.dataset.for = name;
+    el.classList.remove('hidden');
+    clearTimeout(window.__giftPopT);
+    window.__giftPopT = setTimeout(() => {
+      el.classList.add('hidden');
+      el.dataset.for = '';
+    }, 5000);
+  }
+  function adminAchOff(name, off) {
+    dbUpdate('santa/players/' + name, { achOff: off ? true : null });
+    toast(off ? `🚫 Ачивки «${name}» отменены — корона и бриллиант скрыты.` : `↩ Ачивки «${name}» снова видны.`);
+  }
+  function adminAchReset(name) {
+    const cnt = Object.keys((achStore && achStore[name]) || {}).filter(k => ACH && ACH[k]).length;
+    if (!confirm(`Сбросить ачивки только ${name}? Сейчас собрано: ${cnt}. Их можно будет получить заново.`)) return;
+    if (!fb) return alertOffline();
+    fb.remove(fb.ref('santa/achievements/' + encodeURIComponent(name))).catch(err => alert('Ошибка Firebase: ' + err.message));
+    if (achStore) delete achStore[name];
+    refreshAchUI();
+    toast(`🧹 Ачивки «${name}» сброшены — можно собирать заново.`);
+  }
+  let finaleEpoch = 0;
+  function finSub() { if (fb) { fb.onValue(fb.ref('santa/meta/finaleEpoch'), sn => { finaleEpoch = Number(sn.val()) || 0; }); } else setTimeout(finSub, 300); }
+  setTimeout(finSub, 0);
+  function sceneSeen(k) { try { const pre = isAdmin ? 'santaSceneAdm:' : 'santaScene:'; const v = localStorage.getItem(pre + k); return v !== null && Number(v) >= finaleEpoch; } catch (e) { return false; } }
+  function markScene(k) { try { const pre = isAdmin ? 'santaSceneAdm:' : 'santaScene:'; localStorage.setItem(pre + k, String(finaleEpoch)); } catch (e) {} }
+  function desktopInCard() { return document.body.classList.contains('in-card') && window.innerWidth > 600; }
+  // v36: сцены, которые нельзя показать прямо сейчас (шапка скрыта карточкой
+  // или вкладка спит), не теряются и не «сгорают» — они откладываются и срабатывают
+  // сразу, как только их можно увидеть, без перезагрузки страницы
+  const pendingScenes = [];
+  function deferScene(fn) { pendingScenes.push(fn); }
+  function flushScenes() {
+    if (document.hidden || desktopInCard()) return;
+    const q = pendingScenes.splice(0);
+    q.forEach(fn => { try { fn(); } catch (e) {} });
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) flushScenes(); });
+  function showBoom(cl) { cl.classList.remove('show'); void cl.offsetWidth; cl.classList.add('show'); setTimeout(() => cl.classList.remove('show'), 5600); }
+  function checkMgScenes() {
+    const play = (key, fn) => {
+      if (sceneSeen(key)) return;
+      if (document.hidden) {
+        // вкладка спит: сцена откладывается и срабатывает сразу при возврате, без перезагрузки
+        deferScene(() => { if (!sceneSeen(key)) { markScene(key); fn(); } });
+        return;
+      }
+      markScene(key);
+      fn();
+    };
+    if (mg && !mg.winner && mg.stoleAt) play('steal' + mg.stoleAt, () => { epicScene('steal'); laughOnce('grinch'); });
+    if (mg && mg.winner === 'catch' && mg.wonAt) play('catch' + mg.wonAt, () => { epicScene('catch'); laughOnce('santa'); });
+    if (mg && mg.winner === 'grinch' && mg.wonAt) play('grinchwin' + mg.wonAt, () => { epicScene('grinchwin'); laughOnce('grinch'); });
+  }
+  function epicScene(kind) {
+    const cl = $('boomCloud'), sh = $('santaHaul');
+    if (kind === 'steal' && cl) { cl.textContent = '💥 Бах! Гринч украл ёлку с подарками!'; showBoom(cl); }
+    else if (kind === 'catch') {
+      if (cl) { cl.textContent = '🎄 Санта вернул ёлку в деревню! Подарки на месте!'; showBoom(cl); }
+      if (sh) { sh.classList.remove('show'); void sh.offsetWidth; sh.classList.add('show'); setTimeout(() => sh.classList.remove('show'), 4700); }
+    } else if (kind === 'grinchwin' && cl) { cl.textContent = '😈 Гринч победил! Ёлка остаётся у него!'; showBoom(cl); }
   }
 
   // Видео-санта вместо эмодзи 🎅 в заголовке и баннере назначения.
@@ -1298,7 +1724,7 @@
   const DEFAULT_PLAYERS = [
     'Сергей','ТатьянОчка','Настя','Владюсик','Илья Лекарь','Андрюша',
     'Алтух','Илья Родионов','Екатерина','Шоумен','Маруся',
-    'Анна Андреевна','Елена Редхед','Артюха'
+    'Анна Андреевна','Елена Редхед','Артюха','Петя'
   ];
 
   // Пути к фото игроков (файлы лежат в папке images репозитория).
@@ -1318,7 +1744,8 @@
     'Маруся': 'images/player_marusya.jpg',
     'Анна Андреевна': 'images/player_anna.jpg',
     'Елена Редхед': 'images/player_elena.jpg',
-    'Артюха': 'images/player_artyukha.jpg'
+    'Артюха': 'images/player_artyukha.jpg',
+    'Петя': 'images/player_petya.jpg'
   };
 
   const firebaseConfig = {
@@ -1335,6 +1762,7 @@
   let draw = null;
   let reactions = {};
   let mg = null;
+  let mgLoaded = false; // v39: база реально ответила по мини-игре (даже если там пусто)
   let preGifts = null;   // снимок подарков до какашек Гринча (для отката)
   let mgAnnounced = false; // объявление о краже ёлки — один раз на игру
   let excl = '';   // правила исключений жеребьёвки (текст с сервера)
@@ -1381,7 +1809,7 @@
     return lines.map((line, i) => {
       const m = line.match(/(?:https?:\/\/|www\.)[^\s<>"']+/i);
       if (!m) {
-        return `<div class="chk-item">${i + 1}. <div class="chk-note">${esc(line)}</div></div>`;
+        return `<div class="chk-item"><div class="chk-note">${esc(line)}</div></div>`;
       }
       const u = m[0];
       const href = /^https?:\/\//i.test(u) ? u : 'https://' + u;
@@ -1389,7 +1817,7 @@
       const link = '<a class="lnk" href="' + href + '" target="_blank" rel="noopener">' + esc(show) + '</a>';
       const rest = line.replace(u, '').trim();
       const note = rest ? `<div class="chk-note">${esc(rest)}</div>` : '';
-      return `<div class="chk-item">${i + 1}. ${link}${note}</div>`;
+      return `<div class="chk-item">${link}${note}</div>`;
     }).join('');
   }
   function santaHtml(inlineStyle) {
@@ -1410,7 +1838,7 @@
   const registeredNames = () => Object.keys(players).filter(n => players[n] && players[n].takenBy);
 
   // мою карточку ищем по идентификатору устройства
-  const myCard = () => Object.keys(players).find(n => players[n] && players[n].ownerId === deviceId) || null;
+  const myCard = () => Object.keys(players).find(n => players[n] && (players[n].ownerId === deviceId || (players[n].owners && players[n].owners[deviceId]))) || null;
 
   // Слой фото: если есть файл из playerAvatars или URL от админа — фото на весь фон карточки.
   // Если фото нет — мёд 🍯. Если файл по пути не нашёлся (404) — фото-слой убирается,
@@ -1442,6 +1870,7 @@
 
   function dbUpdate(path, patch) {
     if (!fb) return alertOffline();
+    if (typeof patch !== 'object' || patch === null || Array.isArray(patch)) patch = { v: patch };
     fb.update(fb.ref(path), patch).catch(err => alert('Ошибка Firebase: ' + err.message));
   }
   function dbRemove(path) {
@@ -1474,23 +1903,68 @@
   })();
 
   let shownView = null;
+  let cardScrollTop = 0; // v34: где мы были в списке участников перед входом в карточку
+  let finaleOn = false;  // v34: игра завершена — все (кроме админа) видят экран победы
   function go(view) {
-    ['authView','mainView','cardView','adminView'].forEach(v => $(v).classList.add('hidden'));
+    ['authView','mainView','cardView','adminView','finaleView'].forEach(v => $(v).classList.add('hidden'));
     $(view).classList.remove('hidden');
-    // скроллим наверх только при смене экрана, а не при перерисовке того же экрана
-    if (shownView !== view) window.scrollTo(0, 0);
+    // v34: при выходе из карточки возвращаемся ровно к тому месту списка, откуда зашли;
+    // при остальных переходах — наверх
+    if (shownView !== view) {
+      if (shownView === 'cardView' && view === 'mainView' && cardScrollTop > 0) window.scrollTo(0, cardScrollTop);
+      else window.scrollTo(0, 0);
+    }
     shownView = view;
+  }
+
+  // v34: экран победы — считаем ачивки каждого игрока, показываем лидера
+  function renderFinale() {
+    const wrap = document.getElementById('finPhotoWrap');
+    if (!wrap) return;
+    const counts = {};
+    Object.keys(players || {}).forEach(n => {
+      if (players[n] && players[n].takenBy) counts[n] = Object.keys((achStore && achStore[n]) || {}).filter(k => ACH && ACH[k]).length;
+    });
+    const names = Object.keys(counts);
+    const max = names.length ? Math.max.apply(null, names.map(n => counts[n])) : 0;
+    const winners = names.filter(n => counts[n] === max);
+    const one = winners.length === 1;
+    const msg = document.getElementById('finMsg');
+    const sub = document.getElementById('finSub');
+    if (msg) msg.textContent = names.length
+      ? (one ? '🏆 Победа! ' + winners[0] + ' собрал больше всех ачивок' : '🏆 Победа! ' + winners.join(', ') + ' собрали больше всех ачивок')
+      : '🏆 Победа!';
+    if (sub) sub.textContent = one && max ? 'Ачивок собрано: ' + max : '';
+    const av = one ? playerAvatars[winners[0]] : '';
+    // v37: несколько победителей — просто имена без фото и кубок вместо мёда
+    wrap.innerHTML = one && names.length && av
+      ? '<img class="fin-photo" src="' + esc(av) + '" alt="' + esc(winners[0]) + '" onerror="this.parentNode.innerHTML=\'🍯\'">'
+      : one ? '<span class="fin-honey">🍯</span>' : '';
   }
 
   function route() {
     const h = location.hash;
     document.body.classList.toggle('in-card', !isAdmin && !!me && h.startsWith('#/card/'));
+    // v34: экран победы вместо баннера — все, включая незалогиненных; админ остаётся в панели
+    document.body.classList.toggle('finale-on', finaleOn && !isAdmin);
+    flushScenes(); // v36: отложенные сцены срабатывают сразу, как только их видно
     updateTreeState();
+    checkMgScenes();
     if (isAdmin) { renderAdmin(); return go('adminView'); }
+    if (finaleOn) {
+      const pv = document.getElementById('playerLoginForm'); if (pv) pv.classList.add('hidden');
+      const af = document.getElementById('adminLoginForm'); if (af) af.classList.add('hidden');
+      const rc = document.getElementById('roleChoice'); if (rc) rc.classList.remove('hidden');
+      renderFinale();
+      return go('finaleView');
+    }
     if (!me) { renderLoginSelect(); return go('authView'); }
     if (h.startsWith('#/card/')) {
-      renderCard(decodeURIComponent(h.slice(7)));
-      return go('cardView');
+      if (shownView === 'mainView') cardScrollTop = window.scrollY || document.documentElement.scrollTop || 0; // v34
+      renderCard(decodeURIComponent(h.slice(7).split('?')[0]));
+      const rr = go('cardView');
+      if (h.indexOf('?santa') !== -1) setTimeout(() => { const blk = document.getElementById('wishBlock'); if (blk) blk.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+      return rr;
     }
     renderMain();
     go('mainView');
@@ -1502,7 +1976,7 @@
     if (!t) return;
     const a = t.dataset.action;
     if (a === 'show-player-login') showLogin('player');
-    else if (a === 'show-admin-login') showLogin('admin');
+    else if (a === 'show-admin-login') { showLogin('admin'); if (document.body.classList.contains('finale-on')) go('authView'); } // v34: с экрана победы — сразу к входу админа
     else if (a === 'back-to-roles') showLogin(null);
     else if (a === 'go-main') { location.hash = 'main'; route(); }
     else if (a === 'logout') logout();
@@ -1527,6 +2001,9 @@
     else if (a === 'mg-check') mgCheck(t.dataset.name);
     else if (a === 'tree-gift') treeGift();
     else if (a === 'grinch-gift') grinchGift();
+    else if (a === 'gift-pop') giftPop(t.dataset.name);
+    else if (a === 'adm-ach-off') adminAchOff(t.dataset.name, t.dataset.off === '1');
+    else if (a === 'adm-ach-reset') adminAchReset(t.dataset.name);
     else if (a === 'easter-egg') openEaster();
     else if (a === 'easter-close') closeEaster();
   });
@@ -1535,6 +2012,7 @@
     const ov = $('easterOverlay');
     const v = $('easterVideo');
     if (!ov || !v) return;
+    if (me && (!achStore[me] || !achStore[me].mic)) { achAward('mic'); achToast('mic'); }
     ov.classList.remove('hidden');
     try { v.currentTime = 0; } catch (e) {}
     const pr = v.play();
@@ -1567,7 +2045,7 @@
       const takenByOther = p.ownerId && p.ownerId !== deviceId;
       const isMine = mine && n === mine;
       let label = esc(n);
-      if (takenByOther) label = '\ud83d\udd12 ' + label + ' \u2014 Занят, вход по PIN';
+      if (takenByOther) label = '\ud83d\udd12 ' + label + ' \u2014 Заняты, вход по PIN и паролю';
       else if (isMine) label = label + ' \u2014 это твой персонаж';
       return `<option value="${esc(n)}">${label}</option>`;
     }).join('');
@@ -1578,7 +2056,7 @@
     updateLoginNote();
   }
 
-  // пометка при выборе занятого персонажа: «Занят — вход по PIN»
+  // пометка при выборе занятого персонажа: «Заняты — вход по PIN и паролю»
   function updateLoginNote() {
     const sel = $('loginName');
     const note = $('loginTakenNote');
@@ -1598,17 +2076,11 @@
   // Плашка-подсказка: показывается ПОСЛЕ входа, один раз на устройство;
   // после снятия регистрации админом — всем заново (эпоха в santa/meta/hintEpoch)
   let hintEpoch = 0;
-  (function hintSub() {
-    if (fb) {
-      try { fb.onValue(fb.ref('santa/meta/hintEpoch'), snap => { hintEpoch = Number(snap.val()) || 0; }); } catch (e) {}
-      return;
-    }
-    setTimeout(hintSub, 300);
-  })();
+  if (fb) fb.onValue(fb.ref('santa/meta/hintEpoch'), snap => { hintEpoch = Number(snap.val()) || 0; });
   function enterWithHint(next) {
     let raw = null, seen = 0;
     try { raw = localStorage.getItem('santa-hint-epoch'); seen = Number(raw) || 0; } catch (e) {}
-    if (raw !== null && seen >= hintEpoch) return next();
+    if (raw != null && seen >= hintEpoch) return next();
     const ov = document.getElementById('entryHint');
     if (!ov) return next();
     ov.classList.remove('hidden');
@@ -1632,6 +2104,7 @@
     };
     setTimeout(tick, 1000);
   }
+  console.log('🍯 v21 · подгонка-имён+плашка-эпоха');
 
   $('playerGoBtn').addEventListener('click', () => {
     const name = $('loginName').value;
@@ -1652,6 +2125,7 @@
       if (pinHash(pinInput) !== p.pinHash)
         return alert('Неверный PIN-код! Он выдаётся один раз при регистрации персонажа.');
       const owners = Object.assign({}, p.owners || {}); owners[deviceId] = true;
+      p.owners = owners;
       dbUpdate('santa/players/' + name, { owners: owners });
       me = name; saveMe(name); enterWithHint(route);
       return;
@@ -1864,7 +2338,7 @@
     if (myRecipient) {
       box.classList.remove('hidden');
       box.innerHTML = `${santaHtml('height:5.2em;border-radius:16px;')} Ты — Тайный Санта для <b>${esc(myRecipient)}</b>!
-        <br><a href="#/card/${encodeURIComponent(myRecipient)}">Открыть его карточку →</a>`;
+        <br><a href="#/card/${encodeURIComponent(myRecipient)}?santa">Открыть его карточку →</a>`;
     } else {
       box.classList.add('hidden');
     }
@@ -1879,7 +2353,7 @@
       const btn = mine
         ? `<button class="btn" disabled>Это твой персонаж ✔</button>`
         : taken
-          ? `<button class="btn" disabled>Занят</button>`
+          ? `<button class="btn" disabled>Персонаж выбран</button>`
           : alreadyHave
             ? `<button class="btn" disabled title="Можно выбрать только одну карточку">🔒 Одна карточка на игрока</button>`
             : `<button class="btn" data-action="select" data-name="${esc(n)}">Выбрать персонажа</button>`;
@@ -1887,15 +2361,15 @@
         <div class="card${hasPhoto ? ' has-photo' : ''}">
           ${iconHtml(p, n, n)}
           <div class="cbody">
-            <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a>${p.takenBy ? `<span class="pres-dot" data-pres="${esc(n)}"></span>` : ''}${mgBadgeHtml(n)}</h3>
+            <h3><a href="#/card/${encodeURIComponent(n)}">${esc(n)}</a>${p.takenBy ? `<span class="pres-dot" data-pres="${esc(n)}"></span>` : ''}${perunBadgeHtml(n)}${mgBadgeHtml(n)}</h3>
             <div class="desc">${esc(p.desc || 'Описание скоро появится…')}</div>
-            ${giftBadge(p)}
-            ${taken ? `<div class="taken">Персонаж выбран ${mine ? '(тобой)' : ''}</div>` : ''}
+            ${giftBadge(p, n)}
             ${btn}
           </div>
         </div>`;
     }).join('');
     refreshDots();
+    fitTiles();
     renderMgPanel();
   }
 
@@ -1962,8 +2436,6 @@
         </div>
       </div>`;
   }
-
-  
   // ======== РЕАКЦИИ: СЕРДЦЕ ИЛИ КАКАШКА ========
   // У каждого игрока один голос: либо сердце, либо какашка.
   // Клик по выбранному снимает голос («отжать лайк»), клик по другому — переключает.
@@ -1974,8 +2446,8 @@
     let hearts = 0, poops = 0;
     Object.values(rs).forEach(v => { if (v === 'heart') hearts++; else if (v === 'poop') poops++; });
     const mine = rs[deviceId] || '';
-    const hCls = 'rx' + (hearts ? ' heart-on' : '') + (mine === 'heart' ? ' rx-on rx-mine' : '');
-    const pCls = 'rx' + (poops ? ' poop-on' : '') + (mine === 'poop' ? ' rx-on rx-mine' : '');
+    const hCls = 'rx' + (hearts ? ' heart-on rx-live' : '') + (mine === 'heart' ? ' rx-on rx-mine' : '');
+    const pCls = 'rx' + (poops ? ' poop-on rx-live' : '') + (mine === 'poop' ? ' rx-on rx-mine' : '');
     return `<span class="rx-zone" title="Поставить реакцию — у каждого один голос: сердце или какашка">
       <button class="${hCls}" data-action="rx-set" data-type="heart" data-name="${esc(name)}">❤️${hearts ? `<span class="rx-n">${hearts}</span>` : ''}</button>
       <button class="${pCls}" data-action="rx-set" data-type="poop" data-name="${esc(name)}">💩${poops ? `<span class="rx-n">${poops}</span>` : ''}</button>
@@ -1993,6 +2465,9 @@
     route();                                      // мгновенный отклик: свечение и счётчик сразу
     if (mine === type) dbRemove(path);            // Firebase подтверждает в фоне
     else dbSet(path, type);
+    if (type === 'heart' && /^илья/i.test(name || '') && mine !== type) {
+      if (!achStore[me] || !achStore[me].skoraya) { achAward('skoraya'); achToast('skoraya'); }
+    }
   }
 
   // ======== МИНИ-ИГРА «НАЙДИ ГРИНЧА» ========
@@ -2009,7 +2484,11 @@
     const santaP = regs[hashStr(seed + '::santa') % regs.length];
     let grinchP = regs[hashStr(seed + '::grinch') % regs.length];
     if (grinchP === santaP) grinchP = regs[(hashStr(seed + '::grinch') + 1) % regs.length];
-    dbSet('santa/minigame', { santa: santaP, grinch: grinchP, checks: {}, winner: null, caughtBy: null });
+    // v35: роли показываем мгновенно — локально, не дожидаясь ответа базы
+    mg = { santa: santaP, grinch: grinchP, checks: {}, winner: null, caughtBy: null, stoleAt: Date.now() };
+    try { renderMgAdmin(); } catch (e) {}
+    try { route(); } catch (e) {}
+    dbSet('santa/minigame', { santa: santaP, grinch: grinchP, checks: {}, winner: null, caughtBy: null, stoleAt: Date.now() });
   }
   function mgMyActions() {
     return Object.values((mg && mg.checks && mg.checks[deviceId]) || {});
@@ -2024,9 +2503,10 @@
     if (target === me) return alert('Себя проверять нельзя!');
     const result = role === 'grinch'
       ? (target === mg.santa ? 'santa' : 'clean')
-      : (target === mg.grinch ? 'grinch' : 'clean');
+      : (target === mg.grinch ? (role === 'santa' || mg.tricked ? 'grinch' : 'trick') : 'clean');
     const idx = role === 'santa' ? String(used.length) : '0';
     dbSet('santa/minigame/checks/' + deviceId + '/' + idx, { target, result, role, by: me });
+    if (result === 'trick') dbUpdate('santa/minigame', { tricked: { by: me, at: Date.now() } });
   }
   // Итоги игры: кто победил и кто получает приз
   function mgEval() {
@@ -2035,21 +2515,97 @@
     Object.keys(mg.checks || {}).forEach(k => Object.values(mg.checks[k] || {}).forEach(v => flat.push(v)));
     const hitSanta = flat.find(v => v.result === 'santa');
     const hitGrinch = flat.find(v => v.result === 'grinch');
-    if (hitSanta) { dbUpdate('santa/minigame', { winner: 'grinch' }); return; }
-    if (hitGrinch) { dbUpdate('santa/minigame', { winner: 'catch', caughtBy: hitGrinch.by }); return; }
+    if (hitSanta) { dbUpdate('santa/minigame', { winner: 'grinch', wonAt: Date.now() }); return; }
+    if (hitGrinch) { dbUpdate('santa/minigame', { winner: 'catch', caughtBy: hitGrinch.by, wonAt: Date.now() }); return; }
     const regs = draw ? Object.keys(draw) : [];
     const used = n => Object.keys((mg.checks && mg.checks[n]) || {}).length;
     const residents = regs.filter(n => n !== mg.santa && n !== mg.grinch);
     if (used(mg.santa) >= 2 && used(mg.grinch) >= 1 && residents.every(n => used(n) >= 1))
-      dbUpdate('santa/minigame', { winner: 'grinch' });
+      dbUpdate('santa/minigame', { winner: 'grinch', wonAt: Date.now() });
   }
   // Бейдж-приз: 💎 бриллиант — Гринчу, 👑 корона — тому, кто поймал Гринча
   function mgBadgeHtml(name) {
     if (!mg || !mg.winner) return '';
-    if (mg.winner === 'grinch' && name === mg.grinch) return '<span class="mg-badge mg-diamond">💎</span>';
-    if (mg.winner === 'catch' && name === mg.caughtBy) return '<span class="mg-badge mg-crown">👑</span>';
+    const pp = players && players[name];
+    if (pp && pp.achOff) return '';
+    if (mg.winner === 'grinch' && name === mg.grinch) return '<span class="mg-badge mg-diamond" data-ach="diamond">💎</span>';
+    if (mg.winner === 'catch' && name === mg.caughtBy) return '<span class="mg-badge mg-crown" data-ach="crown">👑</span>';
     return '';
   }
+  // v41: ачивка Артюхи — без названия, не попадает в плашку ачивок, всегда первая.
+  // Стоит в карточке между онлайн-точкой и реакциями. Если perun.jpeg не найден —
+  // картинка тихо скрывается, остаются сверкающие молнии.
+  // v42: бейдж Перуна — одна картинка (переведена в белые очертания на прозрачном
+  // фоне, стиль эмодзи) и две тонкие белые молнии (SVG, не эмодзи), без повторений.
+  const PERUN_BOLT = '<svg class="perun-bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 L6.5 13 L11 13 L9 22 L17.5 10 L12.5 10 Z" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  function perunBadgeHtml(name) {
+    if (name !== 'Артюха') return '';
+    const cls = perunOutlineUrl ? 'perun-outline' : 'perun-raw';
+    const src = perunOutlineUrl || 'perun.jpeg';
+    const img = '<img class="perun-img ' + cls + '" src="' + src + '" alt="" onerror="this.style.display=\'none\'">';
+    return '<span class="perun-ach">' + PERUN_BOLT + img + PERUN_BOLT + '</span>';
+  }
+  // Превращаем perun.jpeg в белые очертания на прозрачном фоне: grayscale + фильтр
+  // Собеля, результат — PNG с прозрачностью. Если не выйдет — остаётся обычное фото.
+  let perunOutlineUrl = null;
+  function perunApplyOutline() {
+    if (!perunOutlineUrl) return;
+    document.querySelectorAll('img.perun-img').forEach(im => {
+      if (im.dataset.perunDone) return;
+      im.dataset.perunDone = '1';
+      im.src = perunOutlineUrl;
+      im.classList.remove('perun-raw');
+      im.classList.add('perun-outline');
+    });
+  }
+  function perunInitOutline() {
+    const im = new Image();
+    im.onload = function () {
+      try {
+        const maxSide = 110;
+        const k = Math.min(1, maxSide / Math.max(im.width || 1, im.height || 1));
+        const w = Math.max(4, Math.round((im.width || 64) * k));
+        const h = Math.max(4, Math.round((im.height || 64) * k));
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(im, 0, 0, w, h);
+        const d = ctx.getImageData(0, 0, w, h).data;
+        const out = ctx.createImageData(w, h);
+        const o = out.data;
+        let br = 0, bg = 0, bb = 0, bn = 0;
+        const corners = [[0, 0], [w - 6, 0], [0, h - 6], [w - 6, h - 6]];
+        for (const [cx, cy] of corners) {
+          for (let yy = 0; yy < 6; yy++) for (let xx = 0; xx < 6; xx++) {
+            const px = (Math.min(Math.max(cy + yy, 0), h - 1) * w + Math.min(Math.max(cx + xx, 0), w - 1)) * 4;
+            br += d[px]; bg += d[px + 1]; bb += d[px + 2]; bn++;
+          }
+        }
+        br /= bn; bg /= bn; bb /= bn;
+        const tol = 42, soft = 22;
+        for (let q = 0, p = 0; q < w * h; q++, p += 4) {
+          const dr = d[p] - br, dg = d[p + 1] - bg, db = d[p + 2] - bb;
+          const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+          if (dist < tol) { o[p + 3] = 0; }
+          else if (dist < tol + soft) { o[p + 3] = Math.round(255 * (1 - (dist - tol) / soft)); o[p] = d[p]; o[p + 1] = d[p + 1]; o[p + 2] = d[p + 2]; }
+          else { o[p] = d[p]; o[p + 1] = d[p + 1]; o[p + 2] = d[p + 2]; o[p + 3] = 255; }
+        }
+        ctx.putImageData(out, 0, 0);
+        perunOutlineUrl = c.toDataURL('image/png');
+        perunApplyOutline();
+      } catch (e) { /* канвас недоступен — остаётся исходное фото */ }
+    };
+    im.onerror = function () {
+      document.querySelectorAll('img.perun-img').forEach(x => x.classList.add('perun-missing'));
+    };
+    im.src = 'perun.jpeg';
+    if (document.body && window.MutationObserver) {
+      let tmr = null;
+      new MutationObserver(() => { if (tmr) return; tmr = setTimeout(() => { tmr = null; perunApplyOutline(); }, 80); })
+        .observe(document.body, { childList: true, subtree: true });
+    }
+  }
+  perunInitOutline();
   function mgTargetsList() {
     const regs = draw ? Object.keys(draw) : [];
     return regs.filter(n => n !== me).map(n =>
@@ -2063,7 +2619,8 @@
     const my = mgMyActions();
     const role = me === mg.santa ? 'santa' : me === mg.grinch ? 'grinch' : 'resident';
     const resLine = r => r.result === 'grinch' ? `<b class="hit">Гринч!</b>`
-      : r.result === 'santa' ? `<b class="hit">Это Санта!</b>` : `<b class="miss">чист</b>`;
+      : r.result === 'santa' ? `<b class="hit">🎅 Это Санта!</b>`
+      : r.result === 'trick' ? `<b class="hit">👺 Обхитрил и ушёл!</b>` : `<b class="miss">чист</b>`;
     let body = '';
     if (mg.winner) {
       if (mg.winner === 'catch')
@@ -2088,6 +2645,7 @@
     if (my.length) body += `<div style="margin-top:8px"><b>Твои результаты:</b></div>` +
       my.map(r => `<div class="mg-result">${esc(r.target)} — ${resLine(r)}</div>`).join('');
     if (!mg.winner) body += `<div class="hint" style="margin-top:6px">Результаты проверок видит только тот, кто проверял. ${role === 'grinch' ? 'Найди Санту раньше, чем найдут тебя!' : 'Найди Гринча!'}</div>`;
+    if (mg.tricked && !mg.winner) body = `<div class="mg-steal-banner">👺 Гринч: «Обхитрил и ушёл!» — подарок украден у <b>${esc(mg.tricked.by)}</b> 💩</div>` + body;
     if (!mg.winner) body = `<div class="mg-steal-banner">😈 Гринч похитил ёлку с подарками! Она вернётся в деревню, только если его поймать 🎄</div>` + body;
     $('mgBody').innerHTML = body;
   }
@@ -2096,11 +2654,13 @@
     if (!box || !info) return;
     const av = $('appVersion'); if (av) av.textContent = APP_VERSION;
     if (!mg) {
-      if (draw) {
-        box.classList.remove('hidden');
-        info.innerHTML = '<div class="mg-steal-banner">ℹ️ Жеребьёвка проведена, но роли ещё не разыграны (её делала старая версия сайта). Отмени её тумблером ниже и запусти заново — появятся Санта, Гринч и статусы.</div>';
-      } else {
-        box.classList.add('hidden');
+      box.classList.add('hidden');
+      // v39: пока база не ответила по мини-игре, ничего не мигрируем — иначе при загрузке
+      // страницы mg выглядит пустым только потому, что снимок ещё не пришёл
+      if (mgLoaded && draw && !window.__mgMigrated) {
+        // v32: авто-миграция — старая жеребьёвка без ролей разыгрывается сама
+        window.__mgMigrated = true;
+        try { startMinigame(draw); } catch (e) {}
       }
       return;
     }
@@ -2109,7 +2669,7 @@
     const rows = Object.keys(players || {}).map(n => {
       const acts = Object.values((mg.checks && mg.checks[n]) || {});
       const quota = n === mg.santa ? '2' : '1';
-      const det = acts.map(a => `${esc(a.target)}: ${a.result === 'grinch' ? 'Гринч' : a.result === 'santa' ? 'Санта' : 'чист'}`).join('; ') || '—';
+      const det = acts.map(a => `${esc(a.target)}: ${a.result === 'grinch' ? 'Гринч' : a.result === 'santa' ? '🎅 Санта' : a.result === 'trick' ? '👺 обманут' : 'чист'}`).join('; ') || '—';
       return `<tr><td>${esc(n)}<br><span style="font-size:.8rem">${roleOf(n)}</span></td>
         <td>${acts.length}/${quota}</td><td>${det}</td></tr>`;
     }).join('');
@@ -2133,13 +2693,14 @@
     const hasPhoto = !!(playerAvatars[name] || (p && p.avatar));
     const isShowman = name === 'Шоумен';
     $('bigCard').classList.toggle('has-photo', hasPhoto);
+    $('bigCard').dataset.pname = name;
 
     const view = (val, empty) => (val || '').trim() ? linkify(val) : `<i>${empty}</i>`;
     const aboutBox = `<div class="box"><h4>✨ О себе</h4><div class="box-view">${view(p.desc, 'Пока пусто…')}</div></div>`;
     let boxes = '';
     if (canSee) {
       boxes = `
-        <div class="boxes-grid">
+        <div class="boxes-grid" id="wishBlock">
           ${isMe
             ? editBox('✨', 'О себе', 'desc', 'Пара слов о себе — это увидят все.')
             : aboutBox}
@@ -2152,13 +2713,13 @@
         </div>`;
     } else if (!draw) {
       boxes = `
-        <div class="boxes-grid">
+        <div class="boxes-grid" id="wishBlock">
           ${aboutBox}
           <div class="box"><h4>🔒 Тайна</h4>Чек-лист и пожелания увидит только твой Тайный Санта после жеребьёвки.</div>
         </div>`;
     } else {
       boxes = `
-        <div class="boxes-grid">
+        <div class="boxes-grid" id="wishBlock">
           ${aboutBox}
           <div class="box"><h4>🔒 Тайна</h4>Чек-лист и пожелания видит только Тайный Санта этого игрока.</div>
         </div>`;
@@ -2169,8 +2730,8 @@
       adminControls = `
         <div class="box" style="border-color:#b71c1c">
           <h4>🔧 Админ: редактирование</h4>
-          <label>Ссылка на аватар (URL фото)</label>
-          <input id="admAva" value="${esc(p.avatar || '')}" placeholder="https://.../photo.jpg">
+          <button class="btn btn-red" data-action="adm-ach-off" data-name="${esc(name)}" data-off="${p.achOff ? '0' : '1'}">${p.achOff ? '↩ Вернуть ачивки' : '🚫 Отменить ачивки'}</button>
+          <button class="btn" data-action="adm-ach-reset" data-name="${esc(name)}" style="margin-top:6px">🧹 Сбросить ачивки</button>
           <label>Описание игрока</label>
           <textarea id="admDesc">${esc(p.desc || '')}</textarea>
           <div class="row" style="margin-top:10px">
@@ -2183,21 +2744,93 @@
     }
 
     $('bigCard').innerHTML = `
-      ${iconHtml(p, name)}
+      <div class="photo-zone">
+        ${iconHtml(p, name)}
+        <div class="cbody overlay-panels">
+          <h2><span class="hd-l">${isMe ? '(это ты)' : (isShowman ? `<span class="easter-link" data-action="easter-egg" title="Тут спрятана пасхалка…">${esc(name)}</span>` : esc(name))}</span>${p.takenBy ? ` <span class="pres-dot" data-pres="${esc(name)}"></span>` : ''}${perunBadgeHtml(name)}${reactionsHtml(name)}</h2>
+          ${isMe && p.pin ? `<div class="pin-badge">🔑 Твой PIN-код: <b>${esc(String(p.pin))}</b> — виден только тебе</div>` : ''}
+          <div class="ach-plaque"><div class="ach-title">🏆 Ачивки</div><div class="ach-items">${achItems(name)}</div></div>
+        </div>
+      </div>
       <div class="cbody">
-        <h2><span class="hd-l">${isShowman ? `<span class="easter-link" data-action="easter-egg" title="Тут спрятана пасхалка…">${esc(name)}</span>` : esc(name)}${isMe ? ' (это ты!)' : ''}</span>${p.takenBy ? ` <span class="pres-dot" data-pres="${esc(name)}"></span>` : ''}${mgBadgeHtml(name)}${reactionsHtml(name)}</h2>
-        ${isMe && p.pin ? `<div class="pin-badge">🔑 Твой PIN-код: <b>${esc(String(p.pin))}</b> — виден только тебе</div>` : ''}
+        ${giftPanel(p, isMe)}
         ${boxes}
         ${adminControls}
-        ${p.name === 'Екатерина' ? '' : '<div class="gp-spacer"></div>'}
-        ${giftPanel(p, isMe)}
       </div>`;
     if (isShowman) {
       const ph = $('bigCard').querySelector('.photo');
       if (ph) { ph.classList.add('easter-link'); ph.setAttribute('data-action', 'easter-egg'); }
     }
     refreshDots();
+    fitCardRow(name);
   }
+
+  /* v13: адаптив карточки — свободный верх фото (freeTop) и имя в одну строку с реакциями */
+  const CARD_FIT = {
+    'Илья Лекарь': { freeTop: 230 },              // имя ниже лица
+    'Артюха': { nameScale: 0.8 },                 // текст в жёлтой плашке поменьше
+    'Екатерина': { freeTop: 140, minZone: 560 },  // фото крупнее, имя ниже — лицо видно
+    'Елена Редхед': { freeTop: 120 },             // имя ниже — лицо видно
+    'ТатьянОчка': { freeTop: 120 }                // имя ниже — лицо видно
+  };
+  function fitCardRow(name) {
+    const card = document.querySelector('#bigCard .bigcard');
+    if (!card) return;
+    const fit = CARD_FIT[name] || {};
+    const zone = card.querySelector('.photo-zone');
+    const panels = card.querySelector('.overlay-panels');
+    const img = card.querySelector('.photo img');
+    // 1) гарантируем свободный верх фото: нижняя граница панелей не заходит выше freeTop от верха снимка
+    const applyTop = () => {
+      if (!zone || !panels || !img || !img.naturalWidth) return;
+      const panH = panels.offsetHeight || 0;
+      const need = Math.max(320, fit.minZone || 0, Math.round(panH + (fit.freeTop || 0)));
+      zone.style.minHeight = need + 'px';
+      // персональная растяжка фото: на десктопе снимаем потолок 420px, чтобы снимок стал крупнее
+      if (fit.minZone) zone.style.maxHeight = Math.max(need, 420) + 'px';
+    };
+    if (img && !img.complete) { img.addEventListener('load', applyTop, { once: true }); img.addEventListener('error', applyTop, { once: true }); }
+    else { applyTop(); }
+    // 2) имя напротив реакций в одну строку: при нехватке места уменьшаем шрифт имени
+    const row = card.querySelector('.overlay-panels h2');
+    const hd = row && row.querySelector('.hd-l');
+    if (!row || !hd) return;
+    hd.style.fontSize = '';
+    let base = parseFloat(getComputedStyle(hd).fontSize) || 18;
+    let size = base;
+    if (fit.nameScale) { size = Math.max(10, Math.round(base * fit.nameScale)); hd.style.fontSize = size + 'px'; }
+    const minSize = 11;
+    // плашка с overflow:hidden режет текст раньше строки — проверяем и её (scrollWidth), и всю строку
+    const fits = () => (hd.scrollWidth <= hd.clientWidth + 1) && (row.scrollWidth <= row.clientWidth + 1);
+    let guard = 0;
+    while (!fits() && size > minSize && guard++ < 14) {
+      size -= 1;
+      hd.style.fontSize = size + 'px';
+    }
+  }
+
+  /* v18: универсальное правило «ничего не вылезает» для плиток главной */
+  function fitTiles() {
+    document.querySelectorAll('#cardsGrid .card h3').forEach(h3 => {
+      const a = h3.querySelector('a');
+      if (!a) return;
+      a.style.fontSize = '';
+      let size = parseFloat(getComputedStyle(a).fontSize) || 16;
+      let guard = 0;
+      const truncated = () => a.scrollWidth > a.clientWidth + 1;
+      while (truncated() && size > 11 && guard++ < 8) {
+        size -= 1;
+        a.style.fontSize = size + 'px';
+      }
+    });
+  }
+  window.addEventListener('resize', () => {
+    fitTiles();
+    const card = document.querySelector('#bigCard .bigcard');
+    if (!card) return;
+    const hd = card.querySelector('.overlay-panels h2 .hd-l');
+    if (hd) { hd.style.fontSize = ''; fitCardRow(card.dataset.pname || ''); }
+  });
 
   function saveField(field) {
     const el = $('edt-' + field);
@@ -2213,7 +2846,7 @@
     renderCard(me);
   }
   function adminSaveCard(name) {
-    dbUpdate('santa/players/' + name, { avatar: $('admAva').value.trim(), desc: $('admDesc').value.trim() });
+    dbUpdate('santa/players/' + name, { desc: $('admDesc').value.trim() });
     alert('Сохранено!');
   }
 
@@ -2234,7 +2867,7 @@
       return `
         <div class="admrow">
           <div><b>${esc(n)}</b><br><span style="font-size:.8rem">${p.takenBy ? 'зарегистрирован' : 'не зарегистрирован'}</span></div>
-          <div><input placeholder="URL аватара" data-ava="${esc(n)}" value="${esc(p.avatar || '')}"></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><button class="btn btn-red" style="padding:8px" data-action="adm-ach-off" data-name="${esc(n)}" data-off="${p.achOff ? '0' : '1'}">${p.achOff ? '↩ Вернуть ачивки' : '🚫 Отменить ачивки'}</button><button class="btn" style="padding:8px" data-action="adm-ach-reset" data-name="${esc(n)}">🧹 Сбросить ачивки</button></div>
           <div><input placeholder="Описание" data-desc="${esc(n)}" value="${esc(p.desc || '')}"></div>
           <div><span style="font-size:.8rem;opacity:.85">Подарок: <b>${p.gift ? esc(p.gift) : '—'}</b></span><br>
             <select data-giftsel="${esc(n)}" style="width:100%;max-width:220px;background:#5d1010;color:#fff;border:1px solid #ffb74d;border-radius:6px;padding:3px">
@@ -2266,7 +2899,6 @@
 
   function adminSave(name) {
     dbUpdate('santa/players/' + name, {
-      avatar: document.querySelector(`[data-ava="${CSS.escape(name)}"]`).value.trim(),
       desc:   document.querySelector(`[data-desc="${CSS.escape(name)}"]`).value.trim()
     });
     alert('Сохранено!');
@@ -2276,9 +2908,8 @@
   function adminUnregister(name) {
     if (!confirm(`Снять регистрацию с «${name}»? Игрок сможет выбрать персонажа заново.`)) return;
     dbUpdate('santa/players/' + name, { takenBy: null, ownerId: null, pinHash: null, pin: null, owners: null, gift: null });
-    // обе подсказки-анимации покажутся всем заново
-    try { dbSet('santa/meta/finaleEpoch', Date.now()); } catch (e) {}
-    try { dbSet('santa/meta/hintEpoch', Date.now()); } catch (e) {}
+    dbSet('santa/meta/hintEpoch', Date.now()); // сброс подсказки: у всех плашка покажется заново
+    dbSet('santa/meta/finaleEpoch', Date.now()); // сброс финалов: сцены у всех покажутся заново
   }
 
   // выдать игроку подарок по выбору админа
@@ -2302,6 +2933,151 @@
     dbUpdate('santa/players/' + name, { pinHash: pinHash(pin), pin: pin });
     alert('Новый PIN-код для «' + name + '»: ' + pin + '\n\nПередай его игроку лично — при следующем входе с нового устройства он введёт этот код.');
   }
+
+  // === Звуки: смех Гринча и голос Санты (v38 — движок на верхнем уровне, виден всем) ===
+  // Проверено на живом файле: звук играет, когда он создаётся ПРЯМО в момент сцены
+  // и сразу зовётся play(). Никакой стадии ожидания, которая может «подвиснуть».
+  // Кэш (foundAudio) нужен только для мгновенного повтора уже найденного файла,
+  // а очередь (pendingSounds) — на случай блокировки автоплея: заиграет на первом тапе.
+  const SOUND_FILES = {
+    grinch: ['гринч.mp3','Гринч.mp3','grinch.mp3','Grinch.mp3','гринч.wav','grinch.wav','гринч.m4a','grinch.m4a','audio/гринч.mp3','audio/Гринч.mp3','audio/grinch.mp3','audio/Grinch.mp3','audio/гринч.wav','audio/grinch.wav','audio/гринч.m4a','audio/grinch.m4a'],
+    santa:  ['санта.mp3','Санта.mp3','santa.mp3','Santa.mp3','санта.wav','santa.wav','санта.m4a','santa.m4a','audio/санта.mp3','audio/Санта.mp3','audio/santa.mp3','audio/Santa.mp3','audio/санта.wav','audio/santa.wav','audio/санта.m4a','audio/santa.m4a']
+  };
+  let mgCtx = null;
+  const pendingSounds = [];
+  const pendingFallback = [];
+  function getMgCtx() {
+    try {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      if (!mgCtx) mgCtx = new C();
+      if (mgCtx.state === 'suspended') { try { mgCtx.resume(); } catch (e) {} }
+      return mgCtx.state === 'running' ? mgCtx : null;
+    } catch (e) { return null; }
+  }
+  function playMgFallback(kind) {
+    try {
+      const ctx = getMgCtx();
+      if (!ctx) { if (pendingFallback.indexOf(kind) === -1) pendingFallback.push(kind); armAudioUnlock(); return; }
+      const t0 = ctx.currentTime;
+      let notes;
+      if (kind === 'grinch') {
+        notes = [[660,0,.14],[594,.16,.14],[494,.34,.16],[392,.52,.22],[330,.78,.3]];
+      } else {
+        notes = [[523,0,.16],[659,.17,.16],[784,.34,.16],[1047,.51,.26],[880,.8,.2],[1047,1.0,.4]];
+      }
+      notes.forEach(it => {
+        const f = it[0], st = it[1], d = it[2];
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = kind === 'grinch' ? 'sawtooth' : 'triangle';
+        o.frequency.setValueAtTime(f, t0 + st);
+        g.gain.setValueAtTime(0.0001, t0 + st);
+        g.gain.exponentialRampToValueAtTime(0.22, t0 + st + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + st + d);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t0 + st); o.stop(t0 + st + d + 0.05);
+      });
+    } catch (e) {}
+  }
+  // v32: разблокировка звука — браузер блокирует autoplay; queued звуки играют на первом тапе
+  function armAudioUnlock() {
+    ['pointerdown', 'touchstart', 'click'].forEach(ev =>
+      document.addEventListener(ev, function once() {
+        document.removeEventListener(ev, once);
+        try { if (mgCtx && mgCtx.state === 'suspended') mgCtx.resume(); } catch (e) {}
+        while (pendingSounds.length) { try { pendingSounds.shift().play(); } catch (e) {} }
+        const fbq = pendingFallback.splice(0);
+        fbq.forEach(k => playMgFallback(k));
+      }, { once: true }));
+  }
+  armAudioUnlock(); // взводим разблокировку сразу при загрузке страницы
+  const foundAudio = {}; // kind -> живой Audio, найденный хоть раз — повтор мгновенный
+  function isAlive(a) {
+    try { return a && a.networkState !== 3 && a.error === null; } catch (e) { return false; }
+  }
+  // Главный вход: как в рабочей версии — прямо в момент сцены создаём Audio и играем.
+  // Любой отказ (нет файла, браузер заблокировал, формат не тот) — пробуем следующее имя.
+  function playMgSound(kind) {
+    // 1) уже найденный живой файл — играет мгновенно
+    if (foundAudio[kind] && isAlive(foundAudio[kind])) {
+      const a = foundAudio[kind];
+      try { a.currentTime = 0; } catch (e) {}
+      const p = a.play();
+      if (p && p.catch) p.catch(err => {
+        if (err && err.name === 'NotAllowedError') { pendingSounds.push(a); armAudioUnlock(); }
+        else { delete foundAudio[kind]; playMgDirect(kind, 0); }
+      });
+      return;
+    }
+    playMgDirect(kind, 0);
+  }
+  // v41: смех — один раз на устройство за одну жеребьёвку. Ключ — stoleAt раунда:
+  // перепровели жеребьёвку или начали новую — новый stoleAt, звуки снова играют.
+  function laughOnce(kind) {
+    const round = String((mg && (mg.stoleAt || mg.wonAt)) || 'none');
+    const key = 'santaLaugh:' + (isAdmin ? 'adm:' : '') + kind;
+    let prev = null;
+    try { prev = localStorage.getItem(key); } catch (e) {}
+    if (prev === round) return;
+    try { localStorage.setItem(key, round); } catch (e) {}
+    playMgSound(kind);
+  }
+  // 2) прямой перебор имён — ровно как в рабочей версии
+  function playMgDirect(kind, i) {
+    const list = SOUND_FILES[kind] || [];
+    if (i >= list.length) {
+      try { console.warn('🍯 Звук «' + kind + '»: ни один из ' + list.length + ' файлов не найден — залей гринч.mp3 и санта.mp3 в корень. Играет запасная мелодия.'); } catch (e) {}
+      playMgFallback(kind);
+      return;
+    }
+    try {
+      const a = new Audio(list[i]);
+      a.volume = 0.9;
+      const p = a.play();
+      if (p && p.then) {
+        p.then(() => { foundAudio[kind] = a; }).catch(err => {
+          if (err && err.name === 'NotAllowedError') {
+            // автоплей заблокирован: имя живое? проверим через error; живое — в очередь на первый тап
+            a.addEventListener('error', () => {
+              const idx = pendingSounds.indexOf(a);
+              if (idx > -1) pendingSounds.splice(idx, 1);
+              playMgDirect(kind, i + 1);
+            }, { once: true });
+            pendingSounds.push(a);
+            armAudioUnlock();
+          } else playMgDirect(kind, i + 1); // нет файла / битый — следующее имя, как в рабочей версии
+        });
+      } else foundAudio[kind] = a;
+    } catch (e) { playMgDirect(kind, i + 1); }
+  }
+  // Тихий прогрев: файл, который уже нашёлся раньше, на сцене играет без задержки.
+  // Ошибку загрузки НЕ считаем «файл найден» — это была главная причина тишины в v36.
+  function preloadMgAudio() {
+    ['grinch', 'santa'].forEach(kind => {
+      const names = (SOUND_FILES[kind] || []).slice(0, 4); // только самые вероятные имена — без 32 лишних загрузок
+      names.forEach(name => {
+        try {
+          const a = new Audio();
+          a.preload = 'auto';
+          a.volume = 0.9;
+          let ok = false;
+          const ready = () => {
+            if (ok) return;
+            ok = true;
+            if (!foundAudio[kind]) {
+              foundAudio[kind] = a;
+              try { console.log('🍯 Звук «' + kind + '»: прогрет — ' + name); } catch (e) {}
+            }
+          };
+          ['canplay', 'canplaythrough', 'loadeddata'].forEach(ev => a.addEventListener(ev, ready));
+          a.addEventListener('error', () => { ok = true; }, { once: true }); // ошибка НЕ означает «найден»
+          a.src = name;
+          a.load();
+        } catch (e) {}
+      });
+    });
+  }
+  preloadMgAudio();
 
   (async function initFirebase() {
     try {
@@ -2358,31 +3134,31 @@
         route();
       });
 
-      // эпоха финальных сцен: снятие регистрации = новая эпоха = показ заново
-      dbMod.onValue(fb.ref('santa/meta/finaleEpoch'), snap => { finaleEpoch = Number(snap.val()) || 0; });
 
-      // === Звуки победы: смех Гринча / голос Санты ===
-      const SOUND_FILES = {
-        grinch: ['гринч.mp3','Гринч.mp3','grinch.mp3','Grinch.mp3','гринч.wav','grinch.wav','гринч.m4a','grinch.m4a'],
-        santa:  ['санта.mp3','Санта.mp3','santa.mp3','Santa.mp3','санта.wav','santa.wav','санта.m4a','santa.m4a']
-      };
-      function playMgSound(kind, i) {
-        const list = SOUND_FILES[kind] || [];
-        if (i >= list.length) return;
-        try {
-          const a = new Audio(list[i]);
-          a.volume = 0.9;
-          const p = a.play();
-          if (p && p.catch) p.catch(() => playMgSound(kind, i + 1));
-        } catch (e) { playMgSound(kind, i + 1); }
-      }
       let prevMgWinner = null;
+      let trickHandled = null;
       dbMod.onValue(fb.ref('santa/minigame'), snap => {
         mg = snap.val();
-        if (mg && mg.winner && !prevMgWinner) {
-          // победа только что определилась — играем звук всем: 'catch' — голос Санты, 'grinch' — смех Гринча
-          playMgSound(mg.winner === 'catch' ? 'santa' : 'grinch', 0);
+        mgLoaded = true; // v39: данные по мини-игре пришли — миграция отныне безопасна
+        // v5: эпичные сцены — каждый видит один раз за сессию (включая опоздавших)
+        checkMgScenes();
+        // v5: фича Гринча — житель попал в него: «Обхитрил и ушёл», подарок украден (Санту не касается)
+        if (mg && mg.tricked && trickHandled !== mg.tricked.at) {
+          trickHandled = mg.tricked.at;
+          laughOnce('grinch');
+          const victim = mg.tricked.by;
+          if (victim && players && players[victim] && players[victim].gift) {
+            if (!preGifts) {
+              const psnap = {};
+              Object.keys(players || {}).forEach(n => { const g2 = (players[n] || {}).gift; psnap[n] = (g2 === undefined || g2 === null || g2 === '') ? '' : String(g2); });
+              dbSet('santa/preGifts', psnap);
+              preGifts = psnap;
+            }
+            dbUpdate('santa/players/' + victim, { gift: null });
+            toast('👺 Гринч: «Обхитрил и ушёл!» — подарок украден у ' + victim + ' 💩');
+          }
         }
+        // v32: звуки победы играет checkMgScenes — слышат и опоздавшие, без дублей
         prevMgWinner = (mg && mg.winner) ? mg.winner : null;
         if (mg && !mg.winner && !mgAnnounced) {
           mgAnnounced = true;
@@ -2420,8 +3196,6 @@
       route();
     }
   })();
-
-  
   // ================== ЧАТ УЧАСТНИКОВ (Firebase, виден всем) ==================
   let chatLast = null;
 
@@ -2661,6 +3435,85 @@
     } else setTimeout(presSub, 300);
   })();
   route();
+  // v30: сброс ачивок (админ) + диагностика в консоли
+  try {
+    const rb = $('achResetBtn'), rarm = $('achResetArm');
+    if (rb && rarm) {
+      rb.disabled = !rarm.checked;
+      rarm.addEventListener('change', () => { rb.disabled = !rarm.checked; });
+      rb.addEventListener('click', () => {
+        if (rb.disabled || !rarm.checked) return;
+        if (!confirm('Сбросить все ачивки всех игроков? Их можно будет получить заново.')) return;
+        if (!fb) return alertOffline();
+        fb.remove(fb.ref('santa/achievements')).catch(err => alert('Ошибка Firebase: ' + err.message));
+        achStore = {};
+        rarm.checked = false; rb.disabled = true; // тумблер снова заперт
+        alert('Ачивки сброшены ✅ Теперь каждую можно получить заново.');
+      });
+    }
+    // v34: финал игры — тумблер + кнопка с ОК/Отменой; у игроков — экран победы
+    try {
+      const fBtn = $('finaleBtn'), fArm = $('finaleArm'), fHint = $('finaleHint');
+      function finaleRender(done) {
+        if (fBtn) fBtn.textContent = done ? '▶ Возобновить игру' : '🏁 Завершить игру';
+        if (fHint) fHint.textContent = done
+          ? 'Игра завершена — у игроков экран победы. Возобнови, чтобы вернуть всё как было.'
+          : 'Игра идёт. Завершение покажет всем игрокам экран победы.';
+      }
+      (function finaleSub() {
+        if (fb) {
+          fb.onValue(fb.ref('santa/finale'), snap => {
+            finaleOn = !!snap.val();
+            finaleRender(finaleOn);
+            route(); // v34: мгновенный переход на экран победы и обратно
+          });
+        } else setTimeout(finaleSub, 300);
+      })();
+      if (fBtn && fArm) {
+        fBtn.disabled = !fArm.checked;
+        fArm.addEventListener('change', () => { fBtn.disabled = !fArm.checked; });
+        fBtn.addEventListener('click', () => {
+          if (fBtn.disabled || !fArm.checked) return;
+          const done = fBtn.textContent.indexOf('Возобновить') !== -1;
+          const ok = confirm(done
+            ? 'Возобновить игру? Экран победы исчезнет, всё вернётся как было.'
+            : 'Завершить игру? Все игроки увидят экран победы с кубком.');
+          if (!ok) return; // Отмена — ничего не меняется
+          if (!fb) return alertOffline();
+          dbSet('santa/finale', done ? null : Date.now());
+          fArm.checked = false; fBtn.disabled = true; // тумблер снова заперт
+        });
+      }
+    } catch (e) {}
+    // v34: новая игра — полный сброс до состояния до регистрации игроков
+    try {
+      const nBtn = $('newGameBtn'), nArm = $('ngArm');
+      if (nBtn && nArm) {
+        nBtn.disabled = !nArm.checked;
+        nArm.addEventListener('change', () => { nBtn.disabled = !nArm.checked; });
+        nBtn.addEventListener('click', () => {
+          if (nBtn.disabled || !nArm.checked) return;
+          if (!confirm('Новая игра: сотрётся игровое — жеребьёвка, ачивки, подарки, реакции и финал. С регистраций снимутся персонажи и PIN-коды. Игроки, их карточки и чат останутся. Все войдут заново. Продолжить?')) return;
+          if (!fb) return alertOffline();
+          ['draw','minigame','achievements','reactions','preGifts','presence','finale','meta/finaleEpoch','meta/hintEpoch'].forEach(p => {
+            try { fb.remove(fb.ref('santa/' + p)).catch(() => {}); } catch (e2) {}
+          });
+          // v35: игроков и чат НЕ трогаем — у каждой карточки снимаем регистрацию и подарок
+          Object.keys(players || {}).forEach(n => {
+            try { fb.update(fb.ref('santa/players/' + n), { takenBy: null, ownerId: null, pinHash: null, pin: null, owners: null, gift: null }).catch(() => {}); } catch (e2) {}
+          });
+          try {
+            ['santa-me','santa-admin','santa-last-char','santa-priv-seen','santa-hint-epoch','santa-edit-view','santa-excl-view'].forEach(k => localStorage.removeItem(k));
+            Object.keys(localStorage).filter(k => k.indexOf('santaScene') === 0).forEach(k => localStorage.removeItem(k));
+          } catch (e2) {}
+          nArm.checked = false; nBtn.disabled = true; // тумблер снова заперт
+          alert('Новая игра ✅ Игровое сброшено, карточки и чат на месте — все войдут заново!');
+          setTimeout(() => location.reload(), 500);
+        });
+      }
+    } catch (e) {}
+        setTimeout(() => { try { console.log('🍯 v30 диагностика: вошёл=' + (me || '—') + ' · база=' + (fb ? 'OK' : 'НЕТ') + ' · игроков=' + Object.keys(players || {}).length + ' · ачивок в базе=' + Object.keys(achStore || {}).length); } catch (_) {} }, 2500);
+  } catch (_) {}
 </script>
 
   <!-- ======== ПАСХАЛКА ШОУМЕНА ======== -->
@@ -2671,12 +3524,37 @@
     <video id="easterVideo" src="santa.mp4" controls playsinline loop preload="metadata"></video>
   </div>
 
-  <!-- ======== ПОДСКАЗКА ПЕРВОГО ВХОДА ======== -->
-  <div id="entryHint" class="hidden">
-    <div class="eh-tree">🎄</div>
-    <div class="eh-text">Не забудь тапнуть ёлку слева вверху!</div>
-    <button class="eh-ok" id="entryHintOk">Ок</button>
+<!-- ======== ВОПРОС ОТ АЛТУХА ======== -->
+<div id="alkaModal" class="hidden">
+  <div class="abox">
+    <h3>🍾 Вопрос от Алтуха</h3>
+    <p>Откуда берутся пузырьки в шампанском?</p>
+    <button class="q-btn" data-ans="1">Пузырьки появляются из-за работы дрожжей</button>
+    <button class="q-btn" data-ans="2">В тёмном помещении включают яркий свет, и от страха бактерии начинают пукать</button>
   </div>
+</div>
 
+<!-- ======== ПОЖАРНАЯ ЧАСТЬ СЕРГЕЯ ======== -->
+<div id="fireRoom" class="hidden">
+  <div class="abox">
+    <h3>🚒 Пожарная часть Сергея</h3>
+    <p>Пока пожарный спит, потуши за него огонь.</p>
+    <div class="fire-photo-wrap"><img src="room_sergey.jpg" alt="Пожарная часть Сергея" onerror="this.style.display='none'"><div id="fireObj" data-ach="fire">🔥</div></div>
+  </div>
+</div>
+
+<!-- v9: эпик-надписи вынесены из шапки в конец body — поверх всего, включая админку -->
+<div id="boomCloud">💥 Бах!</div>
+<div id="santaHaul">🎅<span class="haul-tree">🎄</span></div>
+<div id="grinchHaul" class="hidden">👺<span class="haul-tree">🎄</span></div>
+<div id="stealCloud" class="hidden"></div>
+
+
+<!-- ======== ПОДСКАЗКА ПЕРВОГО ВХОДА: золотая плашка ======== -->
+<div id="entryHint" class="hidden">
+  <div class="eh-tree">🎄</div>
+  <div class="eh-text">Не забудь тапнуть ёлку слева вверху!</div>
+  <button class="eh-ok" id="entryHintOk">Ок</button>
+</div>
 </body>
 </html>
