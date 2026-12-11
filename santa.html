@@ -1021,6 +1021,8 @@
   .fin-note { display: inline-block; background: rgba(255,213,79,.14); border: 1.5px solid #ffd54f; border-radius: 14px; padding: 10px 18px; font-weight: 700; color: #ffd54f; margin-top: 8px; }
   @keyframes finPop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
+  #switchFab { position: fixed; right: 12px; bottom: 12px; z-index: 90; display: flex; flex-direction: column; gap: 6px; }
+  #switchFab .switch-fab-btn { box-shadow: 0 4px 14px rgba(0,0,0,.4); }
 </style>
 </head>
 <body>
@@ -1835,6 +1837,33 @@
   }
 
   function saveMe(name){ localStorage.setItem('santa-me', name || ''); }
+  // ==== Вторая карточка: Маруся, Алтух, Артюха могут держать Петю и Алтухову С В ====
+  const PROXY_PASS = '00000';
+  const PROXY_OWNERS = ['Маруся', 'Алтух', 'Артюха'];
+  const PROXY_TARGETS = ['Петя', 'Алтухова С В'];
+  const myCards = () => Object.keys(players).filter(n => players[n] && (players[n].ownerId === deviceId || (players[n].owners && players[n].owners[deviceId])));
+  const canTakeProxy = target => myCards().some(n => PROXY_OWNERS.includes(n)) && PROXY_TARGETS.includes(target);
+  function askProxyPass(target) {
+    return prompt('Введи код доступа для «' + target + '»:') === PROXY_PASS;
+  }
+  function switchTo(name) {
+    if (!name || !players[name] || !myCards().includes(name)) return;
+    me = name; saveMe(name);
+    try { localStorage.setItem('santa-last-char', name); } catch (e) {}
+    route();
+  }
+  function renderSwitchBtn() {
+    let old = document.getElementById('switchFab'); if (old) old.remove();
+    if (!me) return;
+    const cards = myCards();
+    if (cards.length < 2) return;
+    const wrap = document.createElement('div');
+    wrap.id = 'switchFab';
+    wrap.innerHTML = cards.filter(n => n !== me).map(n =>
+      `<button class="btn switch-fab-btn" data-action="switch" data-name="${esc(n)}">🎭 ${esc(n)}</button>`).join('');
+    document.body.appendChild(wrap);
+  }
+
   function loadMe(){ return localStorage.getItem('santa-me') || ''; }
 
   const registeredNames = () => Object.keys(players).filter(n => players[n] && players[n].takenBy);
@@ -1946,6 +1975,7 @@
 
   function route() {
     const h = location.hash;
+    renderSwitchBtn();
     document.body.classList.toggle('in-card', !isAdmin && !!me && h.startsWith('#/card/'));
     // v34: экран победы вместо баннера — все, включая незалогиненных; админ остаётся в панели
     document.body.classList.toggle('finale-on', finaleOn && !isAdmin);
@@ -1982,7 +2012,8 @@
     else if (a === 'back-to-roles') showLogin(null);
     else if (a === 'go-main') { location.hash = 'main'; route(); }
     else if (a === 'logout') logout();
-    else if (a === 'select') selectCharacter(t.dataset.name);
+    else if (a === 'select') selectCharacter(t.dataset.name);    
+    else if (a === 'switch') switchTo(t.dataset.name);
     else if (a === 'adm-save') adminSave(t.dataset.name);
     else if (a === 'adm-unreg') adminUnregister(t.dataset.name);
     else if (a === 'adm-gift') adminGift(t.dataset.name);
@@ -2113,10 +2144,13 @@
     if (!name) return alert('Персонаж не выбран — возможно, все заняты или данные ещё не загрузились.');
     if ($('loginPass').value !== PLAYER_PASS) return alert('Неверный пароль игрока!');
 
-    // защита от выбора второй карточки
+    // защита от выбора второй карточки (исключение: Петя и Алтухова С В для Маруси/Алтуха/Артюхи)
     const already = myCard();
-    if (already && already !== name)
-      return alert(`У тебя уже есть персонаж «${already}». Выбрать другой нельзя!`);
+    if (already && already !== name) {
+      if (!canTakeProxy(name)) return alert(`У тебя уже есть персонаж «${already}». Выбрать другой нельзя!`);
+      if (!askProxyPass(name)) return alert('Неверный код!');
+    }
+
 
     const p = players[name] || {};
     const pinInput = ($('loginPin').value || '').replace(/\D/g, '');
@@ -2352,13 +2386,16 @@
       const taken = !!p.takenBy;
       const mine = p.takenBy === me;
       const hasPhoto = !!(playerAvatars[n] || (p && p.avatar));
-      const btn = mine
+            const btn = mine
         ? `<button class="btn" disabled>Это твой персонаж ✔</button>`
-        : taken
-          ? `<button class="btn" disabled>Персонаж выбран</button>`
-          : alreadyHave
-            ? `<button class="btn" disabled title="Можно выбрать только одну карточку">🔒 Одна карточка на игрока</button>`
-            : `<button class="btn" data-action="select" data-name="${esc(n)}">Выбрать персонажа</button>`;
+        : (p.owners && p.owners[deviceId])
+          ? `<button class="btn" data-action="switch" data-name="${esc(n)}">🎭 Переключиться</button>`
+          : taken
+            ? `<button class="btn" disabled>Персонаж выбран</button>`
+            : alreadyHave && !canTakeProxy(n)
+              ? `<button class="btn" disabled title="Можно выбрать только одну карточку">🔒 Одна карточка на игрока</button>`
+              : `<button class="btn" data-action="select" data-name="${esc(n)}">Выбрать персонажа</button>`;
+
       return `
         <div class="card${hasPhoto ? ' has-photo' : ''}">
           ${iconHtml(p, n, n)}
@@ -2375,11 +2412,15 @@
     renderMgPanel();
   }
 
-  function selectCharacter(name) {
+    function selectCharacter(name) {
     if (players[name] && players[name].takenBy) return alert('Уже занят!');
-    // страховка: у игрока может быть только одна карточка
-    if (myCard() && myCard() !== name)
-      return alert(`У тебя уже есть персонаж «${myCard()}». Выбрать другой нельзя!`);
+    // страховка: у игрока может быть только одна карточка (исключение — Петя и Алтухова С В)
+    const mineNow = myCard();
+    if (mineNow && mineNow !== name) {
+      if (!canTakeProxy(name)) return alert(`У тебя уже есть персонаж «${mineNow}». Выбрать другой нельзя!`);
+      if (!askProxyPass(name)) return alert('Неверный код!');
+    }
+
     const p = players[name] || {};
     // PIN создаётся при первой регистрации — так же, как в форме входа
     const upd = { takenBy: name, ownerId: deviceId };
