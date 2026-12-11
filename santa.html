@@ -1023,6 +1023,8 @@
 
   #switchFab { position: fixed; right: 12px; bottom: 12px; z-index: 90; display: flex; flex-direction: column; gap: 6px; }
   #switchFab .switch-fab-btn { box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+#switchFab { position: fixed; right: 12px; bottom: 12px; z-index: 90; display: flex; flex-direction: column; gap: 6px; }
+  #switchFab .switch-fab-btn { box-shadow: 0 4px 14px rgba(0,0,0,.4); }
 </style>
 </head>
 <body>
@@ -2009,7 +2011,7 @@
     else if (a === 'back-to-roles') showLogin(null);
     else if (a === 'go-main') { location.hash = 'main'; route(); }
     else if (a === 'logout') logout();
-    else if (a === 'select') selectCharacter(t.dataset.name);    
+    else if (a === 'select') selectCharacter(t.dataset.name);
     else if (a === 'switch') switchTo(t.dataset.name);
     else if (a === 'adm-save') adminSave(t.dataset.name);
     else if (a === 'adm-unreg') adminUnregister(t.dataset.name);
@@ -2145,6 +2147,7 @@
     const already = myCard();
     if (already && already !== name && !canTakeProxy(name))
       return alert(`У тебя уже есть персонаж «${already}». Выбрать другой нельзя!`);
+
 
       if (!askProxyPass(name)) return alert('Неверный код!');
     }
@@ -2384,7 +2387,8 @@
       const taken = !!p.takenBy;
       const mine = p.takenBy === me;
       const hasPhoto = !!(playerAvatars[n] || (p && p.avatar));
-            const btn = mine
+
+      const btn = mine
         ? `<button class="btn" disabled>Это твой персонаж ✔</button>`
         : (p.owners && p.owners[deviceId])
           ? `<button class="btn" data-action="switch" data-name="${esc(n)}">🎭 Переключиться</button>`
@@ -2415,6 +2419,7 @@
     const mineNow = myCard();
     if (mineNow && mineNow !== name && !canTakeProxy(name))
       return alert(`У тебя уже есть персонаж «${mineNow}». Выбрать другой нельзя!`);
+
 
       if (!askProxyPass(name)) return alert('Неверный код!');
     }
