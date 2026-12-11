@@ -1233,7 +1233,6 @@
   const PLAYER_PASS = '123abc';
   const ADMIN_LOGIN = 'admin';
   const ADMIN_PASS  = 'admin';
-  const PROXY_PASS  = '123abc';
 
   const DEFAULT_ICON = '🍯';
   const APP_VERSION = 'сборка v43 · перун: свой цвет, прозрачный фон, без свечения';
@@ -1845,10 +1844,6 @@
   const PROXY_TARGETS = ['Петя', 'Алтухова С В'];
   const myCards = () => Object.keys(players).filter(n => players[n] && (players[n].ownerId === deviceId || (players[n].owners && players[n].owners[deviceId])));
   const canTakeProxy = target => myCards().some(n => PROXY_OWNERS.includes(n)) && PROXY_TARGETS.includes(target);
-  function askProxyPass(target) {
-    const pass = prompt('Введите код для карточки «' + target + '»:', '');
-    return pass !== null && pass === PROXY_PASS;
-  }
   function switchTo(name) {
     if (!name || !players[name] || !myCards().includes(name)) return;
     me = name; saveMe(name);
@@ -2153,7 +2148,6 @@
     if (already && already !== name) {
       if (!canTakeProxy(name))
         return alert(`У тебя уже есть персонаж «${already}». Выбрать другой нельзя!`);
-      if (!askProxyPass(name)) return alert('Неверный код!');
     }
 
 
@@ -2424,7 +2418,6 @@
     if (mineNow && mineNow !== name) {
       if (!canTakeProxy(name))
         return alert(`У тебя уже есть персонаж «${mineNow}». Выбрать другой нельзя!`);
-      if (!askProxyPass(name)) return alert('Неверный код!');
     }
 
     const p = players[name] || {};
