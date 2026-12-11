@@ -1839,11 +1839,15 @@
   }
 
   function saveMe(name){ localStorage.setItem('santa-me', name || ''); }
-  // ==== Вторая карточка: Маруся, Алтух, Артюха могут держать Петю и Алтухову С В ====
+  // ==== Вторые карточки: Маруся/Алтух/Артюха — Петя и Алтухова С В; Екатерина/Артюха — Татьяна Николаевна ====
   const PROXY_OWNERS = ['Маруся', 'Алтух', 'Артюха'];
   const PROXY_TARGETS = ['Петя', 'Алтухова С В'];
   const myCards = () => Object.keys(players).filter(n => players[n] && (players[n].ownerId === deviceId || (players[n].owners && players[n].owners[deviceId])));
   const canTakeProxy = target => myCards().some(n => PROXY_OWNERS.includes(n)) && PROXY_TARGETS.includes(target);
+  // ==== Третья карточка: Екатерина и Артюха могут держать Татьяну Николаевну ====
+  const PROXY2_OWNERS = ['Екатерина', 'Артюха'];
+  const PROXY2_TARGETS = ['Татьяна Николаевна'];
+  const canTakeProxy2 = target => myCards().some(n => PROXY2_OWNERS.includes(n)) && PROXY2_TARGETS.includes(target);
   function switchTo(name) {
     if (!name || !players[name] || !myCards().includes(name)) return;
     me = name; saveMe(name);
@@ -2143,10 +2147,10 @@
     if (!name) return alert('Персонаж не выбран — возможно, все заняты или данные ещё не загрузились.');
     if ($('loginPass').value !== PLAYER_PASS) return alert('Неверный пароль игрока!');
 
-    // защита от выбора второй карточки (исключение: Петя и Алтухова С В для Маруси/Алтуха/Артюхи)
+    // защита от выбора второй карточки (исключения: Петя и Алтухова С В для Маруси/Алтуха/Артюхи; Татьяна Николаевна для Екатерины/Артюхи)
     const already = myCard();
     if (already && already !== name) {
-      if (!canTakeProxy(name))
+      if (!canTakeProxy(name) && !canTakeProxy2(name))
         return alert(`У тебя уже есть персонаж «${already}». Выбрать другой нельзя!`);
     }
 
@@ -2392,7 +2396,7 @@
           ? `<button class="btn" data-action="switch" data-name="${esc(n)}">🎭 Переключиться</button>`
           : taken
             ? `<button class="btn" disabled>Персонаж выбран</button>`
-            : alreadyHave && !canTakeProxy(n)
+            : alreadyHave && !canTakeProxy(n) && !canTakeProxy2(n)
               ? `<button class="btn" disabled title="Можно выбрать только одну карточку">🔒 Одна карточка на игрока</button>`
               : `<button class="btn" data-action="select" data-name="${esc(n)}">Выбрать персонажа</button>`;
 
@@ -2413,10 +2417,10 @@
   }
   function selectCharacter(name) {
     if (players[name] && players[name].takenBy) return alert('Уже занят!');
-    // страховка: у игрока может быть только одна карточка (исключение — Петя и Алтухова С В)
+    // страховка: у игрока может быть только одна карточка (исключения — Петя и Алтухова С В, а также Татьяна Николаевна)
     const mineNow = myCard();
     if (mineNow && mineNow !== name) {
-      if (!canTakeProxy(name))
+      if (!canTakeProxy(name) && !canTakeProxy2(name))
         return alert(`У тебя уже есть персонаж «${mineNow}». Выбрать другой нельзя!`);
     }
 
