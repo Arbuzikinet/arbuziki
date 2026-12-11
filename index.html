@@ -1231,9 +1231,9 @@
 
 <script>
   const PLAYER_PASS = '123abc';
-  const PROXY_PASS  = '123abc'; // поставьте свой код для чужих карточек
   const ADMIN_LOGIN = 'admin';
   const ADMIN_PASS  = 'admin';
+  const PROXY_PASS  = '123abc';
 
   const DEFAULT_ICON = '🍯';
   const APP_VERSION = 'сборка v43 · перун: свой цвет, прозрачный фон, без свечения';
@@ -2150,13 +2150,11 @@
 
     // защита от выбора второй карточки (исключение: Петя и Алтухова С В для Маруси/Алтуха/Артюхи)
     const already = myCard();
-    if (already && already !== name && !canTakeProxy(name))
-      return alert(`У тебя уже есть персонаж «${already}». Выбрать другой нельзя!`);
-
-
-      if (already && already !== name) {
-        if (!askProxyPass(name)) return alert('Неверный код!');
-      }
+    if (already && already !== name) {
+      if (!canTakeProxy(name))
+        return alert(`У тебя уже есть персонаж «${already}». Выбрать другой нельзя!`);
+      if (!askProxyPass(name)) return alert('Неверный код!');
+    }
 
 
     const p = players[name] || {};
@@ -2423,13 +2421,11 @@
     if (players[name] && players[name].takenBy) return alert('Уже занят!');
     // страховка: у игрока может быть только одна карточка (исключение — Петя и Алтухова С В)
     const mineNow = myCard();
-    if (mineNow && mineNow !== name && !canTakeProxy(name))
-      return alert(`У тебя уже есть персонаж «${mineNow}». Выбрать другой нельзя!`);
-
-
-      if (mineNow && mineNow !== name) {
-        if (!askProxyPass(name)) return alert('Неверный код!');
-      }
+    if (mineNow && mineNow !== name) {
+      if (!canTakeProxy(name))
+        return alert(`У тебя уже есть персонаж «${mineNow}». Выбрать другой нельзя!`);
+      if (!askProxyPass(name)) return alert('Неверный код!');
+    }
 
     const p = players[name] || {};
     // PIN создаётся при первой регистрации — так же, как в форме входа
