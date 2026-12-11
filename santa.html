@@ -1838,14 +1838,10 @@
 
   function saveMe(name){ localStorage.setItem('santa-me', name || ''); }
   // ==== Вторая карточка: Маруся, Алтух, Артюха могут держать Петю и Алтухову С В ====
-  const PROXY_PASS = '00000';
   const PROXY_OWNERS = ['Маруся', 'Алтух', 'Артюха'];
   const PROXY_TARGETS = ['Петя', 'Алтухова С В'];
   const myCards = () => Object.keys(players).filter(n => players[n] && (players[n].ownerId === deviceId || (players[n].owners && players[n].owners[deviceId])));
   const canTakeProxy = target => myCards().some(n => PROXY_OWNERS.includes(n)) && PROXY_TARGETS.includes(target);
-  function askProxyPass(target) {
-    return prompt('Введи код доступа для «' + target + '»:') === PROXY_PASS;
-  }
   function switchTo(name) {
     if (!name || !players[name] || !myCards().includes(name)) return;
     me = name; saveMe(name);
@@ -1863,6 +1859,7 @@
       `<button class="btn switch-fab-btn" data-action="switch" data-name="${esc(n)}">🎭 ${esc(n)}</button>`).join('');
     document.body.appendChild(wrap);
   }
+
 
   function loadMe(){ return localStorage.getItem('santa-me') || ''; }
 
@@ -2146,8 +2143,9 @@
 
     // защита от выбора второй карточки (исключение: Петя и Алтухова С В для Маруси/Алтуха/Артюхи)
     const already = myCard();
-    if (already && already !== name) {
-      if (!canTakeProxy(name)) return alert(`У тебя уже есть персонаж «${already}». Выбрать другой нельзя!`);
+    if (already && already !== name && !canTakeProxy(name))
+      return alert(`У тебя уже есть персонаж «${already}». Выбрать другой нельзя!`);
+
       if (!askProxyPass(name)) return alert('Неверный код!');
     }
 
@@ -2411,13 +2409,13 @@
     fitTiles();
     renderMgPanel();
   }
-
-    function selectCharacter(name) {
+  function selectCharacter(name) {
     if (players[name] && players[name].takenBy) return alert('Уже занят!');
     // страховка: у игрока может быть только одна карточка (исключение — Петя и Алтухова С В)
     const mineNow = myCard();
-    if (mineNow && mineNow !== name) {
-      if (!canTakeProxy(name)) return alert(`У тебя уже есть персонаж «${mineNow}». Выбрать другой нельзя!`);
+    if (mineNow && mineNow !== name && !canTakeProxy(name))
+      return alert(`У тебя уже есть персонаж «${mineNow}». Выбрать другой нельзя!`);
+
       if (!askProxyPass(name)) return alert('Неверный код!');
     }
 
