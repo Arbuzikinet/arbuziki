@@ -1235,7 +1235,7 @@
   const ADMIN_PASS  = 'admin';
 
   const DEFAULT_ICON = '🍯';
-  const APP_VERSION = 'сборка v43 · перун: свой цвет, прозрачный фон, без свечения';
+  const APP_VERSION = 'сборка v44 · автосохранение чек-листа и пожеланий';
 
   // === Подарки с ёлки ===
   const GIFTS = [
@@ -1850,6 +1850,7 @@
   const canTakeProxy2 = target => myCards().some(n => PROXY2_OWNERS.includes(n)) && PROXY2_TARGETS.includes(target);
   function switchTo(name) {
     if (!name || !players[name] || !myCards().includes(name)) return;
+    AUTO_FIELDS.forEach(flushAutoSave); // v44: дособхранить чек-лист/пожелания перед сменой карточки
     me = name; saveMe(name);
     try { localStorage.setItem('santa-last-char', name); } catch (e) {}
     route();
@@ -1978,6 +1979,10 @@
 
   function route() {
     const h = location.hash;
+    // v44: автосохранение — пока пользователь печатает в чек-листе или пожеланиях,
+    // не перерисовываем экран, чтобы не терять фокус и набранный текст
+    const ae = document.activeElement;
+    if (me && !isAdmin && ae && (ae.id === 'edt-checklist' || ae.id === 'edt-wishes') && location.hash.startsWith('#/card/')) return;
     renderSwitchBtn();
     document.body.classList.toggle('in-card', !isAdmin && !!me && h.startsWith('#/card/'));
     // v34: экран победы вместо баннера — все, включая незалогиненных; админ остаётся в панели
@@ -2199,6 +2204,7 @@
   });
 
   function logout() {
+    AUTO_FIELDS.forEach(flushAutoSave); // v44: дособхранить чек-лист/пожелания перед выходом
     if (me) dbRemove('santa/presence/' + me + '/' + deviceId);
     me = null; isAdmin = false;
     saveMe(''); localStorage.removeItem('santa-admin');
@@ -2466,6 +2472,7 @@
         <div class="box">
           <h4>${icon} ${title}</h4>
           <textarea id="edt-${field}" maxlength="2000" placeholder="${placeholder}">${esc(val)}</textarea>
+          ${AUTO_FIELDS.indexOf(field) >= 0 ? '<div class="hint" style="margin-top:4px">Сохраняется автоматически — Санта увидит это, даже если не нажать кнопку.</div>' : ''}
           <div class="row" style="margin-top:8px">
             <button class="btn" data-action="save-${field}">💾 Сохранить</button>
           </div>
@@ -2891,6 +2898,44 @@
     setEditView(field, false);
     renderCard(me);
   }
+
+  // ===== v44: автосохранение чек-листа и пожеланий =====
+  // Текст уходит в базу по мере набора (с паузой в 0.8 сек), при уходе из поля,
+  // при закрытии/сворачивании страницы и при смене персонажа — поэтому Тайный Санта
+  // увидит актуальное, даже если кнопку «Сохранить» никто не нажал.
+  const AUTO_FIELDS = ['checklist', 'wishes'];
+  let autoSaveTimers = {};
+  let autoSaveDraft = {};
+  function flushAutoSave(field) {
+    if (AUTO_FIELDS.indexOf(field) < 0 || !me) return;
+    const val = (autoSaveDraft[field] !== undefined) ? autoSaveDraft[field] : null;
+    const el = $('edt-' + field);
+    const cur = val !== null ? val : (el ? el.value : null);
+    if (cur === null) return;
+    clearTimeout(autoSaveTimers[field]);
+    dbUpdate('santa/players/' + me, { [field]: cur });
+    autoSaveDraft[field] = undefined;
+  }
+  document.addEventListener('input', e => {
+    const el = e.target;
+    if (!el || !el.id || el.id.indexOf('edt-') !== 0 || !me) return;
+    const field = el.id.slice(4);
+    if (AUTO_FIELDS.indexOf(field) < 0) return;
+    autoSaveDraft[field] = el.value;
+    // локально показываем набранное сразу — не дожидаясь ответа базы
+    if (players[me]) players[me][field] = el.value;
+    clearTimeout(autoSaveTimers[field]);
+    autoSaveTimers[field] = setTimeout(() => flushAutoSave(field), 800);
+  });
+  document.addEventListener('focusout', e => {
+    const el = e.target;
+    if (!el || !el.id || el.id.indexOf('edt-') !== 0) return;
+    flushAutoSave(el.id.slice(4));
+  });
+  window.addEventListener('beforeunload', () => AUTO_FIELDS.forEach(flushAutoSave));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') AUTO_FIELDS.forEach(flushAutoSave);
+  });
   function adminSaveCard(name) {
     dbUpdate('santa/players/' + name, { desc: $('admDesc').value.trim() });
     alert('Сохранено!');
